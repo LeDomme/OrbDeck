@@ -1,9 +1,11 @@
-# Experimental bring-up firmware, not the production clock.
+# Experimental clock firmware and hardware test scene.
 substitutions:
   device_name: orbdeck-test
   friendly_name: OrbDeck Test
   # Override with esphome -s display_data_rate 10MHz ... if needed.
-  display_data_rate: 20MHz
+  display_data_rate: 40MHz
+  clock_timezone: Europe/Berlin
+  nixie_assets_header: clock_assets_stub.h
 
 esphome:
   name: ${device_name}
@@ -12,6 +14,8 @@ esphome:
   includes:
     - shared_reset.h
     - panel_startup.h
+    - clock_renderer.h
+    - ${nixie_assets_header}
   on_boot:
     - priority: 1000
       then:
@@ -24,8 +28,10 @@ esphome:
             id(orb_5).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
     - priority: -100
       then:
-        - script.execute: redraw_test
-        - script.wait: redraw_test
+        - script.execute:
+            id: render_clock
+            force: true
+        - script.wait: render_clock
         - lambda: |-
             orbdeck::show_panel(id(orb_1));
             orbdeck::show_panel(id(orb_2));
@@ -58,6 +64,55 @@ wifi:
   password: !secret wifi_password
   reboot_timeout: 0s
 
+time:
+  - platform: sntp
+    id: wall_clock
+    timezone: ${clock_timezone}
+
+preferences:
+  flash_write_interval: 1min
+
+select:
+  - platform: template
+    id: clock_face
+    name: "Clock Face"
+    options:
+      - Nixie
+      - Digital
+      - Test Pattern
+    initial_option: Nixie
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    id: clock_format
+    name: "Clock Format"
+    options:
+      - "24h"
+      - "12h"
+    initial_option: "24h"
+    optimistic: true
+    restore_value: true
+
+number:
+  - platform: template
+    id: clock_brightness
+    name: "Clock Brightness"
+    min_value: 10
+    max_value: 100
+    step: 10
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    initial_value: 100
+
+interval:
+  - interval: 250ms
+    then:
+      - script.execute:
+          id: render_clock
+          force: false
+
 spi:
   id: orb_bus
   clk_pin: GPIO23
@@ -80,10 +135,11 @@ display:
     buffer_size: 12.5%
     update_interval: never
     lambda: |-
-      it.fill(Color(180, 0, 0));
-      for (int n = 0; n < 1; n++) {
-        it.filled_circle(120 + (2 * n - 0) * 18, 120, 11, Color(255, 255, 255));
-      }
+      const auto &frame = id(clock_frame);
+      const int slot = 0;
+      if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
+        return;
+      orbdeck::draw_clock(it, frame, slot);
 
   - platform: mipi_spi
     id: orb_2
@@ -101,10 +157,11 @@ display:
     buffer_size: 12.5%
     update_interval: never
     lambda: |-
-      it.fill(Color(0, 150, 0));
-      for (int n = 0; n < 2; n++) {
-        it.filled_circle(120 + (2 * n - 1) * 18, 120, 11, Color(255, 255, 255));
-      }
+      const auto &frame = id(clock_frame);
+      const int slot = 1;
+      if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
+        return;
+      orbdeck::draw_clock(it, frame, slot);
 
   - platform: mipi_spi
     id: orb_3
@@ -122,10 +179,11 @@ display:
     buffer_size: 12.5%
     update_interval: never
     lambda: |-
-      it.fill(Color(0, 0, 180));
-      for (int n = 0; n < 3; n++) {
-        it.filled_circle(120 + (2 * n - 2) * 18, 120, 11, Color(255, 255, 255));
-      }
+      const auto &frame = id(clock_frame);
+      const int slot = 2;
+      if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
+        return;
+      orbdeck::draw_clock(it, frame, slot);
 
   - platform: mipi_spi
     id: orb_4
@@ -143,10 +201,11 @@ display:
     buffer_size: 12.5%
     update_interval: never
     lambda: |-
-      it.fill(Color(170, 100, 0));
-      for (int n = 0; n < 4; n++) {
-        it.filled_circle(120 + (2 * n - 3) * 18, 120, 11, Color(255, 255, 255));
-      }
+      const auto &frame = id(clock_frame);
+      const int slot = 3;
+      if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
+        return;
+      orbdeck::draw_clock(it, frame, slot);
 
   - platform: mipi_spi
     id: orb_5
@@ -164,10 +223,11 @@ display:
     buffer_size: 12.5%
     update_interval: never
     lambda: |-
-      it.fill(Color(120, 0, 150));
-      for (int n = 0; n < 5; n++) {
-        it.filled_circle(120 + (2 * n - 4) * 18, 120, 11, Color(255, 255, 255));
-      }
+      const auto &frame = id(clock_frame);
+      const int slot = 4;
+      if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
+        return;
+      orbdeck::draw_clock(it, frame, slot);
 
 binary_sensor:
   - platform: gpio
@@ -182,6 +242,9 @@ binary_sensor:
       - delayed_on_off: 35ms
     on_press:
       - logger.log: "left button pressed"
+      - number.set:
+          id: clock_brightness
+          value: !lambda 'return std::max(10.0f, id(clock_brightness).state - 10.0f);'
 
   - platform: gpio
     id: button_middle
@@ -195,6 +258,9 @@ binary_sensor:
       - delayed_on_off: 35ms
     on_press:
       - logger.log: "middle button pressed"
+      - select.next:
+          id: clock_face
+          cycle: true
 
   - platform: gpio
     id: button_right
@@ -208,12 +274,15 @@ binary_sensor:
       - delayed_on_off: 35ms
     on_press:
       - logger.log: "right button pressed"
+      - number.set:
+          id: clock_brightness
+          value: !lambda 'return std::min(100.0f, id(clock_brightness).state + 10.0f);'
 
 globals:
-  - id: redraw_started_ms
-    type: uint32_t
+  - id: clock_frame
+    type: orbdeck::ClockFrame
     restore_value: false
-    initial_value: '0'
+    initial_value: 'orbdeck::ClockFrame{}'
 
 sensor:
   - platform: wifi_signal
@@ -264,23 +333,36 @@ sensor:
 
 button:
   - platform: template
-    name: "Redraw Test Pattern"
+    name: "Redraw Displays"
     on_press:
-      - script.execute: redraw_test
+      - script.execute:
+          id: render_clock
+          force: true
 
 script:
-  - id: redraw_test
+  - id: render_clock
     mode: single
+    parameters:
+      force: bool
     then:
-      - lambda: id(redraw_started_ms) = millis();
-      - component.update: orb_1
-      - component.update: orb_2
-      - component.update: orb_3
-      - component.update: orb_4
-      - component.update: orb_5
       - lambda: |-
-          const uint32_t elapsed = millis() - id(redraw_started_ms);
-          id(redraw_duration).publish_state(elapsed);
-          ESP_LOGI("orbdeck", "Full redraw duration: %u ms", static_cast<unsigned>(elapsed));
-          ESP_LOGI("orbdeck", "Free internal heap after redraw: %u bytes",
-                   static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
+          const auto old = id(clock_frame);
+          const auto now = id(wall_clock).now();
+          const auto face = id(clock_face).active_index().value_or(0);
+          const bool twelve_hour = id(clock_format).active_index().value_or(0) == 1;
+          const float brightness = id(clock_brightness).state;
+          const auto next = orbdeck::make_frame(now, face, twelve_hour, brightness);
+          id(clock_frame) = next;
+          const uint32_t started = millis();
+          if (force || orbdeck::slot_changed(old, next, 0)) id(orb_1).update();
+          if (force || orbdeck::slot_changed(old, next, 1)) id(orb_2).update();
+          if (force || orbdeck::slot_changed(old, next, 2)) id(orb_3).update();
+          if (force || orbdeck::slot_changed(old, next, 3)) id(orb_4).update();
+          if (force || orbdeck::slot_changed(old, next, 4)) id(orb_5).update();
+          if (force) {
+            const uint32_t elapsed = millis() - started;
+            id(redraw_duration).publish_state(elapsed);
+            ESP_LOGI("orbdeck", "Full redraw duration: %u ms", static_cast<unsigned>(elapsed));
+            ESP_LOGI("orbdeck", "Free internal heap after redraw: %u bytes",
+                     static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
+          }

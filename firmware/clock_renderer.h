@@ -1,0 +1,150 @@
+#pragma once
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include "esphome/components/display/display.h"
+
+namespace orbdeck {
+
+using esphome::Color;
+using esphome::display::Display;
+
+enum Glyph : int { COLON_ON = 10, COLON_OFF = 11, DASH = 12, BLANK = 13 };
+
+struct ClockFrame {
+  int face = -1;
+  int brightness = 100;
+  int glyph[5] = {DASH, DASH, COLON_OFF, DASH, DASH};
+  int ampm = 0; // 0 = not shown, 1 = AM, 2 = PM
+};
+
+template<typename Time>
+inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float brightness) {
+  ClockFrame frame;
+  frame.face = face;
+  frame.brightness = std::isfinite(brightness)
+      ? std::max(10, std::min(100, static_cast<int>(brightness))) : 100;
+  if (face == 2 || !now.is_valid())
+    return frame;
+  int hour = now.hour;
+  if (twelve_hour) {
+    frame.ampm = hour < 12 ? 1 : 2;
+    hour %= 12;
+    if (hour == 0) hour = 12;
+  }
+  frame.glyph[0] = twelve_hour && hour < 10 ? BLANK : hour / 10;
+  frame.glyph[1] = hour % 10;
+  frame.glyph[2] = now.second % 2 == 0 ? COLON_ON : COLON_OFF;
+  frame.glyph[3] = now.minute / 10;
+  frame.glyph[4] = now.minute % 10;
+  return frame;
+}
+
+inline bool slot_changed(const ClockFrame &a, const ClockFrame &b, int slot) {
+  return a.face != b.face || a.brightness != b.brightness ||
+         a.glyph[slot] != b.glyph[slot] || (slot == 2 && a.ampm != b.ampm);
+}
+
+inline Color dim(Color c, int brightness) {
+  return Color(c.r * brightness / 100, c.g * brightness / 100, c.b * brightness / 100);
+}
+
+inline void draw_segments(Display &d, int glyph, Color lit, Color unlit) {
+  // A-G in clockwise order from top; G is the middle bar.
+  constexpr uint8_t masks[] = {0x3f, 0x06, 0x5b, 0x4f, 0x66,
+                               0x6d, 0x7d, 0x07, 0x7f, 0x6f};
+  const uint8_t bits = glyph >= 0 && glyph <= 9 ? masks[glyph] : glyph == DASH ? 0x40 : 0;
+  constexpr int rects[7][4] = {{66,35,108,14},{176,51,14,61},{176,128,14,61},
+      {66,191,108,14},{50,128,14,61},{50,51,14,61},{66,113,108,14}};
+  for (int i = 0; i < 7; ++i) {
+    const auto &r = rects[i];
+    d.filled_rectangle(r[0],r[1],r[2],r[3],bits & (1u << i) ? lit : unlit);
+  }
+}
+
+// Original, low-memory procedural fallback when local photo assets are absent.
+// Coordinates describe wire-like digit strokes rather than a digital segment font.
+struct Point { int16_t x, y; };
+inline constexpr Point digit_paths[10][16] = {
+  {{92,42},{148,42},{172,64},{172,176},{148,198},{92,198},{68,176},{68,64},{92,42}},
+  {{91,77},{120,42},{120,198}},
+  {{70,78},{76,56},{98,42},{144,42},{168,62},{170,91},{150,114},{70,198},{172,198}},
+  {{70,54},{98,42},{145,42},{169,62},{169,91},{148,113},{119,120},{148,124},{170,146},{170,174},{148,198},{98,198},{70,184}},
+  {{149,198},{149,42},{65,143},{176,143}},
+  {{170,42},{73,42},{73,117},{145,117},{169,139},{169,176},{145,198},{96,198},{70,183}},
+  {{163,49},{139,42},{98,42},{72,69},{72,177},{96,198},{145,198},{170,175},{170,137},{145,115},{99,115},{72,137}},
+  {{68,42},{174,42},{110,198}},
+  {{98,42},{145,42},{167,62},{167,91},{143,120},{97,120},{72,91},{72,62},{98,42},{145,120},{172,146},{172,176},{148,198},{92,198},{68,176},{68,146}},
+  {{168,105},{145,126},{96,126},{72,104},{72,65},{96,42},{145,42},{170,65},{170,174},{145,198},{98,198},{78,191}}
+};
+inline constexpr uint8_t path_counts[10] = {9,3,9,13,4,9,12,3,16,12};
+
+inline void wire_line(Display &d, Point a, Point b, int radius, Color c) {
+  int dx = b.x - a.x, dy = b.y - a.y;
+  int steps = std::max(std::abs(dx), std::abs(dy));
+  if (steps == 0) { d.filled_circle(a.x,a.y,radius,c); return; }
+  for (int i = 0; i <= steps; i += std::max(1,radius))
+    d.filled_circle(a.x + dx*i/steps, a.y + dy*i/steps, radius,c);
+  d.filled_circle(b.x,b.y,radius,c);
+}
+
+inline void draw_wire_digit(Display &d, int glyph, int brightness) {
+  if (glyph == BLANK) return;
+  const Point dash[] = {{76,120},{164,120}};
+  if (glyph != DASH && (glyph < 0 || glyph > 9)) return;
+  const Point *points = glyph == DASH ? dash : digit_paths[glyph];
+  const int count = glyph == DASH ? 2 : path_counts[glyph];
+  constexpr int widths[] = {9,5,2};
+  const Color colors[] = {dim(Color(48,9,0),brightness),
+                          dim(Color(218,46,2),brightness),
+                          dim(Color(255,172,46),brightness)};
+  for (int layer = 0; layer < 3; ++layer) {
+    for (int i = 1; i < count; ++i) {
+      // The 8 has two loops. Skip the connecting move between them.
+      if (glyph == 8 && i == 9) continue;
+      wire_line(d,points[i-1],points[i],widths[layer],colors[layer]);
+    }
+    if (glyph == 8) wire_line(d,points[15],points[5],widths[layer],colors[layer]);
+  }
+}
+
+inline void draw_ampm(Display &d, int ampm, Color c) {
+  if (!ampm) return;
+  constexpr uint8_t A[5] = {2,5,7,5,5};
+  constexpr uint8_t P[5] = {6,5,6,4,4};
+  constexpr uint8_t M[5] = {5,7,7,5,5};
+  const uint8_t *letters[] = {ampm == 1 ? A : P,M};
+  for (int l=0;l<2;++l)
+    for (int y=0;y<5;++y)
+      for (int x=0;x<3;++x)
+        if (letters[l][y] & (4u >> x)) d.filled_rectangle(160+l*16+x*4,111+y*4,4,4,c);
+}
+
+inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
+  const int bright = frame.brightness;
+  if (frame.face == 2) {
+    const Color colors[] = {Color(180,0,0),Color(0,150,0),Color(0,0,180),Color(170,100,0),Color(120,0,150)};
+    d.fill(dim(colors[slot],bright));
+    for (int i=0;i<=slot;++i) d.filled_circle(120+(2*i-slot)*18,120,11,dim(Color(255,255,255),bright));
+    return;
+  }
+  d.fill(Color(0,0,0));
+  const int glyph = frame.glyph[slot];
+  const bool nixie = frame.face == 0;
+  const Color lit = dim(nixie ? Color(255,132,22) : Color(245,245,245),bright);
+  const Color unlit = dim(nixie ? Color(32,8,1) : Color(14,14,14),bright);
+  if (slot == 2) {
+    for (int y : {87,153}) {
+      if (nixie) d.filled_circle(120,y,14,unlit);
+      d.filled_circle(120,y,10,glyph == COLON_ON ? lit : unlit);
+    }
+    if (!nixie) draw_ampm(d,frame.ampm,lit);
+  } else if (nixie) {
+    d.circle(120,120,103,dim(Color(35,18,8),bright));
+    draw_wire_digit(d,glyph,bright);
+  } else if (glyph != BLANK) {
+    draw_segments(d,glyph,lit,unlit);
+  }
+}
+}  // namespace orbdeck

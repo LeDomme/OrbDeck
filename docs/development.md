@@ -48,7 +48,7 @@ esphome run firmware/orbdeck-test.yaml --device /dev/ttyUSB0
 
 The first hardware test verified all five panel addresses, BGR order, required color inversion, Wi-Fi, encrypted API and an authenticated OTA upload. The unit reported ESP32 revision 3.1 and 4 MB flash. The OTA upload succeeded after retries and a switch to UDP; weak Wi-Fi and roaming were observed, but the root cause of the transfer timeouts is not established.
 
-The next experimental build keeps the same register sequence from the pinned ESPHome GC9A01A model, but substitutes display-off for display-on. After the first complete redraw it enables each panel over the existing SPI device. There is no separate backlight GPIO on the original PCB. The new startup sequence and 20 MHz SPI default require physical verification. The pinned initialization table must be reviewed on ESPHome upgrades.
+The next experimental build keeps the same register sequence from the pinned ESPHome GC9A01A model, but substitutes display-off for display-on. After the first complete redraw it enables each panel over the existing SPI device. There is no separate backlight GPIO on the original PCB. The new startup sequence was verified noise-free on one unit, with all five panels showing the image together. Both 20 MHz and 40 MHz worked in the test pattern; all three physical buttons reported presses. 40 MHz is now the default, with a 10 MHz fallback. Long-term stability and connected heap measurements are still pending. The pinned initialization table must be reviewed on ESPHome upgrades.
 
 The SPI data rate is a substitution, so a conservative fallback does not require editing tracked files:
 
@@ -56,11 +56,30 @@ The SPI data rate is a substitution, so a conservative fallback does not require
 esphome -s display_data_rate 10MHz run firmware/orbdeck-test.yaml --device DEVICE_IP
 ```
 
-Once 20 MHz is confirmed, test 40 MHz using the same substitution with 40MHz. Compare the Full Redraw Duration sensor after pressing Redraw Test Pattern. The duration includes drawing and SPI transfer, not just wire time. Inspect Free Internal Heap, Minimum Free Internal Heap, Largest Free Internal Block, WiFi Signal and Uptime after the device has connected; these are diagnostic entities in Home Assistant and in the ESPHome logs. Heap sensors update every 30 seconds.
+To compare SPI speeds, use the same substitution with 20MHz or 40MHz. Compare the Full Redraw Duration sensor after pressing Redraw Displays. The duration includes drawing and SPI transfer, not just wire time. Inspect Free Internal Heap, Minimum Free Internal Heap, Largest Free Internal Block, WiFi Signal and Uptime after the device has connected; these are diagnostic entities in Home Assistant and in the ESPHome logs. Heap sensors update every 30 seconds.
+
+## Clock preview
+
+The default configuration displays a procedural Nixie-style face (no external image downloads required), a seven-segment digital clock or the hardware test pattern. The original photographs are optional local build inputs, not redistributed in this repository. The upstream project license is AGPL-3.0, but separate artwork provenance has not been established. The generator downloads the pinned, hash-verified no-holes JPEG set directly from Info Orbs for local use, and converts each into a 256-color indexed 240x240 image. Estimated artwork data: 700,416 bytes plus code/alignment. This fits the estimated remaining application flash, but actual build size must be checked. RGB565 rows are expanded on demand, not cached in RAM. The local generated header and JPEGs are ignored by Git.
+
+```sh
+python -m pip install Pillow
+python tools/prepare_nixie_assets.py
+esphome -s nixie_assets_header clock_assets_generated.h config firmware/orbdeck-test.yaml
+esphome -s nixie_assets_header clock_assets_generated.h run firmware/orbdeck-test.yaml --device DEVICE_IP
+```
+
+Use the same substitution for every subsequent clock build with photos. Without it, the procedural fallback is used. CI continues to validate the no-download build. The optional generator caches verified JPEGs; no network access is needed on subsequent runs with a complete cache.
+
+Time is synchronized through SNTP (ESPHome default NTP servers; override timezone with `-s clock_timezone Europe/Berlin`). Before the first valid time, the clock shows dashes. The center colon blinks once per second; only changed orbs redraw. The local clock keeps running after sync during temporary WLAN or HA loss. The 12h digital view shows AM/PM; the original-style Nixie view matches the upstream behavior without AM/PM. Brightness scales pixel colors, not the physical backlight.
+
+Home Assistant: Clock Face (Nixie / Digital / Test Pattern), Clock Format (24h / 12h), Clock Brightness (10–100%), Redraw Displays and the existing diagnostic sensors. The three persistent preferences are saved through ESPHome with a one-minute flash write interval. Left/right decrease/increase brightness; middle cycles faces. These preview button assignments may be revised as scene controls evolve.
+
+Preview acceptance: check time and DST, Nixie/digital/test switching, image orientation and colors, full redraw timing, connected heap, all button actions, preference restoration after at least one minute, and continued ticking after disconnecting Wi-Fi. Test both the procedural and locally generated asset build before release.
 
 ## Acceptance criteria
 
-- Cold boot and reset: all five screens show colors (red, green, blue, amber, purple) and 1–5 white dots respectively; no blank panel or duplicated pattern.
+- With Test Pattern selected, cold boot and reset: all five screens show colors (red, green, blue, amber, purple) and 1–5 white dots respectively; no blank panel or duplicated pattern.
 - Test redraw from Home Assistant and confirm all panels remain independent.
 - Three physical buttons report correct states/labels; note inverted installation if applicable.
 - Logs show no display allocation errors, boot loops or watchdog resets; record free internal heap and Wi-Fi/HA connectivity.

@@ -1,4 +1,4 @@
-# Architecture (design proposal, not implemented)
+# Architecture (clock preview implemented; scene engine remains a proposal)
 
 ## Layers
 
@@ -15,7 +15,7 @@ Persistent base scene (default Nixie Clock) < automation override < temporary no
 
 ## Clock
 
-Nixie is required for the first useful release. Match original appearance with properly licensed images or newly created assets. Digital clock and custom faces follow. Use SNTP with configurable timezone; when never synchronized, show an explicit unsynced state rather than invented time. No battery-backed RTC is assumed. Refresh only changed digits/colon, not all five orbs each second. Software brightness is not physical backlight control.
+The clock preview uses a procedural Nixie-style fallback, optional locally prepared original photographs and a seven-segment digital face. The general scene engine and custom faces remain planned. Use SNTP with configurable timezone; when never synchronized, show an explicit unsynced state rather than invented time. No battery-backed RTC is assumed. Refresh only changed digits/colon, not all five orbs each second. Software brightness is not physical backlight control.
 
 ## Planned HA surface
 

@@ -18,3 +18,8 @@ backups/
 .vscode/
 .idea/
 .DS_Store
+
+# Locally prepared original Nixie artwork (not redistributed)
+assets/nixie-local/
+firmware/clock_assets_generated.h
+firmware/clock_assets_generated.tmp
