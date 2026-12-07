@@ -4,7 +4,7 @@
 
 OrbDeck is an independent, local-first ESPHome firmware project for the original five-display [Info Orbs](https://github.com/brettdottech/info-orbs) hardware. No PCB modifications are planned for the original hardware profile.
 
-> **Development status:** hardware bring-up (v0.0.1). The test configuration is experimental, not a replacement for the original clock firmware yet. Configuration validation and compilation passed in [CI](https://github.com/LeDomme/OrbDeck/actions/runs/47721578103) on ESPHome 2026.11.0. Physical hardware testing is still pending.
+> **Development status:** hardware bring-up (v0.0.1). The test configuration is experimental, not a replacement for the original clock firmware yet. Configuration validation and compilation passed in [CI](https://github.com/LeDomme/OrbDeck/actions/runs/47721578103) on ESPHome 2026.11.0. The initial hardware test passed five-panel addressing, colors, Wi-Fi, encrypted API and OTA on one unit. Startup blanking and the new diagnostic build still require hardware testing.
 
 ## Goals
 
@@ -19,7 +19,7 @@ OrbDeck is an independent, local-first ESPHome firmware project for the original
 
 See [development and flashing](docs/development.md), [hardware](hardware/README.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md) and [agent instructions](AGENTS.md).
 
-The first target is [firmware/orbdeck-test.yaml](firmware/orbdeck-test.yaml). It displays five distinct colors and 1–5 white dots, exposes the three button states through ESPHome, and provides a manual redraw button. It is not the final application.
+The first target is [firmware/orbdeck-test.yaml](firmware/orbdeck-test.yaml). It displays five distinct colors and 1–5 white dots, exposes the three button states through ESPHome, and provides a manual redraw button and runtime diagnostics. It is not the final application.
 
 ## Attribution and license
 

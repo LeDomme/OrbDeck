@@ -2,6 +2,8 @@
 substitutions:
   device_name: orbdeck-test
   friendly_name: OrbDeck Test
+  # Override with esphome -s display_data_rate 10MHz ... if needed.
+  display_data_rate: 20MHz
 
 esphome:
   name: ${device_name}
@@ -9,13 +11,28 @@ esphome:
   min_version: 2026.11.0
   includes:
     - shared_reset.h
+    - panel_startup.h
   on_boot:
     - priority: 1000
       then:
-        - lambda: orbdeck::prepare_displays();
+        - lambda: |-
+            orbdeck::prepare_displays();
+            id(orb_1).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
+            id(orb_2).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
+            id(orb_3).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
+            id(orb_4).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
+            id(orb_5).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
     - priority: -100
       then:
         - script.execute: redraw_test
+        - script.wait: redraw_test
+        - lambda: |-
+            orbdeck::show_panel(id(orb_1));
+            orbdeck::show_panel(id(orb_2));
+            orbdeck::show_panel(id(orb_3));
+            orbdeck::show_panel(id(orb_4));
+            orbdeck::show_panel(id(orb_5));
+            ESP_LOGI("orbdeck", "First frame complete; panels enabled");
 
 esp32:
   variant: ESP32
@@ -58,7 +75,7 @@ display:
       number: GPIO19
       allow_other_uses: true
     # Shared hardware reset is performed once before component setup.
-    data_rate: 10MHz
+    data_rate: ${display_data_rate}
     color_depth: 16
     buffer_size: 12.5%
     update_interval: never
@@ -79,7 +96,7 @@ display:
       number: GPIO19
       allow_other_uses: true
     # Shared hardware reset is performed once before component setup.
-    data_rate: 10MHz
+    data_rate: ${display_data_rate}
     color_depth: 16
     buffer_size: 12.5%
     update_interval: never
@@ -100,7 +117,7 @@ display:
       number: GPIO19
       allow_other_uses: true
     # Shared hardware reset is performed once before component setup.
-    data_rate: 10MHz
+    data_rate: ${display_data_rate}
     color_depth: 16
     buffer_size: 12.5%
     update_interval: never
@@ -121,7 +138,7 @@ display:
       number: GPIO19
       allow_other_uses: true
     # Shared hardware reset is performed once before component setup.
-    data_rate: 10MHz
+    data_rate: ${display_data_rate}
     color_depth: 16
     buffer_size: 12.5%
     update_interval: never
@@ -142,7 +159,7 @@ display:
       number: GPIO19
       allow_other_uses: true
     # Shared hardware reset is performed once before component setup.
-    data_rate: 10MHz
+    data_rate: ${display_data_rate}
     color_depth: 16
     buffer_size: 12.5%
     update_interval: never
@@ -192,6 +209,59 @@ binary_sensor:
     on_press:
       - logger.log: "right button pressed"
 
+globals:
+  - id: redraw_started_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
+
+sensor:
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 30s
+    entity_category: diagnostic
+
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 30s
+    entity_category: diagnostic
+
+  - platform: template
+    name: "Free Internal Heap"
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    state_class: measurement
+    update_interval: 30s
+    lambda: return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+
+  - platform: template
+    name: "Minimum Free Internal Heap"
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    state_class: measurement
+    update_interval: 30s
+    lambda: return heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+
+  - platform: template
+    name: "Largest Free Internal Block"
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    state_class: measurement
+    update_interval: 30s
+    lambda: return heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+
+  - platform: template
+    id: redraw_duration
+    name: "Full Redraw Duration"
+    unit_of_measurement: ms
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    state_class: measurement
+    update_interval: never
+
 button:
   - platform: template
     name: "Redraw Test Pattern"
@@ -202,11 +272,15 @@ script:
   - id: redraw_test
     mode: single
     then:
+      - lambda: id(redraw_started_ms) = millis();
       - component.update: orb_1
       - component.update: orb_2
       - component.update: orb_3
       - component.update: orb_4
       - component.update: orb_5
       - lambda: |-
+          const uint32_t elapsed = millis() - id(redraw_started_ms);
+          id(redraw_duration).publish_state(elapsed);
+          ESP_LOGI("orbdeck", "Full redraw duration: %u ms", static_cast<unsigned>(elapsed));
           ESP_LOGI("orbdeck", "Free internal heap after redraw: %u bytes",
                    static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
