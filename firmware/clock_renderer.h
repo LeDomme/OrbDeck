@@ -19,6 +19,14 @@ struct ClockFrame {
   int ampm = 0; // 0 = not shown, 1 = AM, 2 = PM
 };
 
+// The generated ESPHome component declarations precede user includes.
+// Keep this non-persistent render snapshot in C++ instead of YAML globals.
+// All accesses are on the ESPHome main task.
+inline ClockFrame &clock_frame() {
+  static ClockFrame frame{};
+  return frame;
+}
+
 template<typename Time>
 inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float brightness) {
   ClockFrame frame;

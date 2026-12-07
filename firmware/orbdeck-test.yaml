@@ -135,7 +135,7 @@ display:
     buffer_size: 12.5%
     update_interval: never
     lambda: |-
-      const auto &frame = id(clock_frame);
+      const auto &frame = orbdeck::clock_frame();
       const int slot = 0;
       if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
         return;
@@ -157,7 +157,7 @@ display:
     buffer_size: 12.5%
     update_interval: never
     lambda: |-
-      const auto &frame = id(clock_frame);
+      const auto &frame = orbdeck::clock_frame();
       const int slot = 1;
       if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
         return;
@@ -179,7 +179,7 @@ display:
     buffer_size: 12.5%
     update_interval: never
     lambda: |-
-      const auto &frame = id(clock_frame);
+      const auto &frame = orbdeck::clock_frame();
       const int slot = 2;
       if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
         return;
@@ -201,7 +201,7 @@ display:
     buffer_size: 12.5%
     update_interval: never
     lambda: |-
-      const auto &frame = id(clock_frame);
+      const auto &frame = orbdeck::clock_frame();
       const int slot = 3;
       if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
         return;
@@ -223,7 +223,7 @@ display:
     buffer_size: 12.5%
     update_interval: never
     lambda: |-
-      const auto &frame = id(clock_frame);
+      const auto &frame = orbdeck::clock_frame();
       const int slot = 4;
       if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
         return;
@@ -277,12 +277,6 @@ binary_sensor:
       - number.set:
           id: clock_brightness
           value: !lambda 'return std::min(100.0f, id(clock_brightness).state + 10.0f);'
-
-globals:
-  - id: clock_frame
-    type: orbdeck::ClockFrame
-    restore_value: false
-    initial_value: 'orbdeck::ClockFrame{}'
 
 sensor:
   - platform: wifi_signal
@@ -346,13 +340,13 @@ script:
       force: bool
     then:
       - lambda: |-
-          const auto old = id(clock_frame);
+          const auto old = orbdeck::clock_frame();
           const auto now = id(wall_clock).now();
           const auto face = id(clock_face).active_index().value_or(0);
           const bool twelve_hour = id(clock_format).active_index().value_or(0) == 1;
           const float brightness = id(clock_brightness).state;
           const auto next = orbdeck::make_frame(now, face, twelve_hour, brightness);
-          id(clock_frame) = next;
+          orbdeck::clock_frame() = next;
           const uint32_t started = millis();
           if (force || orbdeck::slot_changed(old, next, 0)) id(orb_1).update();
           if (force || orbdeck::slot_changed(old, next, 1)) id(orb_2).update();
