@@ -21,6 +21,12 @@ docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 config firmw
 docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 compile firmware/orbdeck-test.yaml
 ```
 
+## Verified CI baseline
+
+[Build 47721578103](https://github.com/LeDomme/OrbDeck/actions/runs/47721578103) passed validation and compilation for commit 05f859e70d541e35400e6e6ffe4b1d7b0fd12238 with ESPHome 2026.11.0 and native ESP-IDF. Reported image size: 784315 bytes (42.7% of 1835008); static DRAM: 46164 bytes (25.5% of 180736); IRAM: 79355 bytes (60.54% of 131072). Runtime display buffers and heap availability still require on-device measurements.
+
+CI uses public dummy credentials and does not upload binaries. Compile locally with private secrets before flashing. The native toolchain generated the initial USB image at `firmware/.esphome/build/orbdeck-test/build/firmware.factory.bin` and the OTA image at `firmware/.esphome/build/orbdeck-test/build/firmware.ota.bin`. For the first USB installation with ESPHome Web on Windows, select the factory image, not the OTA image, after making a complete backup.
+
 ## Backup before any upload
 
 Use a spare unit. Identify the serial port, verify flash size with esptool and back up the entire flash before writing anything. A full backup can contain Wi-Fi credentials: keep it private. Do not erase flash or use the original firmware's OTA mechanism. The original partitions differ from ESPHome's standard OTA layout; perform the first installation over USB using the ESPHome-generated initial install image.

@@ -4,7 +4,7 @@
 
 OrbDeck is an independent, local-first ESPHome firmware project for the original five-display [Info Orbs](https://github.com/brettdottech/info-orbs) hardware. No PCB modifications are planned for the original hardware profile.
 
-> **Development status:** hardware bring-up (v0.0.1). The test configuration is experimental, not a replacement for the original clock firmware yet. No physical hardware test or successful build has been recorded.
+> **Development status:** hardware bring-up (v0.0.1). The test configuration is experimental, not a replacement for the original clock firmware yet. Configuration validation and compilation passed in [CI](https://github.com/LeDomme/OrbDeck/actions/runs/47721578103) on ESPHome 2026.11.0. Physical hardware testing is still pending.
 
 ## Goals
 
