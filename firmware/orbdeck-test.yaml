@@ -38,6 +38,7 @@ esphome:
             orbdeck::show_panel(id(orb_3));
             orbdeck::show_panel(id(orb_4));
             orbdeck::show_panel(id(orb_5));
+            orbdeck::clock_render_ready() = true;
             ESP_LOGI("orbdeck", "First frame complete; panels enabled");
 
 esp32:
@@ -68,6 +69,16 @@ time:
   - platform: sntp
     id: wall_clock
     timezone: ${clock_timezone}
+    on_time_sync:
+      then:
+        - logger.log: "Clock synchronized via SNTP"
+        - if:
+            condition:
+              lambda: return orbdeck::clock_render_ready();
+            then:
+              - script.execute:
+                  id: render_clock
+                  force: false
 
 preferences:
   flash_write_interval: 1min
@@ -137,8 +148,6 @@ display:
     lambda: |-
       const auto &frame = orbdeck::clock_frame();
       const int slot = 0;
-      if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
-        return;
       orbdeck::draw_clock(it, frame, slot);
 
   - platform: mipi_spi
@@ -159,8 +168,6 @@ display:
     lambda: |-
       const auto &frame = orbdeck::clock_frame();
       const int slot = 1;
-      if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
-        return;
       orbdeck::draw_clock(it, frame, slot);
 
   - platform: mipi_spi
@@ -181,8 +188,6 @@ display:
     lambda: |-
       const auto &frame = orbdeck::clock_frame();
       const int slot = 2;
-      if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
-        return;
       orbdeck::draw_clock(it, frame, slot);
 
   - platform: mipi_spi
@@ -203,8 +208,6 @@ display:
     lambda: |-
       const auto &frame = orbdeck::clock_frame();
       const int slot = 3;
-      if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
-        return;
       orbdeck::draw_clock(it, frame, slot);
 
   - platform: mipi_spi
@@ -225,8 +228,6 @@ display:
     lambda: |-
       const auto &frame = orbdeck::clock_frame();
       const int slot = 4;
-      if (frame.face == 0 && orbdeck::draw_original_nixie(it, frame.glyph[slot], frame.brightness))
-        return;
       orbdeck::draw_clock(it, frame, slot);
 
 binary_sensor:
@@ -347,13 +348,26 @@ script:
           const float brightness = id(clock_brightness).state;
           const auto next = orbdeck::make_frame(now, face, twelve_hour, brightness);
           orbdeck::clock_frame() = next;
+          if (now.is_valid() && old.glyph[1] == orbdeck::DASH && next.face != 2)
+            ESP_LOGI("orbdeck", "First valid clock frame: %02d:%02d:%02d", now.hour, now.minute, now.second);
           const uint32_t started = millis();
-          if (force || orbdeck::slot_changed(old, next, 0)) id(orb_1).update();
-          if (force || orbdeck::slot_changed(old, next, 1)) id(orb_2).update();
-          if (force || orbdeck::slot_changed(old, next, 2)) id(orb_3).update();
-          if (force || orbdeck::slot_changed(old, next, 3)) id(orb_4).update();
-          if (force || orbdeck::slot_changed(old, next, 4)) id(orb_5).update();
-          if (force) {
+          bool dirty[5];
+          bool any_dirty = false;
+          for (int i = 0; i < 5; ++i) {
+            dirty[i] = force || orbdeck::slot_changed(old, next, i);
+            any_dirty |= dirty[i];
+          }
+          if (!any_dirty) return;
+          esphome::display::Display *panels[5] = {
+              id(orb_1), id(orb_2), id(orb_3), id(orb_4), id(orb_5)};
+          bool handled[5] = {};
+          if (next.face == 0)
+            orbdeck::draw_nixie_group(panels, next.glyph, dirty, next.brightness, handled);
+          for (int i = 0; i < 5; ++i) {
+            if (dirty[i] && !handled[i] && !panels[i]->is_failed())
+              panels[i]->update();
+          }
+          if (force || old.face != next.face || old.brightness != next.brightness) {
             const uint32_t elapsed = millis() - started;
             id(redraw_duration).publish_state(elapsed);
             ESP_LOGI("orbdeck", "Full redraw duration: %u ms", static_cast<unsigned>(elapsed));

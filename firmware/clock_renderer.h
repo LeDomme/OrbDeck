@@ -27,6 +27,11 @@ inline ClockFrame &clock_frame() {
   return frame;
 }
 
+inline bool &clock_render_ready() {
+  static bool ready = false;
+  return ready;
+}
+
 template<typename Time>
 inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float brightness) {
   ClockFrame frame;

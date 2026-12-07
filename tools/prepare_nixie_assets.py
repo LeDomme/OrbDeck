@@ -66,28 +66,48 @@ def main():
     parts.append("inline constexpr const uint8_t *nixie_pixels[] = {" + ",".join("pixels_"+n for n in FILES) + "};\n")
     parts.append("inline constexpr const uint8_t *nixie_palette[] = {" + ",".join("palette_"+n for n in FILES) + "};\n")
     parts.append(r"""
-inline bool draw_original_nixie(esphome::display::Display &d, int glyph, int brightness) {
-  if (glyph == 13) glyph = 11; // original blank digit uses colon-off image
-  if (glyph < 0 || glyph >= 12) return false;
-  const auto *pixels = nixie_pixels[glyph];
-  const auto *palette = nixie_palette[glyph];
-  uint16_t colors[256];
-  for (int i = 0; i < 256; ++i) {
-    const unsigned r = palette[3*i] * brightness / 100;
-    const unsigned g = palette[3*i+1] * brightness / 100;
-    const unsigned b = palette[3*i+2] * brightness / 100;
-    colors[i] = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
-  }
-  uint8_t row[480];
-  for (int y = 0; y < 240; ++y) {
-    for (int x = 0; x < 240; ++x) {
-      const auto color = colors[pixels[y*240+x]];
-      row[2*x] = color >> 8;
-      row[2*x+1] = color & 0xFF;
+// Native RGB565 block drawing outside Display::update() bypasses the
+// per-display render slices in ESPHome 2026.11.0. All writes are synchronous.
+// Interleave 8-line strips across dirty orbs, using one aligned DMA-capable
+// internal buffer. Never read or modify the display's partial framebuffer.
+inline void draw_nixie_group(esphome::display::Display *const panels[5],
+                             const int glyphs[5], const bool dirty[5],
+                             int brightness, bool handled[5]) {
+  constexpr int WIDTH = 240, HEIGHT = 240, LINES = 8;
+  alignas(4) static uint8_t tile[WIDTH * LINES * 2];
+  static uint16_t colors[5][256];
+  const uint8_t *pixels[5] = {};
+  bool any = false;
+  for (int slot = 0; slot < 5; ++slot) {
+    if (!dirty[slot] || panels[slot]->is_failed()) continue;
+    int glyph = glyphs[slot];
+    if (glyph == 13) glyph = 11;
+    if (glyph < 0 || glyph >= 12) continue;
+    pixels[slot] = nixie_pixels[glyph];
+    const auto *palette = nixie_palette[glyph];
+    for (int i = 0; i < 256; ++i) {
+      const unsigned r = palette[3*i] * brightness / 100;
+      const unsigned g = palette[3*i+1] * brightness / 100;
+      const unsigned b = palette[3*i+2] * brightness / 100;
+      colors[slot][i] = ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
     }
-    d.draw_pixels_at(0,y,240,1,row,esphome::display::COLOR_BITNESS_565,true);
+    handled[slot] = true;
+    any = true;
   }
-  return true;
+  if (!any) return;
+  for (int y = 0; y < HEIGHT; y += LINES) {
+    for (int slot = 0; slot < 5; ++slot) {
+      if (!pixels[slot]) continue;
+      const uint8_t *src = pixels[slot] + y * WIDTH;
+      for (int i = 0; i < WIDTH * LINES; ++i) {
+        const auto color = colors[slot][src[i]];
+        tile[2*i] = color >> 8;
+        tile[2*i+1] = color & 0xFF;
+      }
+      panels[slot]->draw_pixels_at(0, y, WIDTH, LINES, tile,
+                                  esphome::display::COLOR_BITNESS_565, true);
+    }
+  }
 }
 }  // namespace orbdeck
 """)
