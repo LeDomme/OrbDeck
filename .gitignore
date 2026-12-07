@@ -23,3 +23,6 @@ backups/
 assets/nixie-local/
 firmware/clock_assets_generated.h
 firmware/clock_assets_generated.tmp
+
+# Local Nixie HD asset package
+assets/nixie-hd/

@@ -10,6 +10,8 @@ namespace orbdeck {
 using esphome::Color;
 using esphome::display::Display;
 
+inline bool is_nixie_face(int face) { return face == 0 || face == 3; }
+
 enum Glyph : int { COLON_ON = 10, COLON_OFF = 11, DASH = 12, BLANK = 13 };
 
 struct ClockFrame {
@@ -144,7 +146,7 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
   }
   d.fill(Color(0,0,0));
   const int glyph = frame.glyph[slot];
-  const bool nixie = frame.face == 0;
+  const bool nixie = is_nixie_face(frame.face);
   const Color lit = dim(nixie ? Color(255,132,22) : Color(245,245,245),bright);
   const Color unlit = dim(nixie ? Color(32,8,1) : Color(14,14,14),bright);
   if (slot == 2) {

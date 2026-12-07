@@ -91,6 +91,7 @@ select:
       - Nixie
       - Digital
       - Test Pattern
+      - Nixie HD
     initial_option: Nixie
     optimistic: true
     restore_value: true
@@ -361,8 +362,8 @@ script:
           esphome::display::Display *panels[5] = {
               id(orb_1), id(orb_2), id(orb_3), id(orb_4), id(orb_5)};
           bool handled[5] = {};
-          if (next.face == 0)
-            orbdeck::draw_nixie_group(panels, next.glyph, dirty, next.brightness, handled);
+          if (orbdeck::is_nixie_face(next.face))
+            orbdeck::draw_nixie_group(panels, next.glyph, dirty, next.brightness, next.face == 3, handled);
           for (int i = 0; i < 5; ++i) {
             if (dirty[i] && !handled[i] && !panels[i]->is_failed())
               panels[i]->update();
