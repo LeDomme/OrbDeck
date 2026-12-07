@@ -1,0 +1,14 @@
+# OrbDeck contributor and agent instructions
+
+- Read README.md, docs/architecture.md, docs/roadmap.md and hardware/README.md before changes.
+- Use English for project documentation, code, identifiers, commit messages and issue text.
+- Preserve the original ESP32/GC9A01 wiring; do not silently change GPIO assignments or require PSRAM.
+- Use native ESP-IDF and ESPHome; no PlatformIO, no mandatory cloud, no LVGL until justified by measurements.
+- Shared reset happens exactly once before panel initialization. Keep all five CS lines inactive before SPI writes. Never assign the shared reset to each individual panel.
+- Prefer ESPHome built-ins and small, focused external components only when needed. Keep rendering pure; chunked buffers may invoke a lambda multiple times.
+- Nixie and digital clock are first-class requirements. Maintain standalone timekeeping, preserve default scene across reboot, and expose equivalent local/HA control.
+- Do not persist transient notification state. Avoid frequent flash writes. Avoid blocking network calls and full-screen redraws on every loop.
+- Never commit real secrets, flash dumps or private device logs. Use the CI-only sample secrets. Verify license and provenance of any copied assets.
+- Run config validation and compilation with the pinned version; record hardware tests separately. Never claim successful compilation or physical testing without evidence.
+- Keep CI manual by default; do not create periodic builds, long-retention artifacts or releases without approval.
+- Keep changes small, update docs when behavior changes, and use issues to track unresolved risks.

@@ -1,0 +1,20 @@
+# ESPHome / Python
+.esphome/
+.esphomecache/
+.venv/
+__pycache__/
+*.pyc
+# Local credentials/config
+secrets.yaml
+*.local.yaml
+.env
+# Binaries and private diagnostic data
+*.bin
+*.elf
+*.map
+*.log
+backups/
+# Editors
+.vscode/
+.idea/
+.DS_Store

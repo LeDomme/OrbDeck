@@ -1,0 +1,49 @@
+# Development and hardware bring-up
+
+## Toolchain
+
+ESPHome 2026.11.0, native ESP-IDF. Run from the repository root in Linux/WSL:
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp firmware/secrets.example.yaml firmware/secrets.yaml
+```
+Replace ALL dummy secrets before flashing. Generate a unique API key (32 random bytes, base64) and a unique OTA password. Do not copy real credentials into CI or Git.
+
+```sh
+esphome config firmware/orbdeck-test.yaml
+esphome compile firmware/orbdeck-test.yaml
+```
+Alternatively use the pinned image:
+```sh
+docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 config firmware/orbdeck-test.yaml
+docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 compile firmware/orbdeck-test.yaml
+```
+
+## Backup before any upload
+
+Use a spare unit. Identify the serial port, verify flash size with esptool and back up the entire flash before writing anything. A full backup can contain Wi-Fi credentials: keep it private. Do not erase flash or use the original firmware's OTA mechanism. The original partitions differ from ESPHome's standard OTA layout; perform the first installation over USB using the ESPHome-generated initial install image.
+
+Example with esptool v5 in the local environment, assuming the device reports 4 MB:
+```sh
+esptool --chip esp32 --port /dev/ttyUSB0 flash-id
+mkdir -p backups
+esptool --chip esp32 --port /dev/ttyUSB0 read-flash 0 0x400000 backups/info-orbs-original.bin
+```
+Check the backup size and hash, then keep a second copy. Adjust size/port to match hardware. If USB passthrough in WSL is not available, use ESPHome Web or esptool on Windows for the USB step. To restore a verified matching full dump, use esptool write-flash at offset 0; never restore to a different device without checking compatibility.
+
+Only after validation, compilation and backup:
+```sh
+esphome run firmware/orbdeck-test.yaml --device /dev/ttyUSB0
+```
+
+## Acceptance criteria
+
+- Cold boot and reset: all five screens show colors (red, green, blue, amber, purple) and 1–5 white dots respectively; no blank panel or duplicated pattern.
+- Test redraw from Home Assistant and confirm all panels remain independent.
+- Three physical buttons report correct states/labels; note inverted installation if applicable.
+- Logs show no display allocation errors, boot loops or watchdog resets; record free internal heap and Wi-Fi/HA connectivity.
+- Disconnect HA and Wi-Fi and verify device does not reboot repeatedly. Reconnect and verify control resumes.
+- Only after a successful USB install test the authenticated OTA path.
+- Record ESPHome version, board, detected flash size, logs and observed display orientation. No real secrets in issues.

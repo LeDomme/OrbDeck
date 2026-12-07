@@ -1,0 +1,6 @@
+* text=auto
+*.yaml text eol=lf
+*.yml text eol=lf
+*.h text eol=lf
+*.zip binary
+*.webp binary

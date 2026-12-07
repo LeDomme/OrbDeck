@@ -1,0 +1,31 @@
+name: Validate OrbDeck
+
+# On demand only; no recurring usage or artifact storage.
+on:
+  workflow_dispatch:
+    inputs:
+      compile:
+        description: "Compile firmware after config validation"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: orbdeck-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare dummy credentials
+        run: cp firmware/secrets.example.yaml firmware/secrets.yaml
+      - name: Validate ESPHome config
+        run: docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 config firmware/orbdeck-test.yaml
+      - name: Compile test firmware
+        if: inputs.compile
+        run: docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 compile firmware/orbdeck-test.yaml
