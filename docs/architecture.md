@@ -4,7 +4,7 @@
 
 1. ESPHome/ESP-IDF: GPIO, SPI, WLAN, encrypted API, authenticated OTA, SNTP and preferences.
 2. Hardware profile: fixed original pinout, one reset pulse, independent active-low chip selects, serialized drawing.
-3. Renderer: native mipi_spi initially, 10% RGB565 buffer per screen (~56 KiB total pixel storage, excluding other allocations). Benchmark memory, SPI bandwidth and redraw times; switch to a shared tiled buffer external component only if necessary. No LVGL in the baseline.
+3. Renderer: native mipi_spi initially, 12.5% RGB565 buffer per screen (~70.3 KiB total pixel storage, excluding other allocations). Benchmark memory, SPI bandwidth and redraw times; switch to a shared tiled buffer external component only if necessary. No LVGL in the baseline.
 4. Scene engine: five independent slots or one coordinated five-orb scene, typed widget configs and dirty-state rendering. Native display lambdas may be invoked multiple times per update: no side effects.
 5. Control/state: one source of truth for physical buttons, HA entities and API actions. Publish state changes in both directions. Local controls continue without HA.
 6. Integration: HA supplies values or pushes typed widget data through bounded API actions. Dynamically selecting an arbitrary HA entity at runtime requires a HA-side dispatcher or equivalent integration, not merely an ESPHome YAML substitution.
