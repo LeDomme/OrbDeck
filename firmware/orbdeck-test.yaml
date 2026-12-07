@@ -50,6 +50,8 @@ display:
   - platform: mipi_spi
     id: orb_1
     model: GC9A01A
+    # Physical panels require display inversion; verified by bring-up pattern.
+    invert_colors: true
     spi_id: orb_bus
     cs_pin: GPIO13
     dc_pin:
@@ -69,6 +71,8 @@ display:
   - platform: mipi_spi
     id: orb_2
     model: GC9A01A
+    # Physical panels require display inversion; verified by bring-up pattern.
+    invert_colors: true
     spi_id: orb_bus
     cs_pin: GPIO33
     dc_pin:
@@ -88,6 +92,8 @@ display:
   - platform: mipi_spi
     id: orb_3
     model: GC9A01A
+    # Physical panels require display inversion; verified by bring-up pattern.
+    invert_colors: true
     spi_id: orb_bus
     cs_pin: GPIO32
     dc_pin:
@@ -107,6 +113,8 @@ display:
   - platform: mipi_spi
     id: orb_4
     model: GC9A01A
+    # Physical panels require display inversion; verified by bring-up pattern.
+    invert_colors: true
     spi_id: orb_bus
     cs_pin: GPIO25
     dc_pin:
@@ -126,6 +134,8 @@ display:
   - platform: mipi_spi
     id: orb_5
     model: GC9A01A
+    # Physical panels require display inversion; verified by bring-up pattern.
+    invert_colors: true
     spi_id: orb_bus
     cs_pin: GPIO21
     dc_pin:
