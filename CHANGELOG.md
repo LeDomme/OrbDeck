@@ -1,0 +1,25 @@
+# OrbDeck 0.1.7 — First versioned companion preview
+
+## Installation
+
+- Requires Home Assistant 2026.11.0 or later and the current OrbDeck widget firmware.
+- Update the OrbDeck integration in Marketplace, then restart Home Assistant Core.
+- Existing widget configuration and rules are retained. No ESP32 reflash is needed if the current widget firmware is already installed.
+
+## Highlights
+
+- Event-driven widget updates: changes are coalesced for 500 ms and only affected slots are updated. A 15-second heartbeat preserves the 60-second widget TTL.
+- Five configurable widget types: sensor, gauge, progress, status and graph.
+- Recorder-backed history with selectable 15-minute to 24-hour windows, optional automatic scaling and a live RAM fallback.
+- A single configuration form with five expandable orb sections, type-dependent settings, and zero to ten numeric color thresholds or status mappings per orb.
+- Configurable zero to four decimal places, bounded text and circle-aware rendering.
+- Marketplace installation, native ESPHome actions, and local-first operation.
+- Clock and temporary notifications remain independent of the companion.
+
+## Validation and limitations
+
+All five widget types, live updates, dynamic rules, the single-page configuration, decimal selection, and near-real-time event delivery have been exercised on one physical installation. Configuration persistence and reconnect after a Home Assistant restart were also confirmed. Recorder source logs have not been independently checked.
+
+This is an experimental preview, not a production-stability claim. Named scenes, scene rotation, a graphical live-preview editor and broader compatibility testing are future work. The original Nixie assets are not redistributed; the firmware development guide explains local asset preparation.
+
+See [the setup guide](https://github.com/LeDomme/OrbDeck/blob/main/docs/home-assistant.md) for details.
