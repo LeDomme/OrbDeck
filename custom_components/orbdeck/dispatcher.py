@@ -329,7 +329,7 @@ class OrbDeckDispatcher:
             if cfg and cfg.get("kind") == "disabled" and self.supports_extended_widgets():
                 await self._send_widget("set_empty_widget", {
                     "slot": slot, "mode": cfg.get("empty_mode", "no_data"),
-                    "text": cfg.get("empty_text", ""), "ttl_s": TTL_SECONDS,
+                    "empty_text": cfg.get("empty_text", ""), "ttl_s": TTL_SECONDS,
                 }, force)
                 self._cleared.discard(slot)
                 continue

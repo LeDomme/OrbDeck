@@ -112,11 +112,11 @@ api:
       variables:
         slot: int
         mode: string
-        text: string
+        empty_text: string
         ttl_s: int
       then:
         - lambda: |-
-            if (!orbdeck::widget_state().set_empty(slot, mode, text, ttl_s, millis()))
+            if (!orbdeck::widget_state().set_empty(slot, mode, empty_text, ttl_s, millis()))
               ESP_LOGW("orbdeck", "Rejected empty widget update");
         - script.execute:
             id: render_clock

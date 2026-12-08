@@ -153,7 +153,7 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         d._subscribe_scene()
         self.assertEqual(d._entity_slots, {"sensor.test": {2}})
         await d._refresh(slots={1, 2})
-        d._call.assert_any_await("set_empty_widget", {"slot": 1, "mode": "blank", "text": "", "ttl_s": 60})
+        d._call.assert_any_await("set_empty_widget", {"slot": 1, "mode": "blank", "empty_text": "", "ttl_s": 60})
         self.assertEqual(d._call.await_args.args[1]["color"], "#FF0080")
         d.supports_extended_widgets = lambda: False
         d._call.reset_mock()

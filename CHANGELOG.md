@@ -6,7 +6,7 @@
 - Native HA RGB color picker in visual and native configuration, including threshold and status rules.
 - Extend firmware color arguments to accept #RRGGBB and add per-slot disabled display options: black, NO DATA, DISABLED or custom text.
 - Preserve older scene configurations and support legacy firmware with nearest named color / NO DATA fallback.
-- Beta 4 visual editor rendering, native entity selection and saving confirmed. Beta 5 host tests, firmware compilation and practical validation pending.
+- Beta 4 visual editor rendering, native entity selection and saving confirmed. Beta 5 passed 41 companion tests, JavaScript syntax validation and the host widget test before the reserved action parameter fix. Rename the ESPHome API parameter `text` to `empty_text` on both sides; firmware validation and practical testing remain pending.
 
 ## 0.3.0 beta 4 — Visual editor UI polish
 
