@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.3.0 beta 3 — Device registry compatibility
+
+- Register a stable OrbDeck-owned device for all five companion entities, independent of ESPHome discovery timing.
+- Resolve the native device in its own config-entry scope and link via its device ID instead of attempting cross-entry device ownership. Preserve entity unique IDs and saved scenes.
+- Device registry behavior verified against HA 2026.11.0 source; practical validation pending.
+
 ## 0.3.0 beta 2 — Editor fixes and physical device association
 
 - Avoid the reserved HTML slot property in the custom-element constructor; restore native configuration dialogs by removing the global config-panel redirect.

@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** [v0.2.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.2.0) is the tested companion release with named scenes and rotation. [v0.3.0-beta.1](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0-beta.1) adds the experimental visual editor; its 36 Python unit tests and JavaScript syntax check passed, but its first practical test revealed a blank panel. The development branch contains the beta 2 fix and physical-device association; retesting is pending. The firmware remains a hardware-tested development preview, not a production-ready binary distribution.
+**Release status:** [v0.2.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.2.0) is the tested companion release with named scenes and rotation. [v0.3.0-beta.1](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0-beta.1) adds the experimental visual editor; its 36 Python unit tests and JavaScript syntax check passed, but its first practical test revealed a blank panel. Beta 2 restored the native configuration route. Beta 3 adds an integration-owned device entry compatible with the HA 2026.11 device registry; practical retesting is pending. The firmware remains a hardware-tested development preview, not a production-ready binary distribution.
 
 ## Contents
 
@@ -129,7 +129,7 @@ Use the actual device name if you changed the default. If mDNS is unavailable, u
 5. Select the detected ESPHome action prefix (normally `orbdeck_test`).
 6. Open **Configure → Edit scene → Default**, configure your first orb, save, then press **Show widgets (60 s)**.
 
-The companion reuses the native ESPHome connection. Starting with beta 2, its five entities are associated with the existing physical ESPHome device by verified MAC identity rather than appearing as a separate service. If the device is not yet known, reload the companion after ESPHome connects. No additional broker, cloud account or device encryption key is needed. If Marketplace installation is unavailable, see [manual installation](docs/home-assistant.md#manual-installation-fallback).
+The companion reuses the native ESPHome connection. Starting with beta 3, its five entities belong to an OrbDeck-owned device entry, with a link to the existing ESPHome device when its identity is verified. HA 2026.11 scopes devices to their owning config entry; the two integration entries remain separate. The OrbDeck device is available even when native discovery is late. Reload the companion after ESPHome connects to establish a missing link. No additional broker, cloud account or device encryption key is needed. If Marketplace installation is unavailable, see [manual installation](docs/home-assistant.md#manual-installation-fallback).
 
 ## Clock and physical buttons
 
@@ -330,7 +330,7 @@ Replace `DEVICE_IP` with the actual address. Keep the same device name, secrets 
 | OTA fails | Device IP, credentials, Wi-Fi signal and ESPHome logs |
 | Display glitches | Original wiring, correct board, conservative SPI speed (10 MHz fallback) |
 | Editor missing or blank | Install beta 2 or later, restart HA Core, use an administrator account and hard-refresh the browser; the gear remains the native fallback |
-| Companion entities not attached to device | Connect ESPHome and reload OrbDeck so it can resolve the verified device MAC |
+| Companion entities not attached to device | Install beta 3 or later and reload OrbDeck; the five entities share a stable OrbDeck device identifier. Connect ESPHome and reload to establish a missing native-device link. |
 | Save reports a conflict | Reload the editor and reapply your changes; configuration changed elsewhere |
 | Rotation stops after restart | Intentional: turn the rotation switch on again |
 

@@ -36,3 +36,5 @@ The custom integration discovers available OrbDeck action prefixes through the e
 The options editor uses native Home Assistant 2026.11 expandable sections and conditional field visibility, with multiple-object selectors for adding/editing/deleting style rules. All five slots are saved atomically in the existing flat config-entry format; no custom frontend is required.
 
 The visual editor is an optional admin-only local custom panel with three authenticated WebSocket commands. Only its static frontend directory is exposed. It edits the same HA options schema using server-side slot validation and an optimistic revision check; saving reloads the entry. Preview rendering is browser-local and never writes to the device before saving.
+
+HA 2026.11 scopes device identities to their owning config entry. The companion owns one device per action prefix and associates its entities with that device using a stable identifier. A verified native ESPHome device is linked via its scoped device registry ID; discovery is not required for creating the companion device. No cross-entry device merge is attempted.
