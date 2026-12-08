@@ -2,7 +2,15 @@
 
 The companion reuses the already connected native ESPHome integration. It does not open a second connection, store device encryption keys, require MQTT, or replace OTA. Firmware at commit 80d8b7e or later is required.
 
-## Manual installation
+## Marketplace installation (Home Assistant 2026.11 or later)
+
+[![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
+
+Alternatively, open Settings > Marketplace > Add from link and enter `https://github.com/LeDomme/OrbDeck`. Connect GitHub when prompted, select Integration if necessary, open OrbDeck and install it. Restart Home Assistant when prompted. Then add OrbDeck under Settings > Devices & services and configure the five slots as described below.
+
+The repository must be public. The root `hacs.json` is the metadata format retained by the built-in Marketplace. During development, install the default branch if offered; the companion is experimental and has not been validated in a running HA instance. No catalog submission or release has been made yet.
+
+## Manual installation (fallback)
 
 1. Copy the complete `custom_components/orbdeck` directory from this repository into your Home Assistant configuration directory under `custom_components/orbdeck`. Keep the manifest, Python modules and translations together.
 2. Restart Home Assistant (not the ESP32).

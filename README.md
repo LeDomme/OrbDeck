@@ -21,6 +21,14 @@ See [development and flashing](docs/development.md), [hardware](hardware/README.
 
 The first target is [firmware/orbdeck-test.yaml](firmware/orbdeck-test.yaml). It now offers Nixie Info Orb, Nixie, Nixie HD, Digital and Test Pattern scenes, SNTP time, persistent clock settings, local buttons, a remote redraw button and runtime diagnostics. See [development](docs/development.md) for optional local preparation of the original Info Orbs Nixie photographs. The initial scene layer preview adds temporary face overrides and five-character notifications through native HA actions, with automatic return to the base clock. The Widgets override accepts independent live text/value/progress data for each orb with expiration and stale state handling; procedural gauge, status, progress and graph styles are available in the next preview. See the development guide for examples. The initial [Home Assistant companion integration](docs/home-assistant.md) offers UI-configured entity bindings for all five widgets and periodic data delivery using the native ESPHome actions. This is a preview, not a production release.
 
+## Home Assistant Marketplace
+
+Install the experimental OrbDeck companion through Home Assistant 2026.11 or later. The ESPHome device must already be connected and run the current widget firmware.
+
+[![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
+
+Alternatively, in **Settings > Marketplace > Add from link**, enter `https://github.com/LeDomme/OrbDeck` and select Integration if prompted. See the [companion setup guide](docs/home-assistant.md). This is a community integration, not part of Home Assistant Core.
+
 ## Attribution and license
 
 Original hardware design by Brett / brettdottech and Info Orbs contributors. The unmodified upstream hardware sources are vendored under [hardware/info-orbs](hardware/info-orbs) from the exact revision documented in [hardware/README.md](hardware/README.md). OrbDeck is an independent project, not affiliated with or endorsed by the original authors.
