@@ -79,6 +79,39 @@ Home Assistant: Clock Face (Nixie Info Orb / Digital / Test Pattern / Nixie HD /
 
 Preview acceptance: check automatic first time display after power-on, time and DST, Nixie/digital/test switching, image orientation and colors, full redraw timing, connected heap, all button actions, preference restoration after at least one minute, and continued ticking after disconnecting Wi-Fi. Test both the procedural and locally generated asset build before release.
 
+## Scene layers preview
+
+Clock Face remains the persistent base selection. Effective Scene and Scene Layer report the actual display and active layer. Return to Default clears both transient layers without modifying the base. The newest request replaces the existing request within its own layer. A notification temporarily hides an override; both timers continue to run. No transient state is stored in flash.
+
+Native Home Assistant actions (device name orbdeck-test):
+
+```yaml
+action: esphome.orbdeck_test_set_scene_override
+data:
+  face_name: Digital
+  timeout_s: 30
+```
+
+Allowed face names: Nixie Info Orb, Digital, Test Pattern, Nixie HD, Nixie. Timeout range: 0–86400 seconds; 0 means until cleared or rebooted.
+
+```yaml
+action: esphome.orbdeck_test_show_notification
+data:
+  message: DRUCK
+  timeout_s: 10
+```
+
+Notifications accept 1–5 ASCII letters, digits, spaces, !, - or ?. Lowercase becomes uppercase; shorter messages are centered. Timeout range: 1–300 seconds. Invalid requests log a warning and leave the prior state unchanged. Actions `esphome.orbdeck_test_clear_scene_override` and `esphome.orbdeck_test_dismiss_notification` take no arguments. Verify the actual action names in Home Assistant if the device has a different name. The text font is procedural, with no added image assets.
+
+Host-only state tests (no ESPHome or hardware needed):
+
+```sh
+g++ -std=c++17 -Wall -Wextra -pedantic tests/scene_state_test.cpp -o /tmp/orbdeck-scene-test
+/tmp/orbdeck-scene-test
+```
+
+Hardware acceptance: start with Nixie as the base, override Digital for 30 seconds, then show DRUCK for 10 seconds. Confirm notification -> Digital (if still active) -> Nixie. Change base while an override is active; confirm the newly selected base returns. Test Return to Default and reboot during a notification. Verify new action discovery and memory/flash usage. Per-orb data widgets are not implemented yet.
+
 ## Acceptance criteria
 
 - With Test Pattern selected, cold boot and reset: all five screens show colors (red, green, blue, amber, purple) and 1–5 white dots respectively; no blank panel or duplicated pattern.

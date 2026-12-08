@@ -1,4 +1,4 @@
-# Architecture (clock preview implemented; scene engine remains a proposal)
+# Architecture (clock and initial scene layers implemented)
 
 ## Layers
 
@@ -11,18 +11,18 @@
 
 ## Scene resolution
 
-Persistent base scene (default Nixie Clock) < automation override < temporary notification. Keep base scene separate from effective scene. Overrides have explicit identity, priority and optional expiry; use monotonic elapsed time for durations and allow cancellation. On expiry recompute the effective scene, falling back to the remaining override or base. Do not persist transient layers. Restore saved user preferences after reboot; rate-limit persistent writes.
+Implemented preview: persistent Clock Face < one automation face override < one temporary text notification. Each transient layer is replaceable independently; durations use unsigned monotonic elapsed time and expire even when hidden. Overrides support zero duration (until cleared), notifications always expire. Both layers are volatile and cleared on reboot. The base selection remains separate from the effective face. Multiple simultaneous overrides, IDs and arbitrary priorities are future work.
 
 ## Clock
 
-The clock preview uses a procedural Nixie-style fallback, optional locally prepared original photographs and a seven-segment digital face. Three Nixie photo styles share one tiled rendering pipeline. Future visual styles may include VFD (vacuum fluorescent display) and retro hi-fi meter/clock faces. Prefer procedural rendering where practical to preserve application flash. The general scene engine and custom faces remain planned. Use SNTP with configurable timezone; when never synchronized, show an explicit unsynced state rather than invented time. No battery-backed RTC is assumed. Refresh only changed digits/colon, not all five orbs each second. Software brightness is not physical backlight control.
+The clock preview uses a procedural Nixie-style fallback, optional locally prepared original photographs and a seven-segment digital face. Three Nixie photo styles share one tiled rendering pipeline. Future visual styles may include VFD (vacuum fluorescent display) and retro hi-fi meter/clock faces. Prefer procedural rendering where practical to preserve application flash. Individual per-orb widgets and custom faces remain planned. Use SNTP with configurable timezone; when never synchronized, show an explicit unsynced state rather than invented time. No battery-backed RTC is assumed. Refresh only changed digits/colon, not all five orbs each second. Software brightness is not physical backlight control.
 
 ## Planned HA surface
 
 - Select: base scene, clock face, time format.
 - Numbers: software brightness, cycle interval; switch: auto cycle, night mode; buttons: next, previous, redraw.
 - Read-only effective scene and connection/health state.
-- API actions: set scene, show notification, clear override, push validated widget data. Example fields: scene_id, timeout_s, priority, notification_id. Contract to be finalized before implementation.
+- Implemented API actions: set_scene_override, clear_scene_override, show_notification, dismiss_notification; see development.md for arguments. Future API: push validated widget data, multiple identified override layers.
 - No arbitrary remote code execution. Bound string lengths, widget counts, update frequencies and durations.
 
 ## Runtime configuration

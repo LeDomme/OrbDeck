@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include "esphome/components/display/display.h"
+#include "scene_state.h"
 
 namespace orbdeck {
 
@@ -40,7 +41,7 @@ inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float 
   frame.face = face;
   frame.brightness = std::isfinite(brightness)
       ? std::max(10, std::min(100, static_cast<int>(brightness))) : 100;
-  if (face == 2 || !now.is_valid())
+  if (face == NOTIFICATION_FACE || face == 2 || !now.is_valid())
     return frame;
   int hour = now.hour;
   if (twelve_hour) {
@@ -136,6 +137,60 @@ inline void draw_ampm(Display &d, int ampm, Color c) {
         if (letters[l][y] & (4u >> x)) d.filled_rectangle(160+l*16+x*4,111+y*4,4,4,c);
 }
 
+inline void draw_notification(Display &d, int glyph, int brightness) {
+  // A small fixed 5x7 bitmap font, no external artwork or font cache.
+  static constexpr uint8_t font[][7] = {
+    {14,17,17,31,17,17,17}, // A
+    {30,17,17,30,17,17,30}, // B
+    {14,17,16,16,16,17,14}, // C
+    {30,17,17,17,17,17,30}, // D
+    {31,16,16,30,16,16,31}, // E
+    {31,16,16,30,16,16,16}, // F
+    {14,17,16,23,17,17,15}, // G
+    {17,17,17,31,17,17,17}, // H
+    {14,4,4,4,4,4,14}, // I
+    {7,2,2,2,2,18,12}, // J
+    {17,18,20,24,20,18,17}, // K
+    {16,16,16,16,16,16,31}, // L
+    {17,27,21,21,17,17,17}, // M
+    {17,25,21,19,17,17,17}, // N
+    {14,17,17,17,17,17,14}, // O
+    {30,17,17,30,16,16,16}, // P
+    {14,17,17,17,21,18,13}, // Q
+    {30,17,17,30,20,18,17}, // R
+    {15,16,16,14,1,1,30}, // S
+    {31,4,4,4,4,4,4}, // T
+    {17,17,17,17,17,17,14}, // U
+    {17,17,17,17,17,10,4}, // V
+    {17,17,17,21,21,27,17}, // W
+    {17,17,10,4,10,17,17}, // X
+    {17,17,10,4,4,4,4}, // Y
+    {31,1,2,4,8,16,31}, // Z
+    {14,17,19,21,25,17,14}, // 0
+    {4,12,4,4,4,4,14}, // 1
+    {14,17,1,2,4,8,31}, // 2
+    {30,1,1,14,1,1,30}, // 3
+    {2,6,10,18,31,2,2}, // 4
+    {31,16,16,30,1,1,30}, // 5
+    {14,16,16,30,17,17,14}, // 6
+    {31,1,2,4,8,8,8}, // 7
+    {14,17,17,14,17,17,14}, // 8
+    {14,17,17,15,1,1,14}, // 9
+    {4,4,4,4,4,0,4}, // !
+    {0,0,0,31,0,0,0}, // -
+    {14,17,1,2,4,0,4}, // ?
+  };
+  int index = glyph >= 'A' && glyph <= 'Z' ? glyph - 'A' :
+              glyph >= '0' && glyph <= '9' ? 26 + glyph - '0' :
+              glyph == '!' ? 36 : glyph == '-' ? 37 : glyph == '?' ? 38 : -1;
+  if (index < 0) return;
+  const Color lit = dim(Color(255,176,48),brightness);
+  for (int row = 0; row < 7; ++row)
+    for (int col = 0; col < 5; ++col)
+      if (font[index][row] & (16u >> col))
+        d.filled_rectangle(60 + col*24,36 + row*24,20,20,lit);
+}
+
 inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
   const int bright = frame.brightness;
   if (frame.face == 2) {
@@ -146,6 +201,10 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
   }
   d.fill(Color(0,0,0));
   const int glyph = frame.glyph[slot];
+  if (frame.face == NOTIFICATION_FACE) {
+    draw_notification(d, glyph, bright);
+    return;
+  }
   const bool nixie = is_nixie_face(frame.face);
   const Color lit = dim(nixie ? Color(255,132,22) : Color(245,245,245),bright);
   const Color unlit = dim(nixie ? Color(32,8,1) : Color(14,14,14),bright);

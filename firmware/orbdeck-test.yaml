@@ -14,6 +14,7 @@ esphome:
   includes:
     - shared_reset.h
     - panel_startup.h
+    - scene_state.h
     - clock_renderer.h
     - ${nixie_assets_header}
   on_boot:
@@ -55,6 +56,41 @@ api:
   encryption:
     key: !secret api_encryption_key
   reboot_timeout: 0s
+  actions:
+    - action: set_scene_override
+      variables:
+        face_name: string
+        timeout_s: int
+      then:
+        - lambda: |-
+            if (!orbdeck::scene_state().set_override(face_name, timeout_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected scene override: unknown face or invalid timeout");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: clear_scene_override
+      then:
+        - lambda: orbdeck::scene_state().clear_override();
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: show_notification
+      variables:
+        message: string
+        timeout_s: int
+      then:
+        - lambda: |-
+            if (!orbdeck::scene_state().notify(message, timeout_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected notification: invalid message or timeout");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: dismiss_notification
+      then:
+        - lambda: orbdeck::scene_state().dismiss_notification();
+        - script.execute:
+            id: render_clock
+            force: false
 
 ota:
   - platform: esphome
@@ -281,6 +317,16 @@ binary_sensor:
           id: clock_brightness
           value: !lambda 'return std::min(100.0f, id(clock_brightness).state + 10.0f);'
 
+text_sensor:
+  - platform: template
+    id: effective_scene
+    name: "Effective Scene"
+    update_interval: never
+  - platform: template
+    id: scene_layer
+    name: "Scene Layer"
+    update_interval: never
+
 sensor:
   - platform: wifi_signal
     name: "WiFi Signal"
@@ -330,6 +376,13 @@ sensor:
 
 button:
   - platform: template
+    name: "Return to Default"
+    on_press:
+      - lambda: orbdeck::scene_state().clear_all();
+      - script.execute:
+          id: render_clock
+          force: false
+  - platform: template
     name: "Redraw Displays"
     on_press:
       - script.execute:
@@ -345,12 +398,24 @@ script:
       - lambda: |-
           const auto old = orbdeck::clock_frame();
           const auto now = id(wall_clock).now();
-          const auto face = id(clock_face).active_index().value_or(0);
+          const int base = id(clock_face).active_index().value_or(4);
+          const auto choice = orbdeck::scene_state().resolve(base, millis());
+          const int face = choice.face;
           const bool twelve_hour = id(clock_format).active_index().value_or(0) == 1;
           const float brightness = id(clock_brightness).state;
-          const auto next = orbdeck::make_frame(now, face, twelve_hour, brightness);
+          auto next = orbdeck::make_frame(now, face, twelve_hour, brightness);
+          if (choice.layer == orbdeck::SceneLayer::NOTIFICATION) {
+            for (int i = 0; i < 5; ++i)
+              next.glyph[i] = orbdeck::scene_state().message()[i];
+          }
           orbdeck::clock_frame() = next;
-          if (now.is_valid() && old.glyph[1] == orbdeck::DASH && next.face != 2)
+          static int last_layer = -1;
+          if (old.face != next.face || last_layer != static_cast<int>(choice.layer)) {
+            id(effective_scene).publish_state(orbdeck::scene_name(face));
+            id(scene_layer).publish_state(orbdeck::layer_name(choice.layer));
+            last_layer = static_cast<int>(choice.layer);
+          }
+          if (now.is_valid() && old.glyph[1] == orbdeck::DASH && next.face != 2 && next.face != orbdeck::NOTIFICATION_FACE)
             ESP_LOGI("orbdeck", "First valid clock frame: %02d:%02d:%02d", now.hour, now.minute, now.second);
           const uint32_t started = millis();
           bool dirty[5];
