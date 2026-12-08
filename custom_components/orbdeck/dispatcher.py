@@ -12,7 +12,7 @@ from homeassistant.helpers.event import (
     async_call_later, async_track_state_change_event, async_track_time_interval,
 )
 
-from .const import CONF_PREFIX, CONF_SLOTS, POLL_SECONDS, REQUIRED_ACTIONS, TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS
+from .const import CONF_PREFIX, POLL_SECONDS, REQUIRED_ACTIONS, TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
 from .history import async_graph_history
 from .styles import resolve_style
@@ -42,7 +42,8 @@ class OrbDeckDispatcher:
         for slot, config in self.slots.items():
             self._entity_slots.setdefault(config["entity_id"], set()).add(int(slot))
         self._cleared = set()
-        self._reset_slots = set()
+        # A reload may replace the previous layout, even with the same scene ID.
+        self._reset_slots = set(range(1, 6))
         self._history = {i: deque(maxlen=32) for i in range(1, 6)}
         self._had_error = False
         self._recorder_cache = {}
