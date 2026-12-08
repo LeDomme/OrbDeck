@@ -33,7 +33,13 @@ Configure up to 20 named five-orb layouts. The existing single layout automatica
 
 The companion adds a Widget scene select entity. Selecting a scene pushes its data and activates the firmware Widgets override until cleared; use the standard `select.select_option` action in automations. Existing Show widgets buttons use the currently selected layout, including the 60-second timeout. Return to clock clears the override, not the selected layout or notifications. The select indicates the selected widget layout, not the actual firmware face. The selected scene ID is restored from HA entity state after restart/reload, falling back to the first saved layout if missing or deleted. Restoration does not activate the Widgets override: the firmware clock remains the base scene. Scene data lives in HA, not ESP32 flash.
 
-Only active layout entities are subscribed. Scene changes reset pending slot updates, graph history caches and duplicate-send tracking; unavailable slots in the new scene clear old data rather than showing the previous scene's values. Writes are serialized by the existing dispatcher lock. Rotation is not implemented yet.
+Only active layout entities are subscribed. Scene changes reset pending slot updates, graph history caches and duplicate-send tracking; unavailable slots in the new scene clear old data rather than showing the previous scene's values. Writes are serialized by the existing dispatcher lock. The named layout editor, switching, duplication, deletion, migration, live updates and selection restoration were verified on one physical installation.
+
+## Scene rotation
+
+Open Configure > Configure scene rotation to build an ordered playlist of up to 40 entries. Add a named layout or Clock (base face), set a duration from 5 to 3600 seconds, and drag entries to reorder. Repeated entries are allowed. The playlist is saved in HA options using stable scene IDs; renaming retains references and deleting a scene removes its steps.
+
+Turn on the Scene rotation switch to start from the first step; at least two steps are required. Clock steps clear the widget override, so the existing base clock face is used. Widget steps push the selected layout and use a finite firmware timeout equal to the step duration. If HA stops, the last widget override expires to the base clock without depending on HA. Switching the rotation off returns to the clock. Manually selecting a scene or pressing an existing Show widgets / Return to clock button stops rotation. Configuration reload and HA restart stop rotation; the playlist remains saved but the switch is not restored to on. Notifications retain priority and rotation time continues while they are shown. On action failure rotation stops; it does not automatically resume. The Widget scene select tracks the selected widget layout even during clock steps; the rotation switch exposes current step and position.
 
 ## Dynamic colors and status mappings
 
@@ -46,7 +52,7 @@ Status widgets support up to ten unique raw-state matches (case-insensitive), e.
 ## Preview limitations
 
 - Discovery is via registered action prefixes, not automatic network discovery or hardware identity.
-- Up to 20 five-slot scenes per device; scene rotation, a dashboard editor and public catalog submission are later steps.
+- Up to 20 five-slot scenes per device; a dashboard editor and public catalog submission are later steps. Rotation is experimental pending practical testing.
 - Action dispatch is not a firmware acknowledgement. ESPHome remains responsible for connection and action validation.
 - A disconnected device may report a stale value until its TTL expires. Reconfiguring or disabling a slot does not dismiss a currently active notification.
 - Only a HA restart is needed to install this initial companion; later firmware changes may extend the protocol.

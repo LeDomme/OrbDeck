@@ -4,7 +4,7 @@ from homeassistant.const import Platform
 
 from .dispatcher import OrbDeckDispatcher
 
-PLATFORMS = [Platform.BUTTON, Platform.SELECT]
+PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SWITCH]
 
 
 async def async_setup_entry(hass, entry):

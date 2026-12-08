@@ -114,6 +114,38 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(d.selected_scene, "Other")
         d._call.assert_not_awaited()
 
+    async def test_rotation_and_manual_cancel(self):
+        d = self.dispatcher
+        d.rotation = [{"scene_id": "__clock__", "duration": 10},
+                      {"scene_id": d.scene_id, "duration": 20}]
+        with patch.object(self.mod, "async_call_later", return_value=lambda: None) as timer:
+            await d.start_rotation()
+            self.assertTrue(d.rotation_active)
+            self.assertEqual(d.rotation_step, "Clock")
+            d._call.assert_awaited_once_with("clear_scene_override", {})
+            self.assertEqual(timer.call_args.args[1], 10)
+            generation = d._rotation_generation
+            await d._advance_rotation(generation)
+            self.assertEqual(d.rotation_index, 1)
+            d._call.assert_any_await("set_scene_override", {"face_name": "Widgets", "timeout_s": 20})
+            await d._advance_rotation(generation)
+            self.assertEqual(d.rotation_index, 0)
+            await d.return_to_clock()
+            self.assertFalse(d.rotation_active)
+            calls = d._call.await_count
+            await d._advance_rotation(generation)
+            self.assertEqual(d._call.await_count, calls)
+
+    async def test_rotation_disconnect_stops(self):
+        d = self.dispatcher
+        d.rotation = [{"scene_id": "__clock__", "duration": 10},
+                      {"scene_id": d.scene_id, "duration": 20}]
+        await d.start_rotation()
+        d.available = lambda: False
+        await d._advance_rotation(d._rotation_generation)
+        self.assertFalse(d.rotation_active)
+        self.assertIsNone(d.rotation_index)
+
     async def test_unavailable_state_stops_refreshing(self):
         d = self.dispatcher
         await d._refresh(slots={1}, query_history=False, force=False)

@@ -26,7 +26,8 @@
           "edit": "Edit scene",
           "new": "New scene",
           "duplicate": "Duplicate scene",
-          "delete": "Delete scene"
+          "delete": "Delete scene",
+          "rotation": "Configure scene rotation"
         }
       },
       "layout": {
@@ -167,6 +168,13 @@
         "data": {
           "confirm": "Confirm deletion"
         }
+      },
+      "rotation": {
+        "title": "Scene rotation",
+        "description": "Create a sequence of clock and widget scenes. Drag items to reorder. Each step has its own duration. At least two steps are needed to start; at most 40.",
+        "data": {
+          "steps": "Playlist"
+        }
       }
     },
     "error": {
@@ -180,7 +188,10 @@
       "invalid_rule": "Invalid rule or color.",
       "invalid_decimals": "Decimal places must be a whole number between 0 and 4.",
       "invalid_scene_name": "Name must contain 1 to 40 characters.",
-      "duplicate_scene_name": "This scene name already exists."
+      "duplicate_scene_name": "This scene name already exists.",
+      "rotation_limit": "At most 40 playlist steps.",
+      "invalid_rotation_scene": "This scene is not available.",
+      "invalid_rotation_duration": "Duration must be a whole number from 5 to 3600 seconds."
     },
     "abort": {
       "scene_limit": "At most 20 scenes per OrbDeck.",
@@ -229,6 +240,16 @@
         },
         "color": {
           "name": "Color"
+        }
+      }
+    },
+    "rotation_step": {
+      "fields": {
+        "scene_id": {
+          "name": "Scene"
+        },
+        "duration": {
+          "name": "Display duration"
         }
       }
     }

@@ -17,6 +17,7 @@ from .formatting import finite_number, normalize_history, percent, pixel_text, p
 from .history import async_graph_history
 from .styles import resolve_style
 from .scenes import load_scenes
+from .rotation import CLOCK_STEP, load_rotation
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -28,6 +29,12 @@ class OrbDeckDispatcher:
         self.hass = hass
         self.prefix = entry.data[CONF_PREFIX]
         self.scenes = load_scenes(entry.options)
+        self.rotation = load_rotation(entry.options, self.scenes)
+        self.rotation_active = False
+        self.rotation_index = None
+        self._rotation_generation = 0
+        self._cancel_rotation = None
+        self._state_listeners = set()
         self.scene_id = next(iter(self.scenes))
         self.slots = dict(self.scenes[self.scene_id]["slots"])
         self._lock = asyncio.Lock()
@@ -120,9 +127,98 @@ class OrbDeckDispatcher:
             if self._stopped or scene_id not in self.scenes:
                 return
             self._bind_scene(scene_id)
+            self._notify_state()
             self._pending_slots.update(range(1, 6))
             if self._unsubscribe is not None:
                 self._schedule_batch()
+
+    @callback
+    def add_state_listener(self, listener):
+        self._state_listeners.add(listener)
+        return lambda: self._state_listeners.discard(listener)
+
+    @callback
+    def _notify_state(self):
+        for listener in tuple(self._state_listeners):
+            listener()
+
+    @property
+    def rotation_step(self):
+        if self.rotation_index is None:
+            return None
+        step = self.rotation[self.rotation_index]
+        scene_id = step["scene_id"]
+        return "Clock" if scene_id == CLOCK_STEP else self.scenes[scene_id]["name"]
+
+    @callback
+    def _stop_rotation(self):
+        self._rotation_generation += 1
+        if self._cancel_rotation is not None:
+            self._cancel_rotation()
+            self._cancel_rotation = None
+        self.rotation_active = False
+        self.rotation_index = None
+        self._notify_state()
+
+    async def start_rotation(self):
+        async with self._lock:
+            if self._stopped or not self.available():
+                raise HomeAssistantError("OrbDeck ESPHome actions are unavailable")
+            if self.rotation_active:
+                return
+            if len(self.rotation) < 2:
+                raise HomeAssistantError("Configure at least two rotation steps")
+            self._rotation_generation += 1
+            self.rotation_active = True
+            self.rotation_index = 0
+            try:
+                await self._apply_rotation_step()
+            except Exception:
+                self._stop_rotation()
+                raise
+
+    async def stop_rotation(self):
+        """Stop the playlist and return to the independent base clock."""
+        async with self._lock:
+            self._stop_rotation()
+            if not self._stopped and self.available():
+                await self._call("clear_scene_override", {})
+
+    async def _apply_rotation_step(self):
+        step = self.rotation[self.rotation_index]
+        scene_id, duration = step["scene_id"], step["duration"]
+        if scene_id == CLOCK_STEP:
+            await self._call("clear_scene_override", {})
+        else:
+            self._bind_scene(scene_id)
+            await self._refresh()
+            if self._stopped:
+                return
+            # A bounded firmware override returns to the clock even if HA dies.
+            await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": duration})
+        if self._stopped:
+            return
+        generation = self._rotation_generation
+
+        async def advance(_now):
+            await self._advance_rotation(generation)
+
+        self._cancel_rotation = async_call_later(self.hass, duration, advance)
+        self._notify_state()
+
+    async def _advance_rotation(self, generation):
+        async with self._lock:
+            if self._stopped or not self.rotation_active or generation != self._rotation_generation:
+                return
+            self._cancel_rotation = None
+            try:
+                if not self.available():
+                    raise HomeAssistantError("OrbDeck ESPHome actions are unavailable")
+                self.rotation_index = (self.rotation_index + 1) % len(self.rotation)
+                await self._apply_rotation_step()
+            except Exception as err:
+                self._stop_rotation()
+                self._report_error(err)
 
     async def select_scene(self, name):
         """Explicit selection pushes the chosen layout and shows it indefinitely."""
@@ -133,9 +229,13 @@ class OrbDeckDispatcher:
                              if scene["name"] == name), None)
             if scene_id is None:
                 raise HomeAssistantError("Unknown OrbDeck scene")
+            self._stop_rotation()
             self._bind_scene(scene_id)
-            await self._refresh()
-            await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": 0})
+            try:
+                await self._refresh()
+                await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": 0})
+            finally:
+                self._notify_state()
 
     @callback
     def _state_changed(self, event):
@@ -187,6 +287,7 @@ class OrbDeckDispatcher:
 
     async def stop(self):
         self._stopped = True
+        self._stop_rotation()
         if self._unsubscribe is not None:
             self._unsubscribe()
             self._unsubscribe = None
@@ -293,11 +394,13 @@ class OrbDeckDispatcher:
                 raise HomeAssistantError("OrbDeck ESPHome actions are unavailable")
             if not self.slots:
                 raise HomeAssistantError("Configure at least one OrbDeck widget first")
+            self._stop_rotation()
             await self._refresh()
             await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": timeout_s})
 
     async def return_to_clock(self):
         async with self._lock:
+            self._stop_rotation()
             if self._stopped or not self.available():
                 raise HomeAssistantError("OrbDeck ESPHome actions are unavailable")
             # Deliberately do not dismiss a higher-priority notification.

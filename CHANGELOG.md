@@ -7,9 +7,11 @@
 - Existing single-layout configuration is retained as Default.
 - Restore the selected layout without automatically activating the display override.
 - Add the existing OrbDeck wordmark to the README.
-- No firmware changes. Scene rotation is not included yet.
+- Ordered scene rotation with individual durations, repeated entries, base-clock steps and a runtime HA switch.
+- Finite firmware timeouts protect the clock if HA stops; manual controls cancel rotation.
+- No firmware changes.
 
-Validation of this development preview is pending.
+Named scene management passed all nine practical checks on one installation and all 28 companion unit tests before the rotation changes. Rotation validation is pending.
 
 # 0.1.7 — First versioned companion preview
 

@@ -31,6 +31,7 @@ class OrbDeckSceneSelect(SelectEntity, RestoreEntity):
 
     async def async_added_to_hass(self):
         await super().async_added_to_hass()
+        self.async_on_remove(self._dispatcher.add_state_listener(self.async_write_ha_state))
         previous = await self.async_get_last_state()
         if previous is not None:
             await self._dispatcher.restore_scene(previous.attributes.get("scene_id"))

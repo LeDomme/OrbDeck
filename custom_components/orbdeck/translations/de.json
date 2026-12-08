@@ -26,7 +26,8 @@
           "edit": "Szene bearbeiten",
           "new": "Neue Szene",
           "duplicate": "Szene duplizieren",
-          "delete": "Szene löschen"
+          "delete": "Szene löschen",
+          "rotation": "Szenenrotation konfigurieren"
         }
       },
       "layout": {
@@ -167,6 +168,13 @@
         "data": {
           "confirm": "Löschen bestätigen"
         }
+      },
+      "rotation": {
+        "title": "Szenenrotation",
+        "description": "Erstelle eine Reihenfolge aus Uhr und Widget-Szenen. Ziehe Einträge an die gewünschte Position. Jede Position hat eine eigene Dauer. Mindestens zwei Einträge sind zum Starten nötig; maximal 40.",
+        "data": {
+          "steps": "Reihenfolge"
+        }
       }
     },
     "error": {
@@ -180,7 +188,10 @@
       "invalid_rule": "Ungültige Regel oder Farbe.",
       "invalid_decimals": "Nachkommastellen müssen eine ganze Zahl zwischen 0 und 4 sein.",
       "invalid_scene_name": "Der Name muss 1 bis 40 Zeichen enthalten.",
-      "duplicate_scene_name": "Dieser Szenenname existiert bereits."
+      "duplicate_scene_name": "Dieser Szenenname existiert bereits.",
+      "rotation_limit": "Maximal 40 Einträge.",
+      "invalid_rotation_scene": "Diese Szene ist nicht verfügbar.",
+      "invalid_rotation_duration": "Die Dauer muss eine ganze Zahl zwischen 5 und 3600 Sekunden sein."
     },
     "abort": {
       "scene_limit": "Maximal 20 Szenen pro OrbDeck.",
@@ -229,6 +240,16 @@
         },
         "color": {
           "name": "Farbe"
+        }
+      }
+    },
+    "rotation_step": {
+      "fields": {
+        "scene_id": {
+          "name": "Szene"
+        },
+        "duration": {
+          "name": "Anzeigedauer"
         }
       }
     }

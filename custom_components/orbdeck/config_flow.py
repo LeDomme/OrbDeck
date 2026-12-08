@@ -8,6 +8,7 @@ from homeassistant.helpers import selector
 from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES
 from .options import normalize_slot, slot_form_values
 from .scenes import MAX_SCENES, load_scenes, new_scene_id, scene_name_error, scene_options
+from .rotation import CLOCK_STEP, MIN_DURATION, MAX_DURATION, load_rotation, normalize_rotation
 
 
 def available_prefixes(hass):
@@ -118,7 +119,7 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
     async def async_step_init(self, user_input=None):
         self._scenes = load_scenes(self.config_entry.options)
         return self.async_show_menu(
-            step_id="init", menu_options=["edit", "new", "duplicate", "delete"]
+            step_id="init", menu_options=["edit", "new", "duplicate", "delete", "rotation"]
         )
 
     def _scene_picker(self, step_id):
@@ -176,8 +177,47 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
         )
 
     def _save(self):
-        return self.async_create_entry(
-            title="", data=scene_options(self.config_entry.options, self._scenes)
+        options = scene_options(self.config_entry.options, self._scenes)
+        options["rotation"] = load_rotation(options, self._scenes)
+        return self.async_create_entry(title="", data=options)
+
+    async def async_step_rotation(self, user_input=None):
+        steps = load_rotation(self.config_entry.options, self._scenes)
+        errors = {}
+        if user_input is not None:
+            steps = user_input.get("steps", [])
+            normalized, error = normalize_rotation(steps, self._scenes)
+            if not error:
+                options = scene_options(self.config_entry.options, self._scenes)
+                options["rotation"] = normalized
+                return self.async_create_entry(title="", data=options)
+            errors["steps"] = error
+        choices = [{"value": CLOCK_STEP, "label": "Clock (base face)"}]
+        choices.extend({"value": key, "label": scene["name"]}
+                       for key, scene in self._scenes.items())
+        return self.async_show_form(
+            step_id="rotation",
+            data_schema=vol.Schema({
+                vol.Optional("steps", default=steps): selector.ObjectSelector({
+                    "multiple": True,
+                    "label_field": "scene_id",
+                    "description_field": "duration",
+                    "translation_key": "rotation_step",
+                    "fields": {
+                        "scene_id": {
+                            "selector": selector.SelectSelector({"options": choices}),
+                            "required": True, "default": CLOCK_STEP,
+                        },
+                        "duration": {
+                            "selector": selector.NumberSelector({
+                                "mode": "box", "min": MIN_DURATION, "max": MAX_DURATION,
+                                "step": 1, "unit_of_measurement": "s",
+                            }),
+                            "required": True, "default": 30,
+                        },
+                    },
+                })
+            }), errors=errors,
         )
 
     async def async_step_layout(self, user_input=None):
