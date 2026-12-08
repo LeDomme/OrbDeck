@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## Unreleased — Device Builder first-installation guide
+
+- Make blank-ESP32 USB installation the primary Device Builder example; no existing firmware, static IP or generated artwork required for the procedural build.
+- Separate the existing-device migration example and preserve its optional local artwork header.
+- Clarify that complete factory builds and fresh-install artwork packaging still need validation. Version 0.3.0 has been published; no firmware or companion code changed here.
+
 ## 0.3.0 — Visual Scene Editor
 
 Release candidate prepared from beta 6. Includes the native HA light color wheel, visual editor, device registration, RGB widget protocol and configurable empty slots. The tester confirmed the final color wheel works. Final unit-test rerun and a full regression pass are still required before publication; do not infer validation of every RGB/empty-display case from the color-wheel confirmation.

@@ -1,0 +1,20 @@
+# Existing OrbDeck only: preserve the old device name and credentials.
+# Do not flash a procedural-only build over a photographic build accidentally.
+substitutions:
+  device_name: orbdeck-test
+  friendly_name: OrbDeck Test
+  clock_timezone: Europe/Berlin
+  # Uncomment after placing the existing header beside the device YAML:
+  # nixie_assets_header: orbdeck-assets/clock_assets_generated.h
+
+packages:
+  orbdeck:
+    url: https://github.com/LeDomme/OrbDeck
+    ref: v0.3.0
+    files:
+      - firmware/orbdeck-test.yaml
+    refresh: 1d
+
+# Optional for an existing device if mDNS does not work:
+# wifi:
+#   use_address: 192.168.1.100

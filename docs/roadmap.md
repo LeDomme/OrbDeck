@@ -16,12 +16,12 @@ All feature milestones are planned, not implemented unless explicitly marked.
 
 ## Next companion milestones
 
-The companion v0.3.0 release candidate adds the visual scene editor and HA color wheel. The earlier table describes firmware milestones; companion release numbers do not imply completion of all firmware milestones with the same number.
+The published companion v0.3.0 adds the visual scene editor and HA color wheel. The earlier table describes firmware milestones; companion release numbers do not imply completion of all firmware milestones with the same number.
 
 The next development focus (v0.4.0) is to simplify installation before expanding functionality:
 
-1. Verify Device Builder package validation, compilation and OTA on existing hardware, preserving the local generated Nixie header.
-2. Provide an accessible artwork preparation path for fresh installations without a local Linux/WSL environment; respect original asset provenance and flash limits.
+1. Verify a fresh Device Builder installation on a blank compatible ESP32: validation, full factory compilation, USB flashing, DHCP connection, HA discovery and later OTA. Existing-device migration is a separate optional path.
+2. Include all supported Nixie designs in the fresh installation without local Python/WSL or pre-existing generated headers; respect asset provenance and flash limits. Verify per-device credentials for multiple units.
 3. Match preview text and geometry to firmware rendering; load bounded Recorder history for graph previews.
 4. Extend the visual editor with scene deletion and rotation setup.
 5. Evaluate additional procedural clock faces (VFD, retro LED) against available flash and RAM.

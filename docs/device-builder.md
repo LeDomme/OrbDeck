@@ -1,54 +1,40 @@
 # ESPHome Device Builder (experimental)
 
-Build OrbDeck through Home Assistant's ESPHome Device Builder using the same firmware package as the local build. The configuration, compilation and subsequent OTA updates can be managed through the browser. The package uses the original wiring, native ESP-IDF and ESPHome 2026.11.0 or later.
+The primary installation target is a **blank, compatible classic ESP32 with 4 MB flash**, connected to the original five-display Info Orbs hardware. No original firmware or previous OrbDeck installation is required. Device Builder downloads the firmware package, compiles the complete image and installs it over USB. Later updates use OTA. No local Linux, WSL or Python setup is necessary for the procedural build.
 
-This migration path is ready for validation, not yet a tested installation. Do not upload until the configuration validates, compilation succeeds and the flash image fits. The first USB installation still requires an appropriate full-flash backup.
+ESPHome 2026.11.0 or later is required. The package uses the original wiring and native ESP-IDF. The Device Builder path has not yet been validated on hardware; compile successfully before uploading.
 
-## 1. Prepare the device configuration
+## Fresh installation
 
-Open Device Builder. Create a configuration for a new unit, or create a YAML configuration for an existing unit that is not already managed by Device Builder. If a configuration exists, back it up and edit it instead of creating a duplicate.
+1. Open Device Builder and create a new ESP32 device configuration. Save it without installing the generic starter firmware. The board does not have to be online yet.
+2. Replace the generated YAML with [device-builder.example.yaml](../firmware/device-builder.example.yaml). It pins the published v0.3.0 release. Use a unique name for every OrbDeck and adjust the timezone.
+3. In the Device Builder secrets editor, provide `wifi_ssid`, `wifi_password`, `api_encryption_key` and `ota_password`. Use the intended Wi-Fi credentials and unique generated API/OTA credentials for a new unit. The Device Builder's starter configuration can supply generated values. Keep them private. The current package uses these four secret names; do not overwrite existing shared secrets needed by other devices. Per-device secret customization is a follow-up improvement.
+4. Save, validate and compile. The first compilation creates a full factory image, not just an OTA update. Check that the application fits its partition.
+5. Connect the ESP32 via a USB data cable. Choose Install and a suitable USB installation target (the computer running the browser or the Device Builder/HA host). Alternatively select Manual download, choose the factory image and install it through [ESPHome Web](https://web.esphome.io/). A genuinely blank ESP32 does not need a backup of an existing firmware. If the board contains the original Info Orbs firmware or other valuable data, make a complete private backup first as described in [backup instructions](development.md#backup-before-any-upload).
+6. After boot, the device connects to Wi-Fi using DHCP. It does not need a preconfigured IP address. Connect the discovered ESPHome device to HA and install the OrbDeck companion through Marketplace.
 
-Replace the generated YAML with [device-builder.example.yaml](../firmware/device-builder.example.yaml). It pins `ref: v0.3.0`; publish that release before using this example. Set your existing device name and timezone. For a new device use a unique name. Retain the existing device name, API key and OTA password for a migration; changing them can break the native connection or action names.
+The full firmware package provides the displays, GPIO configuration, buttons, clock, widget actions, encrypted native API and OTA configuration. No preliminary ESPHome flash or old installation is required. A board without the five connected displays can be used to test compilation, flashing and Wi-Fi, but it does not verify physical display rendering.
 
-In the Device Builder secrets editor, provide these keys (do not overwrite shared secrets used by other devices without checking):
+The fresh package uses the built-in procedural clock artwork. The fully automatic installation of the three photographic Nixie styles on a new unit is not implemented yet; no previous generated header is required for the basic firmware. This remains a 0.4.0 acceptance goal.
 
-- `wifi_ssid`
-- `wifi_password`
-- `api_encryption_key`
-- `ota_password`
+## Existing OrbDeck migration (optional)
 
-Use the values already configured in the existing firmware, or generate unique credentials for a new device. The example uses these exact secret names. If another device uses the same keys with different credentials, use a separate config-specific override with different secret names rather than replacing the shared secrets. Never commit credentials.
+Use [device-builder.migration.example.yaml](../firmware/device-builder.migration.example.yaml) for a unit already running OrbDeck. Retain the existing name, API encryption key and OTA password. An optional `wifi.use_address` may point to the existing unit if mDNS fails. It is not required for fresh installations.
 
-If mDNS is unreliable, uncomment `wifi.use_address` in the YAML and replace the example address with the actual OrbDeck IP.
+To retain prepared photographic designs:
 
-## 2. Preserve your existing Nixie designs
+1. Back up the existing device configuration. Copy `firmware/clock_assets_generated.h` from the existing local project using a file manager. Do not copy secrets or flash dumps.
+2. In the actual Device Builder configuration directory, place it at `orbdeck-assets/clock_assets_generated.h` beside the device YAML.
+3. Uncomment the `nixie_assets_header` substitution in the migration example. ESPHome 2026.11 searches the main configuration directory before the remote package's declaring directory.
+4. Validate and compile without installing. Do not overwrite a working photographic build with the procedural example unintentionally.
+5. After successful compilation and size checks, use OTA to the existing OrbDeck. Keep the same device name and credentials.
 
-A local generated C++ header already contains all the prepared artwork and tile decoder. It can be reused directly; there is no need to run Python, Pillow or LZ4 during each future update.
+For a board containing original Info Orbs firmware, use a verified full backup and first install the new factory image over USB. The original OTA layout differs.
 
-For an existing local build that already uses `firmware/clock_assets_generated.h`:
+## Future updates
 
-1. Copy that generated file from the existing project using your file manager. On Windows, WSL files are available via `\\wsl.localhost\<distribution>\home\<user>\src\OrbDeck\firmware`. The WSL distribution and username may differ. Do not copy `secrets.yaml` or flash dumps.
-2. In the directory containing the Device Builder device YAML, create a folder named `orbdeck-assets` and place the file there as `clock_assets_generated.h`. Use a file-management add-on or a network share with access to the actual ESPHome configuration directory. The path is relative to the YAML, not to the Git checkout.
-3. Uncomment the `nixie_assets_header: orbdeck-assets/clock_assets_generated.h` substitution in the example YAML.
-4. Save the YAML and retain a backup of the header. Check that Device Builder validates the include successfully.
-
-ESPHome 2026.11 resolves includes first relative to the main configuration directory and then beside the declaring package file. Therefore the device-specific header can remain outside the downloaded repository. Other firmware headers are supplied by the GitHub package.
-
-Without the substitution, the default package uses the procedural fallback. Do **not** flash that configuration over a photographic build if you want to retain its appearance. The optional prepared header is a private build input; the original artwork is not redistributed by OrbDeck. A no-terminal artwork preparation path for fresh installations is a follow-up milestone.
-
-## 3. Validate and compile without installing
-
-Use the Device Builder menu **Validate**, then **Install → Manual download** (choose the appropriate firmware image when offered). Compilation must finish successfully; check app partition usage and the include list. Use the same board, flash size, display settings and existing artwork header as the previously working build. Do not flash merely because configuration validation passed.
-
-If the remote package or includes fail to resolve, keep the working firmware unchanged and report the full validation output. The original local ESPHome build remains the fallback.
-
-## 4. Install
-
-- **Existing OrbDeck:** after successful validation and compilation, install wirelessly using the same device name, IP, API key and OTA password.
-- **Original Info Orbs firmware:** first make a verified full backup. Use the compiled factory image over USB via a supported browser/ESPHome Web. Do not use the original firmware's OTA mechanism; the partition layout differs. See [backup and recovery instructions](development.md#backup-before-any-upload).
-
-Once flashed, confirm the clock faces, native ESPHome connection, companion actions and existing scenes. For later firmware updates, change the package `ref` to an explicitly tested release and install from Device Builder. Retain the same local artwork header and credentials. Regenerate the header only if the artwork or its format changes. Companion-only updates in Marketplace do not require a firmware upload.
+Change the package `ref` to an explicitly tested release and install from Device Builder. Retain the local artwork header when used. Companion-only Marketplace updates do not need a firmware flash.
 
 ## Validation status
 
-Remote package include resolution was checked against the pinned ESPHome source. Device Builder validation, compilation, OTA migration and artwork rendering have not yet been verified on this path. This guide deliberately separates validation from flashing. The existing firmware build path remains supported.
+Remote package include resolution was checked against ESPHome 2026.11 source. Fresh Device Builder validation, factory compilation, USB installation, OTA and migration with local artwork still require practical testing. The local build remains the fallback.

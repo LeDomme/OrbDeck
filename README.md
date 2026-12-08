@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** Version 0.3.0 is prepared for publication after final checks. It adds the visual scene editor, registered devices, RGB widget colors and configurable disabled displays to the tested v0.2.0 scenes and rotation release. The native HA color wheel was confirmed in the browser on one installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions and [CHANGELOG.md](CHANGELOG.md) for validation details. Firmware and Device Builder installation remain development previews.
+**Release status:** [Version 0.3.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0) is published. It adds the visual scene editor, registered devices, RGB widget colors and configurable disabled displays to the tested v0.2.0 scenes and rotation release. The native HA color wheel was confirmed in the browser on one installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions and [CHANGELOG.md](CHANGELOG.md) for validation details. Firmware and Device Builder installation remain development previews.
 
 ## Contents
 
@@ -46,7 +46,7 @@ Sensor values are normally pushed shortly after a state change. A 500 ms batchin
 ## Requirements
 
 - Original five-display Info Orbs hardware: classic ESP32, five GC9A01 240 × 240 displays, original wiring. The tested board has 4 MB flash. See [hardware details](hardware/README.md).
-- A USB data connection for the first firmware installation and full flash backup.
+- A USB data connection for first firmware installation. Back up existing firmware or valuable flash data before replacing it; a blank ESP32 requires no previous firmware.
 - ESPHome **2026.11.0**: use the experimental browser-based Device Builder package or Linux/WSL with Python and the pinned `requirements.txt`. Native ESP-IDF is used; no PlatformIO setup is required.
 - Wi-Fi and, for the companion integration, Home Assistant **2026.11.0 or later**. Recorder is optional, but recommended for graphs.
 
@@ -54,7 +54,7 @@ The firmware can be used as a standalone clock without installing the companion.
 
 ## Quick start
 
-**Browser-based installation (experimental):** follow the [ESPHome Device Builder package guide](docs/device-builder.md) to validate and build without Linux/WSL. The default package uses procedural graphics; existing users can copy their generated Nixie header once into the Device Builder configuration directory to retain all prepared designs. Validate and compile before flashing. Automatic artwork preparation for new installations is not yet available. The first USB backup remains necessary. The local build method below is the hardware-tested fallback.
+**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, generated artwork or local Linux/WSL environment is required for the procedural build. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. Automatic installation of photographic styles for new devices is still planned. The local build below is the hardware-tested fallback.
 
 ### 1. Download and configure the firmware
 

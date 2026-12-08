@@ -1,12 +1,11 @@
-# ESPHome Device Builder >= 2026.11.0. Publish the v0.3.0 release first.
-# Keep the existing name and API/OTA credentials when migrating a device.
+# Fresh installation on a blank, compatible ESP32 (ESPHome >= 2026.11.0).
+# Set a unique device name and timezone. Configure the four required secrets.
+# First install over USB; subsequent updates can use OTA.
+# No firmware, fixed IP, existing OrbDeck or prepared artwork is required.
 substitutions:
-  device_name: orbdeck-test
-  friendly_name: OrbDeck Test
+  device_name: orbdeck
+  friendly_name: OrbDeck
   clock_timezone: Europe/Berlin
-  # Optional: copy your existing generated header to orbdeck-assets/
-  # beside this YAML, then uncomment the following line.
-  # nixie_assets_header: orbdeck-assets/clock_assets_generated.h
 
 packages:
   orbdeck:
@@ -15,7 +14,3 @@ packages:
     files:
       - firmware/orbdeck-test.yaml
     refresh: 1d
-
-# Optional: use an existing device's IP if mDNS does not work.
-# wifi:
-#   use_address: 192.168.1.100
