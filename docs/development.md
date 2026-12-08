@@ -122,13 +122,13 @@ data:
   slot: 1
   label: TEMP
   value: "21.5"
-  unit: C
+  unit: "°C"
   progress: -1
   color: teal
   ttl_s: 120
 ```
 
-All fields are required. Label: 1–10 characters; value: 1–8 characters; unit: 0–7 characters. ASCII letters, numbers, spaces and . , % / + - ! ? : are accepted, lowercase becomes uppercase. Use C rather than the degree symbol. Progress: -1 hides bar, 0–100 displays a percentage bar. Colors: teal, green, amber, red, blue, white (lowercase). TTL: 1–86400 seconds, renewed by every valid push. Identical values do not redraw. Stale values show -- / STALE and hide the bar. Unconfigured slots show NO DATA. Invalid pushes leave prior data intact. Clear a slot with esphome.orbdeck_test_clear_widget and slot: 1–5.
+All fields are required. Label: 1–10 characters; value: 1–8 characters; unit: 0–7 characters. ASCII letters, numbers, spaces, . , % / + - ! ? : and the UTF-8 degree sign (°) are accepted. Lowercase becomes uppercase. Limits count display glyphs, not UTF-8 bytes. Use °C or °F for temperatures. Other Unicode characters are not yet supported. Progress: -1 hides bar, 0–100 displays a percentage bar. Colors: teal, green, amber, red, blue, white (lowercase). TTL: 1–86400 seconds, renewed by every valid push. Identical values do not redraw. Stale values show -- / STALE and hide the bar. Unconfigured slots show NO DATA. Invalid pushes leave prior data intact. Clear a slot with esphome.orbdeck_test_clear_widget and slot: 1–5.
 
 Activate the widgets through the existing action:
 ```yaml

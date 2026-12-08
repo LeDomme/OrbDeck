@@ -4,7 +4,7 @@
 
 OrbDeck is an independent, local-first ESPHome firmware project for the original five-display [Info Orbs](https://github.com/brettdottech/info-orbs) hardware. No PCB modifications are planned for the original hardware profile.
 
-> **Development status:** experimental clock preview. Five displays, noise-free startup, 20/40 MHz SPI, all three buttons, Wi-Fi, encrypted API and OTA were verified on one unit. The initial clock preview with original photo assets compiled and displayed correctly on one unit after the C++ state fix. The user confirmed all three Nixie designs, interleaved redraw and the nine initial scene tests on hardware. A second time source through the native API is added to improve startup synchronization; boot timing is not yet verified.
+> **Development status:** experimental clock preview. Five displays, noise-free startup, 20/40 MHz SPI, all three buttons, Wi-Fi, encrypted API and OTA were verified on one unit. The initial clock preview with original photo assets compiled and displayed correctly on one unit after the C++ state fix. The user confirmed all three Nixie designs, interleaved redraw and the nine initial scene tests on hardware. The user confirmed faster startup time synchronization via the second native API time source and the first live widget display on hardware.
 
 ## Goals
 

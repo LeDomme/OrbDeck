@@ -189,12 +189,13 @@ inline void draw_bitmap_char(Display &d, int glyph, int x, int y, int step, int 
     {1,1,2,4,8,16,16}, // /
     {0,4,4,31,4,4,0}, // +
     {0,6,6,0,6,6,0}, // :
+    {14,10,14,0,0,0,0}, // degree sign
   };
   int index = glyph >= 'A' && glyph <= 'Z' ? glyph - 'A' :
               glyph >= '0' && glyph <= '9' ? 26 + glyph - '0' :
               glyph == '!' ? 36 : glyph == '-' ? 37 : glyph == '?' ? 38 :
               glyph == '.' ? 39 : glyph == ',' ? 40 : glyph == '%' ? 41 :
-              glyph == '/' ? 42 : glyph == '+' ? 43 : glyph == ':' ? 44 : -1;
+              glyph == '/' ? 42 : glyph == '+' ? 43 : glyph == ':' ? 44 : glyph == DEGREE_GLYPH ? 45 : -1;
   if (index < 0) return;
   for (int row = 0; row < 7; ++row)
     for (int col = 0; col < 5; ++col)
@@ -213,7 +214,7 @@ inline void draw_widget_text(Display &d, const char *text, int cy, int max_step,
   const int width = (6*n-1)*step;
   const int x = (240-width)/2;
   for (int i = 0; i < n; ++i)
-    draw_bitmap_char(d, text[i], x+i*6*step, cy-7*step/2, step, std::max(1,step-1), color);
+    draw_bitmap_char(d, static_cast<unsigned char>(text[i]), x+i*6*step, cy-7*step/2, step, std::max(1,step-1), color);
 }
 
 inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {

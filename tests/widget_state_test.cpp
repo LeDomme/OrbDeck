@@ -34,6 +34,23 @@ int main() {
   assert(w.clear(5));
   assert(!w.get(4).configured && w.get(4).revision == 3);
   assert(!w.clear(6));
+  // Degree sign consumes one display cell, not two UTF-8 bytes.
+  WidgetState degrees;
+  const std::string deg = "\xC2\xB0";
+  assert(degrees.set(1, std::string("TEMP"), std::string("21.5"), deg + "c",
+                     -1, std::string("teal"), 10, 0));
+  assert(static_cast<unsigned char>(degrees.get(0).unit[0]) == DEGREE_GLYPH);
+  assert(std::string(degrees.get(0).unit + 1) == "C");
+  assert(degrees.set(1, std::string("TEMP"), std::string("21.5"), deg + "C",
+                     -1, std::string("teal"), 10, 1));
+  assert(degrees.get(0).revision == 1);
+  char unit[8] = {};
+  assert(copy_widget_text(unit, deg + "123456", false));
+  assert(std::strlen(unit) == 7);
+  assert(!copy_widget_text(unit, deg + "1234567", false));
+  assert(!copy_widget_text(unit, std::string("\xC2"), false));
+  assert(!copy_widget_text(unit, std::string("\xB0"), false));
+  assert(!copy_widget_text(unit, std::string("\xC3\xA4"), false));
   SceneState scene;
   assert(scene.set_override(std::string("Widgets"),30,0));
   assert(scene.resolve(4,0).face == WIDGET_FACE);

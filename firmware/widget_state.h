@@ -19,21 +19,34 @@ struct WidgetSlot {
   uint32_t revision = 0;
 };
 
+// Internal single-byte glyph code, not a UTF-8 string.
+inline constexpr unsigned char DEGREE_GLYPH = 0xB0;
+
 template<size_t N, typename String>
 inline bool copy_widget_text(char (&dst)[N], const String &src, bool allow_empty) {
-  if (src.size() >= N) return false;
+  // Bound both input bytes and decoded glyph count. Only the degree sign
+  // is currently supported outside ASCII (UTF-8 C2 B0).
+  if (src.size() > 2 * (N - 1)) return false;
+  size_t out = 0;
   bool visible = false;
   for (size_t i = 0; i < src.size(); ++i) {
-    char ch = src[i];
-    if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
-    if (!((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
-          ch == ' ' || ch == '.' || ch == ',' || ch == '%' || ch == '/' ||
-          ch == '+' || ch == '-' || ch == '!' || ch == '?' || ch == ':'))
-      return false;
-    dst[i] = ch;
+    unsigned char ch = static_cast<unsigned char>(src[i]);
+    if (ch == 0xC2 && i + 1 < src.size() &&
+        static_cast<unsigned char>(src[i + 1]) == 0xB0) {
+      ch = DEGREE_GLYPH;
+      ++i;
+    } else {
+      if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
+      if (!((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
+            ch == ' ' || ch == '.' || ch == ',' || ch == '%' || ch == '/' ||
+            ch == '+' || ch == '-' || ch == '!' || ch == '?' || ch == ':'))
+        return false;
+    }
+    if (out >= N - 1) return false;
+    dst[out++] = static_cast<char>(ch);
     visible |= ch != ' ';
   }
-  dst[src.size()] = 0;
+  dst[out] = 0;
   return allow_empty || visible;
 }
 
