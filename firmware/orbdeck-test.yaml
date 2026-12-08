@@ -107,7 +107,23 @@ time:
     timezone: ${clock_timezone}
     on_time_sync:
       then:
-        - logger.log: "Clock synchronized via SNTP"
+        - lambda: ESP_LOGI("orbdeck", "Clock synchronized via SNTP at %lu ms since boot", static_cast<unsigned long>(millis()));
+        - if:
+            condition:
+              lambda: return orbdeck::clock_render_ready();
+            then:
+              - script.execute:
+                  id: render_clock
+                  force: false
+
+  # Both sources update the same ESP-IDF system clock. The native API
+  # requests time as soon as an authenticated client connects.
+  - platform: homeassistant
+    id: ha_clock
+    timezone: ${clock_timezone}
+    on_time_sync:
+      then:
+        - lambda: ESP_LOGI("orbdeck", "Clock synchronized via API at %lu ms since boot", static_cast<unsigned long>(millis()));
         - if:
             condition:
               lambda: return orbdeck::clock_render_ready();

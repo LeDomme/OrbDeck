@@ -15,7 +15,7 @@ Implemented preview: persistent Clock Face < one automation face override < one 
 
 ## Clock
 
-The clock preview uses a procedural Nixie-style fallback, optional locally prepared original photographs and a seven-segment digital face. Three Nixie photo styles share one tiled rendering pipeline. Future visual styles may include VFD (vacuum fluorescent display) and retro hi-fi meter/clock faces. Prefer procedural rendering where practical to preserve application flash. Individual per-orb widgets and custom faces remain planned. Use SNTP with configurable timezone; when never synchronized, show an explicit unsynced state rather than invented time. No battery-backed RTC is assumed. Refresh only changed digits/colon, not all five orbs each second. Software brightness is not physical backlight control.
+The clock preview uses a procedural Nixie-style fallback, optional locally prepared original photographs and a seven-segment digital face. Three Nixie photo styles share one tiled rendering pipeline. Future visual styles may include VFD (vacuum fluorescent display) and retro hi-fi meter/clock faces. Prefer procedural rendering where practical to preserve application flash. Individual per-orb widgets and custom faces remain planned. Use SNTP and native API time synchronization as independent inputs to the same system clock, with a shared explicit configurable timezone; when never synchronized, show an explicit unsynced state rather than invented time. No battery-backed RTC is assumed. Refresh only changed digits/colon, not all five orbs each second. Software brightness is not physical backlight control.
 
 ## Planned HA surface
 

@@ -73,7 +73,7 @@ Extract the Nixie Styles package into the repository root. Both `assets/nixie/` 
 
 Use the same substitution for every subsequent clock build with photos. Without it, the procedural fallback is used. CI continues to validate the no-download build. The optional generator caches verified JPEGs; no network access is needed on subsequent runs with a complete cache.
 
-Time is synchronized through SNTP (ESPHome default NTP servers; override timezone with `-s clock_timezone Europe/Berlin`). Before the first valid time, the clock shows dashes. An explicit SNTP synchronization callback requests a clock refresh in addition to the 250 ms polling check. The center colon blinks once per second; only changed orbs redraw. The local clock keeps running after sync during temporary WLAN or HA loss. The 12h digital view shows AM/PM; the original-style Nixie view matches the upstream behavior without AM/PM. Brightness scales pixel colors, not the physical backlight.
+Time is synchronized through SNTP (ESPHome default NTP servers) and the Home Assistant native API time platform. Both update the same system clock and use the explicit configured timezone (override with `-s clock_timezone Europe/Berlin`). The API requests time on authenticated connection; SNTP remains independent if HA is unavailable. Sync logs report the source and milliseconds since boot. Faster initial time display is expected but must be measured on hardware. Before the first valid time, the clock shows dashes. An explicit SNTP synchronization callback requests a clock refresh in addition to the 250 ms polling check. The center colon blinks once per second; only changed orbs redraw. The local clock keeps running after sync during temporary WLAN or HA loss. The 12h digital view shows AM/PM; the original-style Nixie view matches the upstream behavior without AM/PM. Brightness scales pixel colors, not the physical backlight.
 
 Home Assistant: Clock Face (Nixie Info Orb / Digital / Test Pattern / Nixie HD / Nixie), Clock Format (24h / 12h), Clock Brightness (10–100%), Redraw Displays and the existing diagnostic sensors. The three persistent preferences are saved through ESPHome with a one-minute flash write interval. Left/right decrease/increase brightness; middle cycles faces. These preview button assignments may be revised as scene controls evolve.
 
@@ -110,7 +110,7 @@ g++ -std=c++17 -Wall -Wextra -pedantic tests/scene_state_test.cpp -o /tmp/orbdec
 /tmp/orbdeck-scene-test
 ```
 
-Hardware acceptance: start with Nixie as the base, override Digital for 30 seconds, then show DRUCK for 10 seconds. Confirm notification -> Digital (if still active) -> Nixie. Change base while an override is active; confirm the newly selected base returns. Test Return to Default and reboot during a notification. Verify new action discovery and memory/flash usage. Per-orb data widgets are not implemented yet.
+Hardware acceptance: all nine initial scene checks were confirmed by the user on commit e304ee0 (notification, expiry, override, priority, return to override, manual clear, effective scene, layer, reboot restoration). Repeat after changes as needed. Start with Nixie as the base, override Digital for 30 seconds, then show DRUCK for 10 seconds. Confirm notification -> Digital (if still active) -> Nixie. Change base while an override is active; confirm the newly selected base returns. Test Return to Default and reboot during a notification. Verify new action discovery and memory/flash usage. Per-orb data widgets are not implemented yet.
 
 ## Acceptance criteria
 
