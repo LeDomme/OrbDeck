@@ -1,16 +1,37 @@
-# Fresh installation on a blank, compatible ESP32 (ESPHome >= 2026.11.0).
-# Set a unique device name and timezone. Configure the four required secrets.
-# First install over USB; subsequent updates can use OTA.
-# No firmware, fixed IP, existing OrbDeck or prepared artwork is required.
-substitutions:
-  device_name: orbdeck
+# Device Builder development example. Replace the placeholders before validating.
+# Keep the Wi-Fi secrets already created by the Device Builder wizard.
+# API and OTA credentials are device-specific; no new global secrets are needed.
+esphome:
+  name: orbdeck
   friendly_name: OrbDeck
+
+esp32:
+  variant: ESP32
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: "REPLACE_WITH_DEVICE_API_KEY"
+
+ota:
+  - platform: esphome
+    password: "REPLACE_WITH_UNIQUE_OTA_PASSWORD"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+substitutions:
   clock_timezone: Europe/Berlin
 
 packages:
   orbdeck:
     url: https://github.com/LeDomme/OrbDeck
-    ref: v0.3.0
+    # Development branch until this package is validated and released.
+    ref: main
     files:
-      - firmware/orbdeck-test.yaml
-    refresh: 1d
+      - firmware/orbdeck-core.yaml
+    refresh: 0s

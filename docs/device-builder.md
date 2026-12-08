@@ -7,13 +7,13 @@ ESPHome 2026.11.0 or later is required. The package uses the original wiring and
 ## Fresh installation
 
 1. Open Device Builder and create a new ESP32 device configuration. Save it without installing the generic starter firmware. The board does not have to be online yet.
-2. Replace the generated YAML with [device-builder.example.yaml](../firmware/device-builder.example.yaml). It pins the published v0.3.0 release. Use a unique name for every OrbDeck and adjust the timezone.
-3. In the Device Builder secrets editor, provide `wifi_ssid`, `wifi_password`, `api_encryption_key` and `ota_password`. Use the intended Wi-Fi credentials and unique generated API/OTA credentials for a new unit. The Device Builder's starter configuration can supply generated values. Keep them private. The current package uses these four secret names; do not overwrite existing shared secrets needed by other devices. Per-device secret customization is a follow-up improvement.
+2. Keep the Device Builder wizard's local `esphome`, `esp32`, `logger`, `api`, `ota` and `wifi` blocks. See [device-builder.example.yaml](../firmware/device-builder.example.yaml). Add the top-level `substitutions` and `packages` blocks. Use a unique name for each unit. Keep an existing optional fallback AP and captive portal if desired. The example uses the development branch until the new package is validated and tagged; pin a tested revision for production.
+3. Keep the wizard's generated API encryption key (generate a new one if it was exposed) and configure a strong unique OTA password in the local `ota` block. The ordinary `wifi_ssid` and `wifi_password` secrets already referenced by the wizard are sufficient. No additional global API or OTA secrets are required. The remote `orbdeck-core.yaml` has no secret references; it only adds the shared hardware and application configuration. Local YAML remains responsible for all device-specific credentials. Never commit credentials.
 4. Save, validate and compile. The first compilation creates a full factory image, not just an OTA update. Check that the application fits its partition.
 5. Connect the ESP32 via a USB data cable. Choose Install and a suitable USB installation target (the computer running the browser or the Device Builder/HA host). Alternatively select Manual download, choose the factory image and install it through [ESPHome Web](https://web.esphome.io/). A genuinely blank ESP32 does not need a backup of an existing firmware. If the board contains the original Info Orbs firmware or other valuable data, make a complete private backup first as described in [backup instructions](development.md#backup-before-any-upload).
 6. After boot, the device connects to Wi-Fi using DHCP. It does not need a preconfigured IP address. Connect the discovered ESPHome device to HA and install the OrbDeck companion through Marketplace.
 
-The full firmware package provides the displays, GPIO configuration, buttons, clock, widget actions, encrypted native API and OTA configuration. No preliminary ESPHome flash or old installation is required. A board without the five connected displays can be used to test compilation, flashing and Wi-Fi, but it does not verify physical display rendering.
+The common package provides the displays, GPIO configuration, buttons, clock and widget actions. The local device configuration supplies network credentials, API encryption and OTA authentication. No preliminary ESPHome flash or old installation is required. A board without the five connected displays can be used to test compilation, flashing and Wi-Fi, but it does not verify physical display rendering.
 
 The fresh package uses the built-in procedural clock artwork. The fully automatic installation of the three photographic Nixie styles on a new unit is not implemented yet; no previous generated header is required for the basic firmware. This remains a 0.4.0 acceptance goal.
 
@@ -33,8 +33,8 @@ For a board containing original Info Orbs firmware, use a verified full backup a
 
 ## Future updates
 
-Change the package `ref` to an explicitly tested release and install from Device Builder. Retain the local artwork header when used. Companion-only Marketplace updates do not need a firmware flash.
+Change the package `ref` to an explicitly tested revision or future release that contains `firmware/orbdeck-core.yaml` and install from Device Builder. The published v0.3.0 tag contains only the previous standalone YAML; it cannot be used with the new core path. Retain the local artwork header when used. Companion-only Marketplace updates do not need a firmware flash.
 
 ## Validation status
 
-Remote package include resolution was checked against ESPHome 2026.11 source. Fresh Device Builder validation, factory compilation, USB installation, OTA and migration with local artwork still require practical testing. The local build remains the fallback.
+Remote package include resolution was checked against ESPHome 2026.11 source. The original secret-dependent remote example failed validation in the tester's setup; the exact validation error was not supplied. The package now separates credentials from shared configuration. Fresh Device Builder validation, factory compilation, USB installation, OTA and migration with local artwork still require practical testing. The local build remains the fallback.

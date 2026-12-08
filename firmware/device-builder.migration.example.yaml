@@ -1,20 +1,39 @@
-# Existing OrbDeck only: preserve the old device name and credentials.
-# Do not flash a procedural-only build over a photographic build accidentally.
-substitutions:
-  device_name: orbdeck-test
+# Existing OrbDeck migration: use the EXISTING device name, API and OTA credentials.
+# Keep the Wi-Fi secrets already created by the Device Builder wizard.
+# API and OTA credentials are device-specific; no new global secrets are needed.
+esphome:
+  name: orbdeck-test
   friendly_name: OrbDeck Test
+
+esp32:
+  variant: ESP32
+  framework:
+    type: esp-idf
+
+logger:
+
+api:
+  encryption:
+    key: "REPLACE_WITH_EXISTING_API_KEY"
+
+ota:
+  - platform: esphome
+    password: "REPLACE_WITH_EXISTING_OTA_PASSWORD"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # use_address: 192.168.1.100 # Optional existing device address.
+
+substitutions:
   clock_timezone: Europe/Berlin
-  # Uncomment after placing the existing header beside the device YAML:
   # nixie_assets_header: orbdeck-assets/clock_assets_generated.h
 
 packages:
   orbdeck:
     url: https://github.com/LeDomme/OrbDeck
-    ref: v0.3.0
+    # Development branch until this package is validated and released.
+    ref: main
     files:
-      - firmware/orbdeck-test.yaml
-    refresh: 1d
-
-# Optional for an existing device if mDNS does not work:
-# wifi:
-#   use_address: 192.168.1.100
+      - firmware/orbdeck-core.yaml
+    refresh: 0s

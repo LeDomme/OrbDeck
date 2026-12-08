@@ -1,0 +1,527 @@
+# Shared OrbDeck hardware and application package. Device identity and credentials belong to the importing YAML.
+substitutions:
+  # Override with esphome -s display_data_rate 10MHz ... if needed.
+  display_data_rate: 40MHz
+  clock_timezone: Europe/Berlin
+  nixie_assets_header: clock_assets_stub.h
+
+esphome:
+  min_version: 2026.11.0
+  includes:
+    - shared_reset.h
+    - panel_startup.h
+    - scene_state.h
+    - widget_state.h
+    - widget_layout.h
+    - clock_renderer.h
+    - ${nixie_assets_header}
+  on_boot:
+    - priority: 1000
+      then:
+        - lambda: |-
+            orbdeck::prepare_displays();
+            id(orb_1).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
+            id(orb_2).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
+            id(orb_3).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
+            id(orb_4).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
+            id(orb_5).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
+    - priority: -100
+      then:
+        - script.execute:
+            id: render_clock
+            force: true
+        - script.wait: render_clock
+        - lambda: |-
+            orbdeck::show_panel(id(orb_1));
+            orbdeck::show_panel(id(orb_2));
+            orbdeck::show_panel(id(orb_3));
+            orbdeck::show_panel(id(orb_4));
+            orbdeck::show_panel(id(orb_5));
+            orbdeck::clock_render_ready() = true;
+            ESP_LOGI("orbdeck", "First frame complete; panels enabled");
+
+esp32:
+  variant: ESP32
+  flash_size: 4MB
+  toolchain: esp-idf
+  framework:
+    type: esp-idf
+
+logger:
+  level: DEBUG
+
+api:
+  reboot_timeout: 0s
+  actions:
+    - action: set_widget
+      variables:
+        slot: int
+        label: string
+        value: string
+        unit: string
+        progress: int
+        color: string
+        ttl_s: int
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().set(slot, label, value, unit, progress, color, ttl_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected widget update: invalid slot, text, color, progress or TTL");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: set_widget_style
+      variables:
+        slot: int
+        kind: string
+        label: string
+        value: string
+        unit: string
+        progress: int
+        color: string
+        ttl_s: int
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().set_styled(slot, kind, label, value, unit, progress, color, ttl_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected styled widget update");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: set_graph_widget
+      variables:
+        slot: int
+        label: string
+        value: string
+        unit: string
+        color: string
+        ttl_s: int
+        samples: int[]
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().set_graph(slot, label, value, unit, color, ttl_s, samples, millis()))
+              ESP_LOGW("orbdeck", "Rejected graph widget update");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: set_empty_widget
+      variables:
+        slot: int
+        mode: string
+        empty_text: string
+        ttl_s: int
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().set_empty(slot, mode, empty_text, ttl_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected empty widget update");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: clear_widget
+      variables:
+        slot: int
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().clear(slot))
+              ESP_LOGW("orbdeck", "Rejected widget clear: invalid slot");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: set_scene_override
+      variables:
+        face_name: string
+        timeout_s: int
+      then:
+        - lambda: |-
+            if (!orbdeck::scene_state().set_override(face_name, timeout_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected scene override: unknown face or invalid timeout");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: clear_scene_override
+      then:
+        - lambda: orbdeck::scene_state().clear_override();
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: show_notification
+      variables:
+        message: string
+        timeout_s: int
+      then:
+        - lambda: |-
+            if (!orbdeck::scene_state().notify(message, timeout_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected notification: invalid message or timeout");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: dismiss_notification
+      then:
+        - lambda: orbdeck::scene_state().dismiss_notification();
+        - script.execute:
+            id: render_clock
+            force: false
+
+wifi:
+  reboot_timeout: 0s
+
+time:
+  - platform: sntp
+    id: wall_clock
+    timezone: ${clock_timezone}
+    on_time_sync:
+      then:
+        - lambda: ESP_LOGI("orbdeck", "Clock synchronized via SNTP at %lu ms since boot", static_cast<unsigned long>(millis()));
+        - if:
+            condition:
+              lambda: return orbdeck::clock_render_ready();
+            then:
+              - script.execute:
+                  id: render_clock
+                  force: false
+
+  # Both sources update the same ESP-IDF system clock. The native API
+  # requests time as soon as an authenticated client connects.
+  - platform: homeassistant
+    id: ha_clock
+    timezone: ${clock_timezone}
+    on_time_sync:
+      then:
+        - lambda: ESP_LOGI("orbdeck", "Clock synchronized via API at %lu ms since boot", static_cast<unsigned long>(millis()));
+        - if:
+            condition:
+              lambda: return orbdeck::clock_render_ready();
+            then:
+              - script.execute:
+                  id: render_clock
+                  force: false
+
+preferences:
+  flash_write_interval: 1min
+
+select:
+  - platform: template
+    id: clock_face
+    name: "Clock Face"
+    options:
+      - Nixie Info Orb
+      - Digital
+      - Test Pattern
+      - Nixie HD
+      - Nixie
+    initial_option: Nixie
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    id: clock_format
+    name: "Clock Format"
+    options:
+      - "24h"
+      - "12h"
+    initial_option: "24h"
+    optimistic: true
+    restore_value: true
+
+number:
+  - platform: template
+    id: clock_brightness
+    name: "Clock Brightness"
+    min_value: 10
+    max_value: 100
+    step: 10
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    initial_value: 100
+
+interval:
+  - interval: 250ms
+    then:
+      - script.execute:
+          id: render_clock
+          force: false
+
+spi:
+  id: orb_bus
+  clk_pin: GPIO23
+  mosi_pin: GPIO17
+
+display:
+  - platform: mipi_spi
+    id: orb_1
+    model: GC9A01A
+    # Physical panels require display inversion; verified by bring-up pattern.
+    invert_colors: true
+    spi_id: orb_bus
+    cs_pin: GPIO13
+    dc_pin:
+      number: GPIO19
+      allow_other_uses: true
+    # Shared hardware reset is performed once before component setup.
+    data_rate: ${display_data_rate}
+    color_depth: 16
+    buffer_size: 12.5%
+    update_interval: never
+    lambda: |-
+      const auto &frame = orbdeck::clock_frame();
+      const int slot = 0;
+      orbdeck::draw_clock(it, frame, slot);
+
+  - platform: mipi_spi
+    id: orb_2
+    model: GC9A01A
+    # Physical panels require display inversion; verified by bring-up pattern.
+    invert_colors: true
+    spi_id: orb_bus
+    cs_pin: GPIO33
+    dc_pin:
+      number: GPIO19
+      allow_other_uses: true
+    # Shared hardware reset is performed once before component setup.
+    data_rate: ${display_data_rate}
+    color_depth: 16
+    buffer_size: 12.5%
+    update_interval: never
+    lambda: |-
+      const auto &frame = orbdeck::clock_frame();
+      const int slot = 1;
+      orbdeck::draw_clock(it, frame, slot);
+
+  - platform: mipi_spi
+    id: orb_3
+    model: GC9A01A
+    # Physical panels require display inversion; verified by bring-up pattern.
+    invert_colors: true
+    spi_id: orb_bus
+    cs_pin: GPIO32
+    dc_pin:
+      number: GPIO19
+      allow_other_uses: true
+    # Shared hardware reset is performed once before component setup.
+    data_rate: ${display_data_rate}
+    color_depth: 16
+    buffer_size: 12.5%
+    update_interval: never
+    lambda: |-
+      const auto &frame = orbdeck::clock_frame();
+      const int slot = 2;
+      orbdeck::draw_clock(it, frame, slot);
+
+  - platform: mipi_spi
+    id: orb_4
+    model: GC9A01A
+    # Physical panels require display inversion; verified by bring-up pattern.
+    invert_colors: true
+    spi_id: orb_bus
+    cs_pin: GPIO25
+    dc_pin:
+      number: GPIO19
+      allow_other_uses: true
+    # Shared hardware reset is performed once before component setup.
+    data_rate: ${display_data_rate}
+    color_depth: 16
+    buffer_size: 12.5%
+    update_interval: never
+    lambda: |-
+      const auto &frame = orbdeck::clock_frame();
+      const int slot = 3;
+      orbdeck::draw_clock(it, frame, slot);
+
+  - platform: mipi_spi
+    id: orb_5
+    model: GC9A01A
+    # Physical panels require display inversion; verified by bring-up pattern.
+    invert_colors: true
+    spi_id: orb_bus
+    cs_pin: GPIO21
+    dc_pin:
+      number: GPIO19
+      allow_other_uses: true
+    # Shared hardware reset is performed once before component setup.
+    data_rate: ${display_data_rate}
+    color_depth: 16
+    buffer_size: 12.5%
+    update_interval: never
+    lambda: |-
+      const auto &frame = orbdeck::clock_frame();
+      const int slot = 4;
+      orbdeck::draw_clock(it, frame, slot);
+
+binary_sensor:
+  - platform: gpio
+    id: button_left
+    name: "Left Button"
+    pin:
+      number: GPIO26
+      mode:
+        input: true
+        pulldown: true
+    filters:
+      - delayed_on_off: 35ms
+    on_press:
+      - logger.log: "left button pressed"
+      - number.set:
+          id: clock_brightness
+          value: !lambda 'return std::max(10.0f, id(clock_brightness).state - 10.0f);'
+
+  - platform: gpio
+    id: button_middle
+    name: "Middle Button"
+    pin:
+      number: GPIO27
+      mode:
+        input: true
+        pulldown: true
+    filters:
+      - delayed_on_off: 35ms
+    on_press:
+      - logger.log: "middle button pressed"
+      - select.next:
+          id: clock_face
+          cycle: true
+
+  - platform: gpio
+    id: button_right
+    name: "Right Button"
+    pin:
+      number: GPIO14
+      mode:
+        input: true
+        pulldown: true
+    filters:
+      - delayed_on_off: 35ms
+    on_press:
+      - logger.log: "right button pressed"
+      - number.set:
+          id: clock_brightness
+          value: !lambda 'return std::min(100.0f, id(clock_brightness).state + 10.0f);'
+
+text_sensor:
+  - platform: template
+    id: effective_scene
+    name: "Effective Scene"
+    update_interval: never
+  - platform: template
+    id: scene_layer
+    name: "Scene Layer"
+    update_interval: never
+
+sensor:
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 30s
+    entity_category: diagnostic
+
+  - platform: uptime
+    name: "Uptime"
+    update_interval: 30s
+    entity_category: diagnostic
+
+  - platform: template
+    name: "Free Internal Heap"
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    state_class: measurement
+    update_interval: 30s
+    lambda: return heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+
+  - platform: template
+    name: "Minimum Free Internal Heap"
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    state_class: measurement
+    update_interval: 30s
+    lambda: return heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+
+  - platform: template
+    name: "Largest Free Internal Block"
+    unit_of_measurement: B
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    state_class: measurement
+    update_interval: 30s
+    lambda: return heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+
+  - platform: template
+    id: redraw_duration
+    name: "Full Redraw Duration"
+    unit_of_measurement: ms
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    state_class: measurement
+    update_interval: never
+
+button:
+  - platform: template
+    name: "Return to Default"
+    on_press:
+      - lambda: orbdeck::scene_state().clear_all();
+      - script.execute:
+          id: render_clock
+          force: false
+  - platform: template
+    name: "Redraw Displays"
+    on_press:
+      - script.execute:
+          id: render_clock
+          force: true
+
+script:
+  - id: render_clock
+    mode: single
+    parameters:
+      force: bool
+    then:
+      - lambda: |-
+          const auto old = orbdeck::clock_frame();
+          const auto now = id(wall_clock).now();
+          const int base = id(clock_face).active_index().value_or(4);
+          const uint32_t tick = millis();
+          orbdeck::widget_state().expire(tick);
+          const auto choice = orbdeck::scene_state().resolve(base, tick);
+          const int face = choice.face;
+          const bool twelve_hour = id(clock_format).active_index().value_or(0) == 1;
+          const float brightness = id(clock_brightness).state;
+          auto next = orbdeck::make_frame(now, face, twelve_hour, brightness);
+          if (choice.layer == orbdeck::SceneLayer::NOTIFICATION) {
+            for (int i = 0; i < 5; ++i)
+              next.glyph[i] = orbdeck::scene_state().message()[i];
+          }
+          if (face == orbdeck::WIDGET_FACE) {
+            for (int i = 0; i < 5; ++i)
+              next.widgets[i] = orbdeck::widget_state().get(i);
+          }
+          orbdeck::clock_frame() = next;
+          static int last_layer = -1;
+          if (old.face != next.face || last_layer != static_cast<int>(choice.layer)) {
+            id(effective_scene).publish_state(orbdeck::scene_name(face));
+            id(scene_layer).publish_state(orbdeck::layer_name(choice.layer));
+            last_layer = static_cast<int>(choice.layer);
+          }
+          if (now.is_valid() && old.glyph[1] == orbdeck::DASH && next.face != 2 && next.face != orbdeck::NOTIFICATION_FACE && next.face != orbdeck::WIDGET_FACE)
+            ESP_LOGI("orbdeck", "First valid clock frame: %02d:%02d:%02d", now.hour, now.minute, now.second);
+          const uint32_t started = millis();
+          bool dirty[5];
+          bool any_dirty = false;
+          for (int i = 0; i < 5; ++i) {
+            dirty[i] = force || orbdeck::slot_changed(old, next, i);
+            any_dirty |= dirty[i];
+          }
+          if (!any_dirty) return;
+          esphome::display::Display *panels[5] = {
+              id(orb_1), id(orb_2), id(orb_3), id(orb_4), id(orb_5)};
+          bool handled[5] = {};
+          if (orbdeck::is_nixie_face(next.face))
+            orbdeck::draw_nixie_group(panels, next.glyph, dirty, next.brightness, next.face, handled);
+          for (int i = 0; i < 5; ++i) {
+            if (dirty[i] && !handled[i] && !panels[i]->is_failed())
+              panels[i]->update();
+          }
+          if (force || old.face != next.face || old.brightness != next.brightness) {
+            const uint32_t elapsed = millis() - started;
+            id(redraw_duration).publish_state(elapsed);
+            ESP_LOGI("orbdeck", "Full redraw duration: %u ms", static_cast<unsigned>(elapsed));
+            ESP_LOGI("orbdeck", "Free internal heap after redraw: %u bytes",
+                     static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT)));
+          }

@@ -2,7 +2,7 @@
 
 ## Browser-based alternative
 
-The experimental [ESPHome Device Builder guide](device-builder.md) describes a fresh-installation remote package for building and flashing a blank compatible ESP32 in the HA browser. No preliminary firmware or fixed IP is needed. An existing generated photographic header can be copied into the Device Builder configuration directory and reused through the nixie_assets_header substitution. Validate and compile before flashing; the browser-based path is not yet tested.
+The experimental [ESPHome Device Builder guide](device-builder.md) describes a fresh-installation remote package for building and flashing a blank compatible ESP32 in the HA browser. No preliminary firmware or fixed IP is needed. The shared `firmware/orbdeck-core.yaml` contains no credential references; the Device Builder YAML retains its own network/API/OTA configuration. The CLI `firmware/orbdeck-test.yaml` wrapper includes the same core locally and preserves the existing secret names and command-line substitutions. An existing generated photographic header can be copied into the Device Builder configuration directory and reused through the nixie_assets_header substitution. Validate and compile before flashing; the browser-based path is not yet tested.
 
 ## Toolchain
 
