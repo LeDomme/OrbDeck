@@ -190,12 +190,23 @@ inline void draw_bitmap_char(Display &d, int glyph, int x, int y, int step, int 
     {0,4,4,31,4,4,0}, // +
     {0,6,6,0,6,6,0}, // :
     {14,10,14,0,0,0,0}, // degree sign
+    {10,0,14,17,31,17,17}, // A umlaut
+    {10,0,14,17,17,17,14}, // O umlaut
+    {10,0,17,17,17,17,14}, // U umlaut
+    {12,18,18,28,18,18,28}, // sharp s
+    {0,0,17,17,17,30,16}, // micro
+    {14,2,4,8,14,0,0}, // superscript 2
+    {14,2,6,2,14,0,0}, // superscript 3
+    {0,0,14,2,4,8,14}, // subscript 2
   };
   int index = glyph >= 'A' && glyph <= 'Z' ? glyph - 'A' :
               glyph >= '0' && glyph <= '9' ? 26 + glyph - '0' :
               glyph == '!' ? 36 : glyph == '-' ? 37 : glyph == '?' ? 38 :
               glyph == '.' ? 39 : glyph == ',' ? 40 : glyph == '%' ? 41 :
-              glyph == '/' ? 42 : glyph == '+' ? 43 : glyph == ':' ? 44 : glyph == DEGREE_GLYPH ? 45 : -1;
+              glyph == '/' ? 42 : glyph == '+' ? 43 : glyph == ':' ? 44 : glyph == DEGREE_GLYPH ? 45 :
+              glyph == 0xC4 ? 46 : glyph == 0xD6 ? 47 : glyph == 0xDC ? 48 :
+              glyph == 0xDF ? 49 : glyph == 0xB5 ? 50 : glyph == 0xB2 ? 51 :
+              glyph == 0xB3 ? 52 : glyph == SUBSCRIPT_TWO_GLYPH ? 53 : -1;
   if (index < 0) return;
   for (int row = 0; row < 7; ++row)
     for (int col = 0; col < 5; ++col)
@@ -207,10 +218,10 @@ inline void draw_notification(Display &d, int glyph, int brightness) {
   draw_bitmap_char(d, glyph, 60, 36, 24, 20, dim(Color(255,176,48),brightness));
 }
 
-inline void draw_widget_text(Display &d, const char *text, int cy, int max_step, Color color) {
+inline void draw_widget_text(Display &d, const char *text, int cy, int max_step, Color color, int max_width = 176) {
   const int n = static_cast<int>(std::strlen(text));
   if (!n) return;
-  const int step = std::max(1, std::min(max_step, 176 / (6*n-1)));
+  const int step = std::max(1, std::min(max_step, max_width / (6*n-1)));
   const int width = (6*n-1)*step;
   const int x = (240-width)/2;
   for (int i = 0; i < n; ++i)
@@ -221,18 +232,54 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
   const auto muted = dim(Color(130,145,155),brightness);
   const auto accent = dim(Color((slot.rgb >> 16)&255, (slot.rgb >> 8)&255, slot.rgb&255),brightness);
   const auto white = dim(Color(240,240,240),brightness);
+  const auto track = dim(Color(30,40,47),brightness);
   d.circle(120,120,112,dim(Color(24,35,42),brightness));
   if (!slot.configured) {
     draw_widget_text(d,"NO DATA",120,4,muted);
     return;
   }
+  if (!slot.fresh) {
+    draw_widget_text(d,slot.label,57,4,accent);
+    draw_widget_text(d,"--",112,9,muted);
+    draw_widget_text(d,"STALE",155,4,muted);
+    return;
+  }
+  if (slot.kind == WidgetKind::GAUGE) {
+    static constexpr int16_t ring[][2] = {{50,190},{42,181},{35,171},{30,161},{25,149},{23,138},{21,126},{21,114},{23,102},{25,91},{30,79},{35,69},{42,59},{50,50},{59,42},{69,35},{79,30},{91,25},{102,23},{114,21},{126,21},{138,23},{149,25},{161,30},{171,35},{181,42},{190,50},{198,59},{205,69},{210,79},{215,91},{217,102},{219,114},{219,126},{217,138},{215,149},{210,161},{205,171},{198,181},{190,190}};
+    const int active = (slot.progress * 40 + 50) / 100;
+    for (int i = 0; i < 40; ++i)
+      d.filled_circle(ring[i][0],ring[i][1],4,i < active ? accent : track);
+    draw_widget_text(d,slot.label,65,4,accent,144);
+    draw_widget_text(d,slot.value,112,8,white,156);
+    draw_widget_text(d,slot.unit,153,4,muted,144);
+    return;
+  }
+  if (slot.kind == WidgetKind::GRAPH) {
+    draw_widget_text(d,slot.label,49,4,accent,144);
+    draw_widget_text(d,slot.value,91,7,white,164);
+    draw_widget_text(d,slot.unit,125,3,muted);
+    d.line(55,184,185,184,track);
+    d.line(55,144,55,184,track);
+    for (int i = 1; i < slot.sample_count; ++i) {
+      const int x0 = 55 + 130*(i-1)/(slot.sample_count-1);
+      const int x1 = 55 + 130*i/(slot.sample_count-1);
+      const int y0 = 184 - 40*slot.samples[i-1]/100;
+      const int y1 = 184 - 40*slot.samples[i]/100;
+      d.line(x0,y0,x1,y1,accent);
+      d.line(x0,y0+1,x1,y1+1,accent);
+    }
+    return;
+  }
   draw_widget_text(d,slot.label,57,4,accent);
-  draw_widget_text(d,slot.fresh ? slot.value : "--",112,9,slot.fresh ? white : muted);
-  draw_widget_text(d,slot.fresh ? slot.unit : "STALE",155,4,muted);
-  if (slot.fresh && slot.progress >= 0) {
-    d.filled_rectangle(55,180,130,8,dim(Color(30,40,47),brightness));
+  draw_widget_text(d,slot.value,112,9,slot.kind == WidgetKind::STATUS ? accent : white);
+  draw_widget_text(d,slot.unit,155,4,muted);
+  if (slot.kind == WidgetKind::STATUS) {
+    d.filled_circle(120,184,8,accent);
+  } else if (slot.progress >= 0) {
+    const int height = slot.kind == WidgetKind::PROGRESS ? 14 : 8;
+    d.filled_rectangle(55,180,130,height,track);
     const int width = 130*slot.progress/100;
-    if (width > 0) d.filled_rectangle(55,180,width,8,accent);
+    if (width > 0) d.filled_rectangle(55,180,width,height,accent);
   }
 }
 

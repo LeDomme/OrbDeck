@@ -128,7 +128,38 @@ data:
   ttl_s: 120
 ```
 
-All fields are required. Label: 1–10 characters; value: 1–8 characters; unit: 0–7 characters. ASCII letters, numbers, spaces, . , % / + - ! ? : and the UTF-8 degree sign (°) are accepted. Lowercase becomes uppercase. Limits count display glyphs, not UTF-8 bytes. Use °C or °F for temperatures. Other Unicode characters are not yet supported. Progress: -1 hides bar, 0–100 displays a percentage bar. Colors: teal, green, amber, red, blue, white (lowercase). TTL: 1–86400 seconds, renewed by every valid push. Identical values do not redraw. Stale values show -- / STALE and hide the bar. Unconfigured slots show NO DATA. Invalid pushes leave prior data intact. Clear a slot with esphome.orbdeck_test_clear_widget and slot: 1–5.
+All fields are required. Label: 1–10 characters; value: 1–8 characters; unit: 0–7 characters. ASCII letters, numbers, spaces, . , % / + - ! ? : and the UTF-8 degree sign (°) are accepted. Lowercase becomes uppercase. Limits count display glyphs, not UTF-8 bytes. Use °C or °F for temperatures. Additional glyphs: Ä Ö Ü ß µ (also Greek μ), ² ³ and ₂. Lowercase ASCII is displayed uppercase, including unit letters. Other Unicode characters are rejected. Progress: -1 hides bar, 0–100 displays a percentage bar. Colors: teal, green, amber, red, blue, white (lowercase). TTL: 1–86400 seconds, renewed by every valid push. Identical values do not redraw. Stale values show -- / STALE and hide the bar. Unconfigured slots show NO DATA. Invalid pushes leave prior data intact. Clear a slot with esphome.orbdeck_test_clear_widget and slot: 1–5.
+
+Additional types use `esphome.orbdeck_test_set_widget_style` with the same fields as set_widget plus `kind: sensor | gauge | progress | status`. Gauge and progress require progress 0–100; status uses the accent color and a dot, with progress -1 recommended. Existing set_widget calls remain unchanged.
+
+```yaml
+action: esphome.orbdeck_test_set_widget_style
+data:
+  slot: 2
+  kind: gauge
+  label: CO₂
+  value: "826"
+  unit: ppm
+  progress: 41
+  color: green
+  ttl_s: 120
+```
+
+Graph values and history are supplied by HA; no onboard history database. Pass 2–32 equally spaced, oldest-first integer samples normalized to 0–100 over a chosen fixed range. The displayed value and unit are independent of normalized points.
+
+```yaml
+action: esphome.orbdeck_test_set_graph_widget
+data:
+  slot: 5
+  label: TEMP
+  value: "21.5"
+  unit: "°C"
+  color: teal
+  ttl_s: 120
+  samples: [20, 25, 30, 45, 37, 52, 48, 62, 70, 65]
+```
+
+All styles share stale-state behavior, and identical sample arrays do not cause redraws. Both new actions are compatible with existing scene priorities. The manual examples use illustrative data; HA-side history acquisition and entity bindings remain future work.
 
 Activate the widgets through the existing action:
 ```yaml

@@ -5,6 +5,9 @@
 
 namespace orbdeck {
 
+enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH };
+inline constexpr size_t MAX_GRAPH_SAMPLES = 32;
+
 // Bounded volatile data; never persist live sensor values.
 struct WidgetSlot {
   char label[11] = {};
@@ -12,6 +15,9 @@ struct WidgetSlot {
   char unit[8] = {};
   uint32_t rgb = 0x35D6CA;
   int progress = -1;
+  WidgetKind kind = WidgetKind::SENSOR;
+  uint8_t sample_count = 0;
+  uint8_t samples[MAX_GRAPH_SAMPLES] = {};
   bool configured = false;
   bool fresh = false;
   uint32_t updated = 0;
@@ -19,22 +25,32 @@ struct WidgetSlot {
   uint32_t revision = 0;
 };
 
-// Internal single-byte glyph code, not a UTF-8 string.
+// Internal single-byte glyph codes (Latin-1 where possible).
 inline constexpr unsigned char DEGREE_GLYPH = 0xB0;
+inline constexpr unsigned char SUBSCRIPT_TWO_GLYPH = 0x80;
 
 template<size_t N, typename String>
 inline bool copy_widget_text(char (&dst)[N], const String &src, bool allow_empty) {
-  // Bound both input bytes and decoded glyph count. Only the degree sign
-  // is currently supported outside ASCII (UTF-8 C2 B0).
-  if (src.size() > 2 * (N - 1)) return false;
+  if (src.size() > 3 * (N - 1)) return false;
   size_t out = 0;
   bool visible = false;
   for (size_t i = 0; i < src.size(); ++i) {
     unsigned char ch = static_cast<unsigned char>(src[i]);
-    if (ch == 0xC2 && i + 1 < src.size() &&
-        static_cast<unsigned char>(src[i + 1]) == 0xB0) {
-      ch = DEGREE_GLYPH;
-      ++i;
+    if ((ch == 0xC2 || ch == 0xC3 || ch == 0xCE) && i + 1 < src.size()) {
+      const auto tail = static_cast<unsigned char>(src[++i]);
+      if (ch == 0xC2 && (tail == 0xB0 || tail == 0xB2 || tail == 0xB3 || tail == 0xB5))
+        ch = tail;
+      else if (ch == 0xCE && tail == 0xBC) ch = 0xB5; // Greek mu
+      else if (ch == 0xC3 && (tail == 0x84 || tail == 0xA4)) ch = 0xC4;
+      else if (ch == 0xC3 && (tail == 0x96 || tail == 0xB6)) ch = 0xD6;
+      else if (ch == 0xC3 && (tail == 0x9C || tail == 0xBC)) ch = 0xDC;
+      else if (ch == 0xC3 && tail == 0x9F) ch = 0xDF;
+      else return false;
+    } else if (ch == 0xE2 && i + 2 < src.size() &&
+               static_cast<unsigned char>(src[i+1]) == 0x82 &&
+               static_cast<unsigned char>(src[i+2]) == 0x82) {
+      ch = SUBSCRIPT_TWO_GLYPH;
+      i += 2;
     } else {
       if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
       if (!((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
@@ -55,6 +71,43 @@ class WidgetState {
   template<typename String>
   bool set(int32_t slot, const String &label, const String &value, const String &unit,
            int32_t progress, const String &color, int32_t ttl_s, uint32_t now) {
+    return set_impl(slot, label, value, unit, progress, color, ttl_s, now,
+                    WidgetKind::SENSOR, nullptr, 0);
+  }
+
+  template<typename String>
+  bool set_styled(int32_t slot, const String &kind, const String &label, const String &value,
+                  const String &unit, int32_t progress, const String &color,
+                  int32_t ttl_s, uint32_t now) {
+    WidgetKind type;
+    if (kind == "sensor") type = WidgetKind::SENSOR;
+    else if (kind == "gauge") type = WidgetKind::GAUGE;
+    else if (kind == "progress") type = WidgetKind::PROGRESS;
+    else if (kind == "status") type = WidgetKind::STATUS;
+    else return false;
+    if ((type == WidgetKind::GAUGE || type == WidgetKind::PROGRESS) && progress < 0)
+      return false;
+    return set_impl(slot, label, value, unit, progress, color, ttl_s, now, type, nullptr, 0);
+  }
+
+  template<typename String, typename Samples>
+  bool set_graph(int32_t slot, const String &label, const String &value, const String &unit,
+                 const String &color, int32_t ttl_s, const Samples &samples, uint32_t now) {
+    if (samples.size() < 2 || samples.size() > MAX_GRAPH_SAMPLES) return false;
+    uint8_t points[MAX_GRAPH_SAMPLES] = {};
+    for (size_t i = 0; i < samples.size(); ++i) {
+      if (samples[i] < 0 || samples[i] > 100) return false;
+      points[i] = static_cast<uint8_t>(samples[i]);
+    }
+    return set_impl(slot, label, value, unit, -1, color, ttl_s, now,
+                    WidgetKind::GRAPH, points, samples.size());
+  }
+
+ private:
+  template<typename String>
+  bool set_impl(int32_t slot, const String &label, const String &value, const String &unit,
+                int32_t progress, const String &color, int32_t ttl_s, uint32_t now,
+                WidgetKind kind, const uint8_t *samples, size_t count) {
     if (slot < 1 || slot > 5 || progress < -1 || progress > 100 ||
         ttl_s < 1 || ttl_s > 86400) return false;
     WidgetSlot next;
@@ -68,12 +121,17 @@ class WidgetState {
     else if (color == "blue") next.rgb = 0x62ACFF;
     else if (color == "white") next.rgb = 0xEEEEEE;
     else return false;
+    next.kind = kind;
+    next.sample_count = static_cast<uint8_t>(count);
+    if (count) std::memcpy(next.samples, samples, count);
     auto &old = slots_[slot - 1];
     const bool same = old.configured && old.fresh &&
         std::strcmp(next.label, old.label) == 0 &&
         std::strcmp(next.value, old.value) == 0 &&
         std::strcmp(next.unit, old.unit) == 0 &&
-        next.rgb == old.rgb && progress == old.progress;
+        next.rgb == old.rgb && progress == old.progress && next.kind == old.kind &&
+        next.sample_count == old.sample_count &&
+        std::memcmp(next.samples, old.samples, count) == 0;
     next.progress = progress;
     next.configured = next.fresh = true;
     next.updated = now;
@@ -82,6 +140,7 @@ class WidgetState {
     old = next;
     return true;
   }
+ public:
   bool clear(int32_t slot) {
     if (slot < 1 || slot > 5) return false;
     auto &old = slots_[slot - 1];

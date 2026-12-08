@@ -74,6 +74,39 @@ api:
         - script.execute:
             id: render_clock
             force: false
+    - action: set_widget_style
+      variables:
+        slot: int
+        kind: string
+        label: string
+        value: string
+        unit: string
+        progress: int
+        color: string
+        ttl_s: int
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().set_styled(slot, kind, label, value, unit, progress, color, ttl_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected styled widget update");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: set_graph_widget
+      variables:
+        slot: int
+        label: string
+        value: string
+        unit: string
+        color: string
+        ttl_s: int
+        samples: int[]
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().set_graph(slot, label, value, unit, color, ttl_s, samples, millis()))
+              ESP_LOGW("orbdeck", "Rejected graph widget update");
+        - script.execute:
+            id: render_clock
+            force: false
     - action: clear_widget
       variables:
         slot: int

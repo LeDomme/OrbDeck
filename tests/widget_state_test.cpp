@@ -2,6 +2,7 @@
 #include "../firmware/scene_state.h"
 #include <cassert>
 #include <string>
+#include <vector>
 int main() {
   using namespace orbdeck;
   WidgetState w;
@@ -50,7 +51,42 @@ int main() {
   assert(!copy_widget_text(unit, deg + "1234567", false));
   assert(!copy_widget_text(unit, std::string("\xC2"), false));
   assert(!copy_widget_text(unit, std::string("\xB0"), false));
-  assert(!copy_widget_text(unit, std::string("\xC3\xA4"), false));
+  assert(copy_widget_text(unit, std::string("äöüßµ²³"), false));
+  assert(std::strlen(unit) == 7);
+  assert(copy_widget_text(unit, std::string("CO₂"), false));
+  assert(static_cast<unsigned char>(unit[2]) == SUBSCRIPT_TWO_GLYPH);
+  assert(!copy_widget_text(unit, std::string("€"), false));
+  WidgetState styles;
+  auto styled = [&](std::string kind, int progress) {
+    return styles.set_styled(1, kind, std::string("CO₂"), std::string("820"),
+                            std::string("ppm"), progress, std::string("green"), 10, 0);
+  };
+  assert(styled("gauge", 50));
+  assert(styles.get(0).kind == WidgetKind::GAUGE);
+  assert(!styled("gauge", -1));
+  assert(!styled("unknown", 50));
+  assert(styles.get(0).revision == 1);
+  assert(styled("progress", 50));
+  assert(styles.get(0).revision == 2);
+  assert(styled("status", -1));
+  assert(styles.get(0).kind == WidgetKind::STATUS);
+  auto graph = [&](std::vector<int> points) {
+    return styles.set_graph(1, std::string("TEMP"), std::string("21.5"), std::string("°C"),
+                            std::string("teal"), 10, points, 0);
+  };
+  assert(graph({0,50,100}));
+  assert(styles.get(0).kind == WidgetKind::GRAPH);
+  assert(styles.get(0).sample_count == 3 && styles.get(0).samples[2] == 100);
+  auto rev = styles.get(0).revision;
+  assert(graph({0,50,100}) && styles.get(0).revision == rev);
+  assert(!graph({101,0}) && styles.get(0).revision == rev);
+  assert(!graph({1}));
+  assert(!graph(std::vector<int>(33,50)));
+  assert(graph({0,51,100}) && styles.get(0).revision == rev+1);
+  styles.expire(10000);
+  assert(!styles.get(0).fresh);
+  assert(styles.clear(1));
+  assert(styles.get(0).sample_count == 0);
   SceneState scene;
   assert(scene.set_override(std::string("Widgets"),30,0));
   assert(scene.resolve(4,0).face == WIDGET_FACE);
