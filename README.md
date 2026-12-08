@@ -4,37 +4,354 @@
   <img src="custom_components/orbdeck/brand/logo@2x.png" alt="OrbDeck" width="600">
 </p>
 
-**Your data. Your orbs. Your way.**
+<p align="center"><strong>Your data. Your orbs. Your way.</strong></p>
 
-OrbDeck is an independent, local-first ESPHome firmware project for the original five-display [Info Orbs](https://github.com/brettdottech/info-orbs) hardware. No PCB modifications are planned for the original hardware profile.
-
-> **Development status:** experimental clock preview. Five displays, noise-free startup, 20/40 MHz SPI, all three buttons, Wi-Fi, encrypted API and OTA were verified on one unit. The initial clock preview with original photo assets compiled and displayed correctly on one unit after the C++ state fix. The user confirmed all three Nixie designs, interleaved redraw and the nine initial scene tests on hardware. The user confirmed faster startup time synchronization via the second native API time source and the first live widget display and degree sign on hardware. All five procedural widget styles were displayed on hardware. The companion was installed through Marketplace, and entity selection, persisted configuration, live updates, return to clock and automatic data delivery after a full HA restart were confirmed. All five widget types were subsequently exercised with HA entities, including the graph and progress helper. Named scene migration, editing, duplication, deletion, switching, real-time updates and restoration after HA restart were confirmed. Scene rotation was confirmed on hardware and all 33 companion unit tests passed for v0.2.0.
-
-## Goals
-
-- Preserve the original hardware, all three buttons and the Nixie clock experience.
-- Native Home Assistant integration: every physical control has a remote equivalent.
-- Standalone clock using SNTP and optional native API time synchronization, with no mandatory cloud or HA connection after time sync.
-- Independent orbs and coordinated five-orb scenes; runtime configuration where practical.
-- Temporary notifications and automation-driven scenes with automatic return to the previous/default view.
-- Native ESP-IDF toolchain, not PlatformIO.
-
-## Start developing
-
-See [development and flashing](docs/development.md), [hardware](hardware/README.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md) and [agent instructions](AGENTS.md).
-
-The first target is [firmware/orbdeck-test.yaml](firmware/orbdeck-test.yaml). It now offers Nixie Info Orb, Nixie, Nixie HD, Digital and Test Pattern scenes, SNTP time, persistent clock settings, local buttons, a remote redraw button and runtime diagnostics. See [development](docs/development.md) for optional local preparation of the original Info Orbs Nixie photographs. The initial scene layer preview adds temporary face overrides and five-character notifications through native HA actions, with automatic return to the base clock. The Widgets override accepts independent live text/value/progress data for each orb with expiration and stale state handling; procedural gauge, status, progress and graph styles are available in the next preview. See the development guide for examples. The initial [Home Assistant companion integration](docs/home-assistant.md) offers UI-configured entity bindings for all five widgets and event-driven and periodic data delivery using the native ESPHome actions, configurable Recorder-backed graphs, optional threshold colors and status mappings, named widget scenes, and a first experimental visual editor. This is a preview, not a production release. See [the changelog](CHANGELOG.md) for versioned companion updates.
-
-## Home Assistant Marketplace
-
-Install the experimental OrbDeck companion through Home Assistant 2026.11 or later. The ESPHome device must already be connected and run the current widget firmware.
+OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdottech/info-orbs) into a local-first clock and customizable Home Assistant dashboard. Keep the original hardware, display your own sensor data, rotate between layouts and show temporary notifications — without a mandatory cloud service or PCB modification.
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-Alternatively, in **Settings > Marketplace > Add from link**, enter `https://github.com/LeDomme/OrbDeck` and select Integration if prompted. See the [companion setup guide](docs/home-assistant.md). This is a community integration, not part of Home Assistant Core.
+**Release status:** [v0.2.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.2.0) is the tested companion release with named scenes and rotation. [v0.3.0-beta.1](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0-beta.1) adds the experimental visual editor; its 36 Python unit tests and JavaScript syntax check passed, but practical UI validation is pending. The firmware remains a hardware-tested development preview, not a production-ready binary distribution.
 
-## Attribution and license
+## Contents
 
-Original hardware design by Brett / brettdottech and Info Orbs contributors. The unmodified upstream hardware sources are vendored under [hardware/info-orbs](hardware/info-orbs) from the exact revision documented in [hardware/README.md](hardware/README.md). OrbDeck is an independent project, not affiliated with or endorsed by the original authors.
+- [Features](#features)
+- [Requirements](#requirements)
+- [Quick start](#quick-start)
+- [Clock and physical buttons](#clock-and-physical-buttons)
+- [Create widget scenes](#create-widget-scenes)
+- [Visual scene editor](#visual-scene-editor)
+- [Scene rotation](#scene-rotation)
+- [Home Assistant automations](#home-assistant-automations)
+- [Updates and troubleshooting](#updates-and-troubleshooting)
+- [Development and license](#development-and-license)
 
-Distributed under [AGPL-3.0](LICENSE). Upstream copyright and license notices remain intact. Original clock graphics and third-party fonts will be reviewed separately before redistribution.
+## Features
+
+| Feature | What you can do |
+| --- | --- |
+| Clock | Three Nixie styles (with optional local artwork), digital clock, 12/24-hour format and hardware test pattern |
+| Local controls | Three physical buttons, persistent clock settings, software brightness from 10–100% |
+| Live widgets | Five independently configured sensor, gauge, progress, status or graph widgets |
+| Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
+| History | Recorder-backed graphs from 15 minutes to 24 hours, with automatic or fixed scaling |
+| Scenes | Create, rename, duplicate and delete up to 20 named five-orb layouts |
+| Rotation | Up to 40 ordered clock/widget steps with individual durations |
+| Notifications | Short, prioritized messages that automatically expire |
+| Visual editor | Five clickable live display previews, scene editing and creation (0.3.0 beta) |
+| Connectivity | Encrypted native ESPHome API, authenticated OTA, SNTP and HA time synchronization |
+| Diagnostics | Wi-Fi, uptime, internal heap, redraw duration, effective scene and layer |
+
+Sensor values are normally pushed shortly after a state change. A 500 ms batching window limits repeated writes, and a 15-second heartbeat refreshes widget data. Only the selected layout's entities are monitored. The clock keeps running after time synchronization even if HA or Wi-Fi is temporarily unavailable.
+
+## Requirements
+
+- Original five-display Info Orbs hardware: classic ESP32, five GC9A01 240 × 240 displays, original wiring. The tested board has 4 MB flash. See [hardware details](hardware/README.md).
+- A USB data connection for the first firmware installation and full flash backup.
+- Linux or WSL with Python, a virtual environment and ESPHome **2026.11.0** (pinned in `requirements.txt`). Native ESP-IDF is used; no PlatformIO setup is required.
+- Wi-Fi and, for the companion integration, Home Assistant **2026.11.0 or later**. Recorder is optional, but recommended for graphs.
+
+The firmware can be used as a standalone clock without installing the companion. Home Assistant is required for automatically binding widgets to its entities, managing named layouts and running rotation.
+
+## Quick start
+
+### 1. Download and configure the firmware
+
+In Linux or WSL:
+
+```bash
+git clone https://github.com/LeDomme/OrbDeck.git
+cd OrbDeck
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp firmware/secrets.example.yaml firmware/secrets.yaml
+```
+
+Open `firmware/secrets.yaml` and replace **all** example values with your own Wi-Fi credentials, native API encryption key and OTA password. Generate an API key with:
+
+```bash
+python -c 'import secrets, base64; print(base64.b64encode(secrets.token_bytes(32)).decode())'
+```
+
+Keep these credentials private. Never commit your secrets or flash backup. The default device name is `orbdeck-test`, and the default timezone is `Europe/Berlin`. Change them with ESPHome substitutions when needed; give each additional device a unique name and keep that name stable after installation.
+
+### 2. Back up the original firmware
+
+Identify the USB serial port and verify the actual flash size before writing anything. For a confirmed 4 MB ESP32, an example using esptool is:
+
+```bash
+esptool --chip esp32 --port /dev/ttyUSB0 flash-id
+mkdir -p backups
+esptool --chip esp32 --port /dev/ttyUSB0 read-flash 0 0x400000 backups/info-orbs-original.bin
+```
+
+Replace the serial port and flash length if needed. Verify the backup size and keep a second copy in a private location. The backup may contain credentials. See the [backup and recovery instructions](docs/development.md#backup-before-any-upload), including Windows/WSL USB alternatives.
+
+### 3. Validate, compile and flash
+
+The basic procedural clock works without downloading any image assets.
+
+```bash
+esphome config firmware/orbdeck-test.yaml
+esphome compile firmware/orbdeck-test.yaml
+esphome run firmware/orbdeck-test.yaml --device /dev/ttyUSB0
+```
+
+The first installation must be over USB, not via the original Info Orbs OTA mechanism, because the partition layouts differ. On Windows, the compiled `firmware.factory.bin` can also be installed using ESPHome Web. Use the factory image for the first USB install, not the OTA image.
+
+For photographic Nixie graphics, optionally prepare the original artwork locally:
+
+```bash
+python -m pip install Pillow lz4
+python tools/prepare_nixie_assets.py
+esphome -s nixie_assets_header clock_assets_generated.h run firmware/orbdeck-test.yaml --device /dev/ttyUSB0
+```
+
+The generator obtains the pinned original artwork and can also use locally supplied soft-glow and HD image sets. These additional sets are **not currently distributed in the repository**. Missing sets fall back to the original images; without a generated header, Nixie faces use the procedural fallback. See [clock artwork instructions](docs/development.md#clock-preview) for file names, compression and flash-space considerations. Preserve the generated-header substitution in future firmware builds if you want to retain the photographs.
+
+### 4. Connect the ESPHome device to Home Assistant
+
+1. Open **Settings → Devices & services → Add integration → ESPHome**.
+2. Enter the device's hostname or IP address and its API encryption key if requested.
+3. Confirm that Clock Face, Clock Format, Clock Brightness and the other native device entities appear.
+4. Check **Developer tools → Actions** for the `esphome.orbdeck_test_...` actions.
+
+Use the actual device name if you changed the default. If mDNS is unavailable, use the IP address.
+
+### 5. Install the OrbDeck companion
+
+1. Open the Marketplace badge above, or go to **Settings → Marketplace → Add from link** and enter `https://github.com/LeDomme/OrbDeck`. Select Integration if prompted.
+2. Install a published release. Select the beta explicitly if you want to test the visual editor.
+3. Restart Home Assistant Core.
+4. Go to **Settings → Devices & services → Add integration → OrbDeck**.
+5. Select the detected ESPHome action prefix (normally `orbdeck_test`).
+6. Open **Configure → Edit scene → Default**, configure your first orb, save, then press **Show widgets (60 s)**.
+
+The companion reuses the native ESPHome connection. No additional broker, cloud account or device encryption key is needed. If Marketplace installation is unavailable, see [manual installation](docs/home-assistant.md#manual-installation-fallback).
+
+## Clock and physical buttons
+
+The persistent base face is the view shown when no temporary override or notification is active.
+
+| Clock Face | Appearance |
+| --- | --- |
+| Nixie | Soft-glow Nixie design when the corresponding local assets are available |
+| Nixie Info Orb | Original Info Orbs photographic design when locally prepared |
+| Nixie HD | Detailed mesh design when the corresponding local assets are available |
+| Digital | Seven-segment clock |
+| Test Pattern | Colored panels and dots for hardware diagnostics |
+
+Choose a face through the native ESPHome **Clock Face** select. Use **Clock Format** for 24h or 12h and **Clock Brightness** for 10–100% in ten-percent steps. Digital 12h mode shows AM/PM; Nixie does not. Brightness scales pixel colors rather than the physical backlight.
+
+| Physical button | Function |
+| --- | --- |
+| Left | Decrease brightness by 10% |
+| Middle | Cycle through clock faces |
+| Right | Increase brightness by 10% |
+
+Clock settings are persisted with a one-minute flash write interval. SNTP and the HA native API synchronize the same system clock. Dashes appear until the first valid time. **Redraw Displays** forces a redraw; **Effective Scene** and **Scene Layer** report the firmware's actual display state.
+
+## Create widget scenes
+
+Open the OrbDeck companion under **Settings → Devices & services → OrbDeck → Configure**. The scene management menu lets you edit, create, duplicate or delete a layout. Start with **Default**, or create a scene named Office, Energy or 3D Printing.
+
+Expand any of the five orb sections. Orbs are numbered 1–5 from left to right. Choose a widget type, an HA entity and its appearance, then save the scene. Disabled slots show NO DATA.
+
+| Widget type | Use | Example |
+| --- | --- | --- |
+| Sensor | Current numeric or text value | Room temperature |
+| Gauge | Circular percentage indicator | CO₂, 0–2000 ppm |
+| Progress | Horizontal progress bar | Print progress, 0–100% |
+| Status | Colored state text and dot | Server online/offline |
+| Graph | Current value and history curve | Computer power consumption |
+
+Each active widget supports an optional label (10 glyphs), unit (7 glyphs) and one of six accent colors: teal, green, amber, red, blue or white. Leave the label/unit blank to use HA entity metadata. Numeric values support 0–4 decimal places and are fitted within eight display glyphs. Gauge and progress require a valid minimum/maximum; their indicators are normalized to 0–100%.
+
+### Dynamic colors and status text
+
+For a CO₂ widget, choose a green base color and add thresholds:
+
+| Raw value | Color |
+| --- | --- |
+| Below 1000 ppm | Green (base) |
+| 1000 ppm or more | Amber |
+| 1500 ppm or more | Red |
+
+The highest matching threshold wins. Thresholds apply to the unrounded entity value, not gauge percentage. Each widget supports up to ten unique thresholds.
+
+For a status widget, add mappings from the raw HA state:
+
+| State | Display text | Color |
+| --- | --- | --- |
+| on | ONLINE | Green |
+| off | OFFLINE | Red |
+
+Mappings are case-insensitive, and unmatched states use the base color. Use the actual raw HA state, not its translated UI label. Unknown/unavailable values are not automatically treated as offline. Missing data stops TTL renewal, and stale values display `--` / `STALE`.
+
+### Graphs
+
+Choose Graph and a numeric entity. Select a history period of 15, 30, 60, 180, 360, 720 or 1440 minutes. Automatic scaling fits the recorded values; disable it to use your chosen minimum/maximum. Recorder supplies up to 32 history points. If usable history is unavailable, recent live RAM samples are used instead; a single observation is shown as a sensor until a curve can be drawn.
+
+### Display a scene
+
+Use the companion's **Widget scene** select to show a named layout until cleared. Alternatively, the following companion buttons act on the currently selected layout:
+
+| Button | Action |
+| --- | --- |
+| Show widgets (60 s) | Display the layout for 60 seconds |
+| Show widgets until cleared | Display the layout indefinitely |
+| Return to clock | Clear the widget override and stop rotation |
+
+Up to 20 scenes can be saved, each with its own five slots and rules. Scene names must be unique (case-insensitive), 1–40 characters. The last scene cannot be deleted. Existing single-layout settings are migrated to Default automatically. The selected layout is restored after HA restart, but it does not automatically override the clock.
+
+## Visual scene editor
+
+> Requires v0.3.0-beta.1 or later. This is an experimental alternative to the native scene forms.
+
+After installing the beta and restarting HA, administrators should see **OrbDeck** in the sidebar.
+
+1. Select the OrbDeck device and an existing scene, or choose **New** / **Duplicate**.
+2. Click one of the five live preview orbs.
+3. Edit its entity, widget type, color, label, unit, range, history or rules.
+4. Check the preview and click **Save scene**. Changes are validated and saved in the same scene configuration as the native forms.
+
+Preview changes remain in the browser until saving. Saving reloads the integration and stops rotation. A configuration revision check prevents overwriting a scene changed elsewhere. The current preview approximates the firmware font and uses live browser samples for graphs, not historical Recorder data. Scene deletion and rotation setup remain in the native configuration menu. The regular HA scene select is still used to activate a saved layout.
+
+## Scene rotation
+
+Open **OrbDeck → Configure → Configure scene rotation**. Add at least two entries to the ordered playlist, choose a named widget scene or **Clock (base face)** for each entry, and set its duration in seconds. Drag entries to reorder them.
+
+For example:
+
+| Step | Layout | Duration |
+| --- | --- | ---: |
+| 1 | Clock (base face) | 120 s |
+| 2 | Office | 30 s |
+| 3 | Energy | 20 s |
+| 4 | Clock (base face) | 60 s |
+| 5 | 3D Printing | 30 s |
+
+Repeat entries as desired. Up to 40 steps are supported, each lasting 5–3600 seconds. Enable the companion's **Scene rotation** switch to start; the playlist repeats automatically. Its attributes report the current step, position and total steps.
+
+Turning the switch off returns to the base clock. Manually selecting a scene or pressing a companion show/return button stops rotation. The playlist survives HA restart, but the switch starts off. If HA stops, a finite widget override expires on the ESP32 and the clock returns independently. Notifications can temporarily cover any rotation step; the playlist timer continues.
+
+## Home Assistant automations
+
+Use the entity picker in an automation to select your actual companion entities. Entity IDs vary with the installed device and HA registry. The examples below use **illustrative entity IDs**: replace them with yours.
+
+### Show a named scene
+
+```yaml
+action: select.select_option
+target:
+  entity_id: select.orbdeck_orbdeck_test_widget_scene
+data:
+  option: Energy
+```
+
+### Start rotation
+
+```yaml
+action: switch.turn_on
+target:
+  entity_id: switch.orbdeck_orbdeck_test_scene_rotation
+```
+
+Use `switch.turn_off` to stop it. To temporarily show the selected widget layout, use `button.press` on the companion's Show widgets (60 s) entity.
+
+### Display a temporary message
+
+The native firmware actions work independently of the companion. In Developer tools → Actions, try:
+
+```yaml
+action: esphome.orbdeck_test_show_notification
+data:
+  message: DRUCK
+  timeout_s: 10
+```
+
+Notifications support one to five ASCII letters, digits, spaces, !, - and ? (at least one visible character), centered and uppercased, for 1–300 seconds.
+
+The priority is **notification → temporary override → persistent base clock**. Each transient layer has its own timer; when a notification expires, the override returns if it is still active, otherwise the clock returns. New requests replace the previous request in the same layer.
+
+### Temporarily change the clock face
+
+```yaml
+action: esphome.orbdeck_test_set_scene_override
+data:
+  face_name: Digital
+  timeout_s: 30
+```
+
+Allowed face names are the five Clock Face options above and Widgets. A timeout of zero means until cleared or rebooted; otherwise 1–86400 seconds. Native low-level actions do not coordinate with the companion's rotation switch, so stop rotation first if you need exclusive manual control.
+
+| Native action/control | Purpose |
+| --- | --- |
+| `clear_scene_override` | Clear the override only |
+| `dismiss_notification` | Dismiss the notification only |
+| Return to Default (firmware button) | Clear both transient layers |
+| `set_widget` | Push a basic widget directly |
+| `set_widget_style` | Push a sensor, gauge, progress or status widget |
+| `set_graph_widget` | Push a graph with 2–32 normalized samples |
+| `clear_widget` | Clear a slot |
+
+Native action names use the `esphome.orbdeck_test_` prefix for the default device. Direct widget API examples, field limits and TTL behavior are in the [firmware development guide](docs/development.md#five-slot-widgets-preview). Normal HA users do not need to call the low-level widget actions; the companion handles entity bindings and updates.
+
+## Updates and troubleshooting
+
+### Update the companion
+
+Use Marketplace to install a newer version, then restart Home Assistant Core. Updating the companion alone does not require flashing the ESP32. Configuration changes through the native forms or visual editor reload the integration automatically. Releases are listed on the [GitHub Releases page](https://github.com/LeDomme/OrbDeck/releases); see [CHANGELOG.md](CHANGELOG.md) for changes and beta status.
+
+### Update the firmware
+
+From the repository in Linux/WSL, activate the virtual environment, pull the desired firmware revision, and use authenticated OTA after the first USB installation:
+
+```bash
+source .venv/bin/activate
+git pull
+esphome run firmware/orbdeck-test.yaml --device DEVICE_IP
+```
+
+Replace `DEVICE_IP` with the actual address. Keep the same device name, secrets and build substitutions. If you use photographic Nixie assets, include `-s nixie_assets_header clock_assets_generated.h` as before; regenerate the header when the assets or generator change. Back up your local files before updating. There is no need to reflash for HA-only changes.
+
+### Common problems
+
+| Problem | What to check |
+| --- | --- |
+| OrbDeck integration cannot find a device | ESPHome connection, current widget firmware and registered native actions |
+| Clock shows dashes | First SNTP or HA time synchronization; timezone and connectivity |
+| Widgets show NO DATA | Slot configuration, selected scene and entity availability |
+| Widgets show STALE | HA connection, entity state and data delivery; TTL is 60 seconds with the companion |
+| Graph has no curve | Recorder availability, selected window, numeric entity and enough known samples |
+| Nixie faces look identical | Optional local artwork and generated-header build substitution |
+| OTA fails | Device IP, credentials, Wi-Fi signal and ESPHome logs |
+| Display glitches | Original wiring, correct board, conservative SPI speed (10 MHz fallback) |
+| Editor missing | Install the beta, restart HA Core, use an administrator account and refresh browser |
+| Save reports a conflict | Reload the editor and reapply your changes; configuration changed elsewhere |
+| Rotation stops after restart | Intentional: turn the rotation switch on again |
+
+Native diagnostic entities include **Free Internal Heap**, **Minimum Free Internal Heap**, **Largest Free Internal Block**, **Full Redraw Duration**, **WiFi Signal** and **Uptime**. The [development guide](docs/development.md) explains hardware diagnostics and recovery. The [companion guide](docs/home-assistant.md) contains implementation details, Recorder behavior and limitations.
+
+## Development and license
+
+- [Development and flashing](docs/development.md)
+- [Home Assistant companion guide](docs/home-assistant.md)
+- [Hardware profile](hardware/README.md)
+- [Architecture](docs/architecture.md)
+- [Roadmap](docs/roadmap.md)
+- [Changelog](CHANGELOG.md)
+- [Contributor instructions](AGENTS.md)
+
+Run the companion's host-side unit tests without a running Home Assistant installation:
+
+```bash
+python3 -m unittest discover -s tests -p 'test_ha_*.py'
+node --check custom_components/orbdeck/frontend/editor.js
+```
+
+The second command requires Node.js and applies to the visual editor beta. Firmware validation uses the pinned ESPHome version; CI is manual. Hardware and browser tests are tracked separately.
+
+OrbDeck is an independent community project, not affiliated with or endorsed by the original authors or Home Assistant. Original hardware design by Brett / brettdottech and Info Orbs contributors. Unmodified upstream hardware sources are retained under [hardware/info-orbs](hardware/info-orbs), with their exact revision documented in the [hardware profile](hardware/README.md).
+
+Distributed under [AGPL-3.0](LICENSE). Upstream copyright and license notices remain intact. Original clock graphics and third-party fonts are not redistributed without separate provenance review.

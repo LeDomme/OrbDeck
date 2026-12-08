@@ -10,6 +10,8 @@ Alternatively, open Settings > Marketplace > Add from link and enter `https://gi
 
 The repository must be public. The root `hacs.json` is the metadata format retained by the built-in Marketplace. The companion is experimental. Initial installation, live delivery, options persistence and reconnect after HA restart were verified on one installation. Install a published GitHub release when available; the release tag is the Marketplace version. A default-branch installation may instead show a commit hash. See [the changelog](../CHANGELOG.md). Catalog submission is a separate step.
 
+For a complete step-by-step installation and usage guide, start with the [main README](../README.md).
+
 ## Release process
 
 Keep the companion version in `custom_components/orbdeck/manifest.json` aligned with the release version, update `CHANGELOG.md`, run the HA companion unit tests, and publish a GitHub release for the tested commit. Use a release tag such as `v0.1.7`. Do not create a release for every development commit or run automatic firmware builds for companion-only updates. Local brand images belong in `custom_components/orbdeck/brand/`.
@@ -45,7 +47,7 @@ Turn on the Scene rotation switch to start from the first step; at least two ste
 
 The local OrbDeck sidebar panel is available to Home Assistant administrators after installation and restart. Choose a device and scene, click any of the five preview orbs, and edit its entity, type, colors, labels, ranges and rules. Create or duplicate a scene directly. Changes stay in the browser until Save scene, which validates the five slots using the existing configuration contract and reloads the integration. A revision check prevents overwriting configuration that changed since loading the editor. A reload stops rotation; the current layout selection is restored using the existing mechanism. Native scene management and rotation configuration remain available.
 
-The first preview uses approximate browser text rendering and the current HA entity states. Graphs show recent real state changes collected in the open browser, not Recorder history. Actual firmware graphs still use the configured Recorder window. No external libraries, services or firmware modifications. Native deletion and rotation controls are unchanged. This beta requires practical UI testing.
+The first preview uses approximate browser text rendering and the current HA entity states. Graphs show recent real state changes collected in the open browser, not Recorder history. Actual firmware graphs still use the configured Recorder window. No external libraries, services or firmware modifications. Native deletion and rotation controls are unchanged. All 36 companion unit tests and the JavaScript syntax check passed for beta 1. Practical UI testing is pending.
 
 ## Dynamic colors and status mappings
 
@@ -58,7 +60,7 @@ Status widgets support up to ten unique raw-state matches (case-insensitive), e.
 ## Preview limitations
 
 - Discovery is via registered action prefixes, not automatic network discovery or hardware identity.
-- Up to 20 five-slot scenes per device; a dashboard editor and public catalog submission are later steps. Rotation was confirmed on one physical installation.
+- Up to 20 five-slot scenes per device; the visual editor is currently a beta and public catalog submission is a later step. Rotation was confirmed on one physical installation.
 - Action dispatch is not a firmware acknowledgement. ESPHome remains responsible for connection and action validation.
 - A disconnected device may report a stale value until its TTL expires. Reconfiguring or disabling a slot does not dismiss a currently active notification.
 - Only a HA restart is needed to install this initial companion; later firmware changes may extend the protocol.

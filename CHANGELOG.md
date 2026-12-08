@@ -6,7 +6,8 @@
 - Edit existing scenes, create and duplicate layouts, and configure widget settings and rules.
 - Server-side validation and configuration revision check; native options remain available.
 - Approximate browser text and live-only graph previews; no firmware change.
-- Practical UI validation pending.
+- Comprehensive README user guide and a contributor rule to keep documentation synchronized with every user-visible change.
+- All 36 companion unit tests and the JavaScript syntax check passed for beta 1. Practical UI validation pending.
 
 ## 0.2.0 — Scenes & Rotation
 

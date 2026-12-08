@@ -11,4 +11,5 @@
 - Never commit real secrets, flash dumps or private device logs. Use the CI-only sample secrets. Verify license and provenance of any copied assets.
 - Run config validation and compilation with the pinned version; record hardware tests separately. Never claim successful compilation or physical testing without evidence.
 - Keep CI manual by default; do not create periodic builds, long-retention artifacts or releases without approval.
-- Keep changes small, update docs when behavior changes, and use issues to track unresolved risks.
+- Keep changes small and use issues to track unresolved risks.
+- README.md is the primary end-user manual, not a historical development log. Keep its feature list, quick start, installation, controls, scene/widget usage, automation examples, update instructions and troubleshooting accurate. Every user-visible feature, configuration or behavior change must update README.md in the same change (and the relevant detailed docs and changelog). Distinguish tested release features from beta features and plans; do not claim unperformed tests. Check the README for accuracy before each release.
