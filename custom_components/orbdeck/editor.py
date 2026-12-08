@@ -3,7 +3,7 @@
 from pathlib import Path
 import probatio as vol
 
-from homeassistant.components import websocket_api
+from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.core import callback
@@ -13,7 +13,7 @@ from .editor_data import options_revision, save_layout
 from .options import slot_form_values
 from .scenes import load_scenes
 
-VERSION = "0.3.0-beta.3"
+VERSION = "0.3.0-beta.4"
 
 
 def _entry(hass, entry_id):
@@ -87,12 +87,13 @@ async def async_setup_editor(hass):
     await hass.http.async_register_static_paths([
         StaticPathConfig("/orbdeck-editor-assets", str(Path(__file__).parent / "frontend"), False)
     ])
+    frontend.add_extra_js_url(hass, f"/orbdeck-editor-assets/icons.js?v={VERSION}")
     for command in (_list, _load, _save):
         websocket_api.async_register_command(hass, command)
     await async_register_panel(
         hass, frontend_url_path="orbdeck-editor",
         webcomponent_name="orbdeck-editor-panel",
-        sidebar_title="OrbDeck", sidebar_icon="mdi:view-dashboard-outline",
+        sidebar_title="OrbDeck", sidebar_icon="orbdeck:logo",
         module_url=f"/orbdeck-editor-assets/editor.js?v={VERSION}",
         require_admin=True,
     )

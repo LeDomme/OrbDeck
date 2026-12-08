@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** [v0.2.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.2.0) is the tested companion release with named scenes and rotation. [v0.3.0-beta.1](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0-beta.1) adds the experimental visual editor; its 36 Python unit tests and JavaScript syntax check passed, but its first practical test revealed a blank panel. Beta 2 restored the native configuration route. Beta 3 adds an integration-owned device entry compatible with the HA 2026.11 device registry; practical retesting is pending. The firmware remains a hardware-tested development preview, not a production-ready binary distribution.
+**Release status:** [v0.2.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.2.0) is the tested companion release with named scenes and rotation. [v0.3.0-beta.1](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0-beta.1) adds the experimental visual editor; its 36 Python unit tests and JavaScript syntax check passed, but its first practical test revealed a blank panel. Beta 2 restored the native configuration route. Beta 3's device entry, native options and visual editor rendering were confirmed on one installation. Beta 4 improves editor controls and layout; retesting is pending. The firmware remains a hardware-tested development preview, not a production-ready binary distribution.
 
 ## Contents
 
@@ -214,10 +214,10 @@ After installing the beta and restarting HA, administrators should see **OrbDeck
 
 1. Select the OrbDeck device and an existing scene, or choose **New** / **Duplicate**.
 2. Click one of the five live preview orbs.
-3. Edit its entity, widget type, color, label, unit, range, history or rules.
+3. Edit the widget type and source using Home Assistant’s native entity selector (optionally filter to numeric sources). The scene name belongs to the separate Scene section. Choose a display label, accent color, unit mode, precision, range, history or rules. Unit mode supports automatic entity metadata, grouped presets and custom text. Decimal places are selected using five adjacent buttons (0–4).
 4. Check the preview and click **Save scene**. Changes are validated and saved in the same scene configuration as the native forms.
 
-Preview changes remain in the browser until saving. Saving reloads the integration and stops rotation. A configuration revision check prevents overwriting a scene changed elsewhere. The current preview approximates the firmware font and uses live browser samples for graphs, not historical Recorder data. Scene deletion and rotation setup remain in the native configuration menu. The regular HA scene select is still used to activate a saved layout.
+Disabled, missing-entity and no-data slots are distinguished in the editor preview. Preset/custom units change display text only, not the numeric value or its physical unit. Choose the correct unit in HA if conversion is required. The sidebar uses the locally registered monochrome OrbDeck mark. Preview changes remain in the browser until saving. Saving reloads the integration and stops rotation. A configuration revision check prevents overwriting a scene changed elsewhere. The current preview approximates the firmware font and uses live browser samples for graphs, not historical Recorder data. Scene deletion and rotation setup remain in the native configuration menu. The regular HA scene select is still used to activate a saved layout.
 
 ## Scene rotation
 

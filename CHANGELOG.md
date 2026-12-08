@@ -1,5 +1,13 @@
 # OrbDeck changelog
 
+## 0.3.0 beta 4 — Visual editor UI polish
+
+- Separate scene and orb configuration, improve labels, spacing, preview selection and rule layout.
+- Native HA entity selector with optional numeric filtering and explicit fallback; reject incomplete entity IDs on save.
+- Automatic entity units, grouped metric/imperial presets and custom display text; no numeric conversion.
+- Five single-choice decimal buttons, clear preview empty states and a local monochrome OrbDeck sidebar icon.
+- Preserve the existing scene schema and firmware. Beta 3 device registration and editor rendering confirmed; beta 4 practical validation pending.
+
 ## 0.3.0 beta 3 — Device registry compatibility
 
 - Register a stable OrbDeck-owned device for all five companion entities, independent of ESPHome discovery timing.

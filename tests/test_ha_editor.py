@@ -39,3 +39,13 @@ class EditorTest(unittest.TestCase):
         slots["1"]["threshold_rules"] = ["invalid"]
         with self.assertRaises(ValueError):
             editor.save_layout(options, key, "Office", slots)
+
+    def test_editor_rejects_partial_entity_id(self):
+        slots = {str(i): {"kind": "disabled"} for i in range(1, 6)}
+        slots["1"] = {"kind": "sensor", "entity_id": "a", "color": "teal",
+                      "graph_minutes": 60, "graph_auto_scale": True}
+        with self.assertRaisesRegex(ValueError, "invalid entity ID"):
+            editor.save_layout({}, "default", "Office", slots)
+        slots["1"]["entity_id"] = "sensor.valid"
+        options, key = editor.save_layout({}, "default", "Office", slots)
+        self.assertEqual(options["scenes"][key]["slots"]["1"]["entity_id"], "sensor.valid")

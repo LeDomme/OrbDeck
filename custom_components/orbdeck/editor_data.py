@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import re
 
 from .const import COLORS, GRAPH_PERIODS, KINDS
 from .options import normalize_slot
@@ -36,6 +37,8 @@ def save_layout(options, scene_id, name, slots):
             value = data.get(field, "")
             if not isinstance(value, str) or len(value) > limit:
                 raise ValueError(f"Orb {key}: invalid {field}")
+        if not re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", data.get("entity_id", "")):
+            raise ValueError(f"Orb {key}: invalid entity ID")
         if data.get("color") not in COLORS or data.get("graph_minutes") not in GRAPH_PERIODS:
             raise ValueError(f"Orb {key}: invalid color or history period")
         if not isinstance(data.get("graph_auto_scale"), bool):
