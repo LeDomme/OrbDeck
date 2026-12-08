@@ -6,6 +6,7 @@
 #include "esphome/components/display/display.h"
 #include "scene_state.h"
 #include "widget_state.h"
+#include "widget_layout.h"
 
 namespace orbdeck {
 
@@ -218,14 +219,13 @@ inline void draw_notification(Display &d, int glyph, int brightness) {
   draw_bitmap_char(d, glyph, 60, 36, 24, 20, dim(Color(255,176,48),brightness));
 }
 
-inline void draw_widget_text(Display &d, const char *text, int cy, int max_step, Color color, int max_width = 176) {
+inline void draw_widget_text(Display &d, const char *text, TextBand band, Color color) {
   const int n = static_cast<int>(std::strlen(text));
-  if (!n) return;
-  const int step = std::max(1, std::min(max_step, max_width / (6*n-1)));
-  const int width = (6*n-1)*step;
-  const int x = (240-width)/2;
+  const auto pos = fit_widget_text(n, band);
+  if (!pos.step) return;
   for (int i = 0; i < n; ++i)
-    draw_bitmap_char(d, static_cast<unsigned char>(text[i]), x+i*6*step, cy-7*step/2, step, std::max(1,step-1), color);
+    draw_bitmap_char(d, static_cast<unsigned char>(text[i]),
+                     pos.x+i*6*pos.step, pos.y, pos.step, pos.dot, color);
 }
 
 inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
@@ -235,51 +235,53 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
   const auto track = dim(Color(30,40,47),brightness);
   d.circle(120,120,112,dim(Color(24,35,42),brightness));
   if (!slot.configured) {
-    draw_widget_text(d,"NO DATA",120,4,muted);
+    draw_widget_text(d,"NO DATA",EMPTY_VALUE,muted);
     return;
   }
   if (!slot.fresh) {
-    draw_widget_text(d,slot.label,57,4,accent);
-    draw_widget_text(d,"--",112,9,muted);
-    draw_widget_text(d,"STALE",155,4,muted);
+    draw_widget_text(d,slot.label,WIDGET_LABEL,accent);
+    draw_widget_text(d,"--",WIDGET_VALUE,muted);
+    draw_widget_text(d,"STALE",WIDGET_UNIT,muted);
     return;
   }
+  const bool has_unit = slot.unit[0] != '\0';
   if (slot.kind == WidgetKind::GAUGE) {
     static constexpr int16_t ring[][2] = {{50,190},{42,181},{35,171},{30,161},{25,149},{23,138},{21,126},{21,114},{23,102},{25,91},{30,79},{35,69},{42,59},{50,50},{59,42},{69,35},{79,30},{91,25},{102,23},{114,21},{126,21},{138,23},{149,25},{161,30},{171,35},{181,42},{190,50},{198,59},{205,69},{210,79},{215,91},{217,102},{219,114},{219,126},{217,138},{215,149},{210,161},{205,171},{198,181},{190,190}};
     const int active = (slot.progress * 40 + 50) / 100;
     for (int i = 0; i < 40; ++i)
       d.filled_circle(ring[i][0],ring[i][1],4,i < active ? accent : track);
-    draw_widget_text(d,slot.label,65,4,accent,144);
-    draw_widget_text(d,slot.value,112,8,white,156);
-    draw_widget_text(d,slot.unit,153,4,muted,144);
+    draw_widget_text(d,slot.label,GAUGE_LABEL,accent);
+    draw_widget_text(d,slot.value,has_unit ? GAUGE_VALUE : GAUGE_VALUE_ONLY,white);
+    draw_widget_text(d,slot.unit,GAUGE_UNIT,muted);
     return;
   }
   if (slot.kind == WidgetKind::GRAPH) {
-    draw_widget_text(d,slot.label,49,4,accent,144);
-    draw_widget_text(d,slot.value,91,7,white,164);
-    draw_widget_text(d,slot.unit,125,3,muted);
-    d.line(55,184,185,184,track);
-    d.line(55,144,55,184,track);
+    draw_widget_text(d,slot.label,GRAPH_LABEL,accent);
+    draw_widget_text(d,slot.value,has_unit ? GRAPH_VALUE : GRAPH_VALUE_ONLY,white);
+    draw_widget_text(d,slot.unit,GRAPH_UNIT,muted);
+    d.line(55,192,185,192,track);
+    d.line(55,151,55,192,track);
     for (int i = 1; i < slot.sample_count; ++i) {
       const int x0 = 55 + 130*(i-1)/(slot.sample_count-1);
       const int x1 = 55 + 130*i/(slot.sample_count-1);
-      const int y0 = 184 - 40*slot.samples[i-1]/100;
-      const int y1 = 184 - 40*slot.samples[i]/100;
+      const int y0 = 191 - 40*slot.samples[i-1]/100;
+      const int y1 = 191 - 40*slot.samples[i]/100;
       d.line(x0,y0,x1,y1,accent);
       d.line(x0,y0+1,x1,y1+1,accent);
     }
     return;
   }
-  draw_widget_text(d,slot.label,57,4,accent);
-  draw_widget_text(d,slot.value,112,9,slot.kind == WidgetKind::STATUS ? accent : white);
-  draw_widget_text(d,slot.unit,155,4,muted);
+  draw_widget_text(d,slot.label,WIDGET_LABEL,accent);
+  draw_widget_text(d,slot.value,has_unit ? WIDGET_VALUE : WIDGET_VALUE_ONLY,
+                   slot.kind == WidgetKind::STATUS ? accent : white);
+  draw_widget_text(d,slot.unit,WIDGET_UNIT,muted);
   if (slot.kind == WidgetKind::STATUS) {
-    d.filled_circle(120,184,8,accent);
+    d.filled_circle(120,196,8,accent);
   } else if (slot.progress >= 0) {
-    const int height = slot.kind == WidgetKind::PROGRESS ? 14 : 8;
-    d.filled_rectangle(55,180,130,height,track);
+    const int height = slot.kind == WidgetKind::PROGRESS ? 12 : 8;
+    d.filled_rectangle(55,190,130,height,track);
     const int width = 130*slot.progress/100;
-    if (width > 0) d.filled_rectangle(55,180,width,height,accent);
+    if (width > 0) d.filled_rectangle(55,190,width,height,accent);
   }
 }
 

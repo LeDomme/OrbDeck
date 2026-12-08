@@ -16,6 +16,7 @@ esphome:
     - panel_startup.h
     - scene_state.h
     - widget_state.h
+    - widget_layout.h
     - clock_renderer.h
     - ${nixie_assets_header}
   on_boot:

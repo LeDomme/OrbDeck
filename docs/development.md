@@ -159,7 +159,7 @@ data:
   samples: [20, 25, 30, 45, 37, 52, 48, 62, 70, 65]
 ```
 
-All styles share stale-state behavior, and identical sample arrays do not cause redraws. Both new actions are compatible with existing scene priorities. The manual examples use illustrative data; HA-side history acquisition and entity bindings remain future work.
+All styles share stale-state behavior, and identical sample arrays do not cause redraws. Each widget reserves separate vertical text bands before fitting glyphs to both the available width and height. This preserves the value scale of the first five hardware examples while leaving gaps between labels, values, units and bottom graphics. Both new actions are compatible with existing scene priorities. The manual examples use illustrative data; HA-side history acquisition and entity bindings remain future work.
 
 Activate the widgets through the existing action:
 ```yaml
@@ -175,6 +175,8 @@ Host test:
 ```sh
 g++ -std=c++17 -Wall -Wextra -pedantic tests/widget_state_test.cpp -o /tmp/orbdeck-widget-test
 /tmp/orbdeck-widget-test
+g++ -std=c++17 -Wall -Wextra -pedantic tests/widget_layout_test.cpp -o /tmp/orbdeck-layout-test
+/tmp/orbdeck-layout-test
 ```
 
 ## Acceptance criteria

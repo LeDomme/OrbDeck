@@ -1,0 +1,34 @@
+#include "../firmware/widget_layout.h"
+#include <cassert>
+
+using namespace orbdeck;
+int main() {
+  const TextBand bands[] = {WIDGET_LABEL, WIDGET_VALUE, WIDGET_UNIT, WIDGET_VALUE_ONLY,
+                           GAUGE_LABEL, GAUGE_VALUE, GAUGE_UNIT, GAUGE_VALUE_ONLY,
+                           GRAPH_LABEL, GRAPH_VALUE, GRAPH_UNIT, GRAPH_VALUE_ONLY, EMPTY_VALUE};
+  for (const auto band : bands) {
+    assert(fit_widget_text(0, band).step == 0);
+    for (int n = 1; n <= 10; ++n) {
+      const auto p = fit_widget_text(n, band);
+      assert(p.step > 0);
+      assert(p.y >= band.top);
+      assert(p.y + 6*p.step + p.dot <= band.bottom);
+      assert(p.x >= 0);
+      assert(p.x + (6*n-2)*p.step + p.dot <= 240);
+    }
+  }
+  assert(WIDGET_LABEL.bottom + 10 <= WIDGET_VALUE.top);
+  assert(WIDGET_VALUE.bottom + 10 <= WIDGET_UNIT.top);
+  assert(WIDGET_UNIT.bottom + 9 <= 190);
+  assert(GAUGE_LABEL.bottom + 8 <= GAUGE_VALUE.top);
+  assert(GAUGE_VALUE.bottom + 11 <= GAUGE_UNIT.top);
+  assert(GRAPH_LABEL.bottom + 7 <= GRAPH_VALUE.top);
+  assert(GRAPH_VALUE.bottom + 7 <= GRAPH_UNIT.top);
+  assert(GRAPH_UNIT.bottom + 10 <= 151);
+  // Preserve the pixel scale of the five on-device examples.
+  assert(fit_widget_text(4, WIDGET_VALUE).step == 7); // 21.5
+  assert(fit_widget_text(3, GAUGE_VALUE).step == 8);  // 826
+  assert(fit_widget_text(2, WIDGET_VALUE).step == 9); // 72
+  assert(fit_widget_text(6, WIDGET_VALUE_ONLY).step == 5); // ONLINE
+  assert(fit_widget_text(3, GRAPH_VALUE).step == 7); // 385
+}
