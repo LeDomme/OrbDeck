@@ -40,11 +40,39 @@
           "graph_minutes": "Graph-Zeitraum (Minuten)",
           "graph_auto_scale": "Graph automatisch skalieren"
         }
+      },
+      "thresholds": {
+        "title": "Dynamische Farben",
+        "description": "Optional: Farben anhand des unveränderten Sensorwerts. Unter Grenzwert 1 gilt die erste Farbe, ab Grenzwert 1 die zweite und ab Grenzwert 2 die dritte. Bei deaktivierter Funktion gilt die Akzentfarbe.",
+        "data": {
+          "thresholds_enabled": "Dynamische Farben aktivieren",
+          "threshold_low": "Grenzwert 1",
+          "threshold_high": "Grenzwert 2",
+          "threshold_low_color": "Farbe unter Grenzwert 1",
+          "threshold_mid_color": "Farbe ab Grenzwert 1",
+          "threshold_high_color": "Farbe ab Grenzwert 2"
+        }
+      },
+      "status_style": {
+        "title": "Statusanzeige anpassen",
+        "description": "Optional: Zwei tatsächliche HA-Zustände (z. B. on und off) mit eigenem Text und eigener Farbe anzeigen. Andere Zustände verwenden den normalen Wert und die Akzentfarbe. Nicht verfügbare Entitäten bleiben unverändert.",
+        "data": {
+          "status_mapping": "Eigene Statusanzeige aktivieren",
+          "status_on_state": "Zustand 1 (HA-Rohwert)",
+          "status_on_text": "Anzeigetext 1 (max. 8 Zeichen)",
+          "status_on_color": "Farbe 1",
+          "status_off_state": "Zustand 2 (HA-Rohwert)",
+          "status_off_text": "Anzeigetext 2 (max. 8 Zeichen)",
+          "status_off_color": "Farbe 2"
+        }
       }
     },
     "error": {
       "entity_required": "Wähle eine Entität aus.",
-      "invalid_range": "Maximum muss größer als Minimum sein; beide Werte müssen endlich sein."
+      "invalid_range": "Maximum muss größer als Minimum sein; beide Werte müssen endlich sein.",
+      "invalid_thresholds": "Grenzwert 2 muss größer als Grenzwert 1 sein; beide müssen endlich sein.",
+      "invalid_status_states": "Die beiden Zustände müssen unterschiedlich und nicht leer sein.",
+      "reserved_status": "unknown und unavailable sind für die Behandlung fehlender Daten reserviert."
     }
   }
 }

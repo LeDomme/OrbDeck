@@ -7,6 +7,7 @@ from homeassistant import config_entries
 from homeassistant.helpers import selector
 
 from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES
+from .styles import valid_thresholds
 
 
 def available_prefixes(hass):
@@ -90,10 +91,10 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
             ):
                 errors["maximum"] = "invalid_range"
             if not errors:
-                slots[self._slot] = dict(user_input)
-                return self.async_create_entry(title="", data={
-                    **self.config_entry.options, CONF_SLOTS: slots
-                })
+                self._widget = dict(user_input)
+                if kind == "status":
+                    return await self.async_step_status_style()
+                return await self.async_step_thresholds()
             previous = user_input
         schema = {
             vol.Required("kind", default=previous.get("kind", "sensor")): vol.In(KINDS),
@@ -111,5 +112,72 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
             step_id="widget",
             description_placeholders={"slot": self._slot},
             data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), previous),
+            errors=errors,
+        )
+
+
+    def _save_widget(self, extra):
+        slots = dict(self.config_entry.options.get(CONF_SLOTS, {}))
+        slots[self._slot] = {**self._widget, **extra}
+        return self.async_create_entry(title="", data={
+            **self.config_entry.options, CONF_SLOTS: slots
+        })
+
+    async def async_step_thresholds(self, user_input=None):
+        """Configure optional low, medium and high color bands."""
+        previous = self.config_entry.options.get(CONF_SLOTS, {}).get(self._slot, {})
+        errors = {}
+        if user_input is not None:
+            if user_input["thresholds_enabled"] and not valid_thresholds(
+                user_input["threshold_low"], user_input["threshold_high"]
+            ):
+                errors["threshold_high"] = "invalid_thresholds"
+            else:
+                return self._save_widget(user_input)
+            previous = user_input
+        schema = {
+            vol.Required("thresholds_enabled", default=previous.get("thresholds_enabled", False)): bool,
+            vol.Required("threshold_low", default=previous.get("threshold_low", 1000.0)): vol.Coerce(float),
+            vol.Required("threshold_high", default=previous.get("threshold_high", 1500.0)): vol.Coerce(float),
+            vol.Required("threshold_low_color", default=previous.get("threshold_low_color", "green")): vol.In(COLORS),
+            vol.Required("threshold_mid_color", default=previous.get("threshold_mid_color", "amber")): vol.In(COLORS),
+            vol.Required("threshold_high_color", default=previous.get("threshold_high_color", "red")): vol.In(COLORS),
+        }
+        return self.async_show_form(
+            step_id="thresholds",
+            data_schema=vol.Schema(schema),
+            errors=errors,
+        )
+
+    async def async_step_status_style(self, user_input=None):
+        """Map two raw entity states to independent text and colors."""
+        previous = self.config_entry.options.get(CONF_SLOTS, {}).get(self._slot, {})
+        errors = {}
+        if user_input is not None:
+            if user_input["status_mapping"]:
+                first = user_input["status_on_state"].strip().casefold()
+                second = user_input["status_off_state"].strip().casefold()
+                if not first or not second or first == second:
+                    errors["status_off_state"] = "invalid_status_states"
+                elif first in ("unknown", "unavailable") or second in ("unknown", "unavailable"):
+                    errors["base"] = "reserved_status"
+                else:
+                    user_input["status_on_state"] = user_input["status_on_state"].strip()
+                    user_input["status_off_state"] = user_input["status_off_state"].strip()
+            if not errors:
+                return self._save_widget(user_input)
+            previous = user_input
+        schema = {
+            vol.Required("status_mapping", default=previous.get("status_mapping", False)): bool,
+            vol.Required("status_on_state", default=previous.get("status_on_state", "on")): vol.All(str, vol.Length(min=1, max=64)),
+            vol.Optional("status_on_text", default=previous.get("status_on_text", "ONLINE")): vol.All(str, vol.Length(max=8)),
+            vol.Required("status_on_color", default=previous.get("status_on_color", "green")): vol.In(COLORS),
+            vol.Required("status_off_state", default=previous.get("status_off_state", "off")): vol.All(str, vol.Length(min=1, max=64)),
+            vol.Optional("status_off_text", default=previous.get("status_off_text", "OFFLINE")): vol.All(str, vol.Length(max=8)),
+            vol.Required("status_off_color", default=previous.get("status_off_color", "red")): vol.In(COLORS),
+        }
+        return self.async_show_form(
+            step_id="status_style",
+            data_schema=vol.Schema(schema),
             errors=errors,
         )

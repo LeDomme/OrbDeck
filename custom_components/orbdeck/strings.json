@@ -40,11 +40,39 @@
           "graph_minutes": "Graph history (minutes)",
           "graph_auto_scale": "Automatically scale graph"
         }
+      },
+      "thresholds": {
+        "title": "Dynamic colors",
+        "description": "Optional colors based on the raw sensor value. Below threshold 1 uses the first color, at threshold 1 the second, and at threshold 2 the third. When disabled, the accent color is used.",
+        "data": {
+          "thresholds_enabled": "Enable dynamic colors",
+          "threshold_low": "Threshold 1",
+          "threshold_high": "Threshold 2",
+          "threshold_low_color": "Color below threshold 1",
+          "threshold_mid_color": "Color at or above threshold 1",
+          "threshold_high_color": "Color at or above threshold 2"
+        }
+      },
+      "status_style": {
+        "title": "Customize status display",
+        "description": "Optionally map two raw HA states (such as on and off) to custom text and color. Other states use the normal value and accent color. Unavailable entities retain existing stale handling.",
+        "data": {
+          "status_mapping": "Enable custom status display",
+          "status_on_state": "State 1 (raw HA state)",
+          "status_on_text": "Display text 1 (max 8 characters)",
+          "status_on_color": "Color 1",
+          "status_off_state": "State 2 (raw HA state)",
+          "status_off_text": "Display text 2 (max 8 characters)",
+          "status_off_color": "Color 2"
+        }
       }
     },
     "error": {
       "entity_required": "Select an entity.",
-      "invalid_range": "Maximum must be greater than minimum; both must be finite."
+      "invalid_range": "Maximum must be greater than minimum; both must be finite.",
+      "invalid_thresholds": "Threshold 2 must be greater than threshold 1; both must be finite.",
+      "invalid_status_states": "The two states must be distinct and non-empty.",
+      "reserved_status": "unknown and unavailable are reserved for missing data handling."
     }
   }
 }

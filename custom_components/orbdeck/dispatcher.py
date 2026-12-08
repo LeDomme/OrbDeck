@@ -12,6 +12,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from .const import CONF_PREFIX, CONF_SLOTS, POLL_SECONDS, REQUIRED_ACTIONS, TTL_SECONDS, DEFAULT_GRAPH_MINUTES
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
 from .history import async_graph_history
+from .styles import resolve_style
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -92,10 +93,12 @@ class OrbDeckDispatcher:
                 continue
             label = pixel_text(cfg.get("label") or state.name, 10, "SENSOR")
             unit = pixel_text(cfg.get("unit") or state.attributes.get("unit_of_measurement") or "", 7)
+            custom_text, color = resolve_style(cfg, state.state, number)
             payload = {
                 "slot": slot, "label": label,
-                "value": pixel_value(state.state, cfg.get("decimals", 1)),
-                "unit": unit, "color": cfg["color"], "ttl_s": TTL_SECONDS,
+                "value": (pixel_text(custom_text, 8, "--") if custom_text is not None
+                          else pixel_value(state.state, cfg.get("decimals", 1))),
+                "unit": unit, "color": color, "ttl_s": TTL_SECONDS,
             }
             if kind == "graph":
                 history = self._history[slot]
