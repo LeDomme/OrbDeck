@@ -48,11 +48,15 @@
               "graph_minutes": "Graph history (minutes)",
               "graph_auto_scale": "Automatically scale graph",
               "threshold_rules": "Color thresholds (up to 10)",
-              "status_rules": "State mappings (up to 10)"
+              "status_rules": "State mappings (up to 10)",
+              "empty_mode": "Disabled display",
+              "empty_text": "Custom text (max. 8 characters)"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
-              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
+              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color.",
+              "empty_mode": "Requires current firmware. Black blanks pixels, not the backlight.",
+              "empty_text": "Only used in custom text mode."
             }
           },
           "orb_2": {
@@ -69,11 +73,15 @@
               "graph_minutes": "Graph history (minutes)",
               "graph_auto_scale": "Automatically scale graph",
               "threshold_rules": "Color thresholds (up to 10)",
-              "status_rules": "State mappings (up to 10)"
+              "status_rules": "State mappings (up to 10)",
+              "empty_mode": "Disabled display",
+              "empty_text": "Custom text (max. 8 characters)"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
-              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
+              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color.",
+              "empty_mode": "Requires current firmware. Black blanks pixels, not the backlight.",
+              "empty_text": "Only used in custom text mode."
             }
           },
           "orb_3": {
@@ -90,11 +98,15 @@
               "graph_minutes": "Graph history (minutes)",
               "graph_auto_scale": "Automatically scale graph",
               "threshold_rules": "Color thresholds (up to 10)",
-              "status_rules": "State mappings (up to 10)"
+              "status_rules": "State mappings (up to 10)",
+              "empty_mode": "Disabled display",
+              "empty_text": "Custom text (max. 8 characters)"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
-              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
+              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color.",
+              "empty_mode": "Requires current firmware. Black blanks pixels, not the backlight.",
+              "empty_text": "Only used in custom text mode."
             }
           },
           "orb_4": {
@@ -111,11 +123,15 @@
               "graph_minutes": "Graph history (minutes)",
               "graph_auto_scale": "Automatically scale graph",
               "threshold_rules": "Color thresholds (up to 10)",
-              "status_rules": "State mappings (up to 10)"
+              "status_rules": "State mappings (up to 10)",
+              "empty_mode": "Disabled display",
+              "empty_text": "Custom text (max. 8 characters)"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
-              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
+              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color.",
+              "empty_mode": "Requires current firmware. Black blanks pixels, not the backlight.",
+              "empty_text": "Only used in custom text mode."
             }
           },
           "orb_5": {
@@ -132,11 +148,15 @@
               "graph_minutes": "Graph history (minutes)",
               "graph_auto_scale": "Automatically scale graph",
               "threshold_rules": "Color thresholds (up to 10)",
-              "status_rules": "State mappings (up to 10)"
+              "status_rules": "State mappings (up to 10)",
+              "empty_mode": "Disabled display",
+              "empty_text": "Custom text (max. 8 characters)"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
-              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
+              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color.",
+              "empty_mode": "Requires current firmware. Black blanks pixels, not the backlight.",
+              "empty_text": "Only used in custom text mode."
             }
           }
         },
@@ -191,7 +211,9 @@
       "duplicate_scene_name": "This scene name already exists.",
       "rotation_limit": "At most 40 playlist steps.",
       "invalid_rotation_scene": "This scene is not available.",
-      "invalid_rotation_duration": "Duration must be a whole number from 5 to 3600 seconds."
+      "invalid_rotation_duration": "Duration must be a whole number from 5 to 3600 seconds.",
+      "invalid_empty_display": "Choose a valid display mode and 1–8 characters for custom text.",
+      "invalid_color": "Invalid RGB color."
     },
     "abort": {
       "scene_limit": "At most 20 scenes per OrbDeck.",
@@ -251,6 +273,14 @@
         "duration": {
           "name": "Display duration"
         }
+      }
+    },
+    "empty_mode": {
+      "options": {
+        "no_data": "NO DATA",
+        "blank": "Black screen",
+        "disabled": "DISABLED",
+        "custom": "Custom text"
       }
     }
   }

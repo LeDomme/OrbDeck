@@ -8,12 +8,12 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.core import callback
 
-from .const import DOMAIN
+from .const import DOMAIN, CONF_PREFIX
 from .editor_data import options_revision, save_layout
 from .options import slot_form_values
 from .scenes import load_scenes
 
-VERSION = "0.3.0-beta.4"
+VERSION = "0.3.0-beta.5"
 
 
 def _entry(hass, entry_id):
@@ -44,6 +44,7 @@ def _load(hass, connection, msg):
         return
     connection.send_result(msg["id"], {
         "revision": options_revision(entry.options),
+        "extended_widgets": hass.services.has_service("esphome", f"{entry.data[CONF_PREFIX]}_set_empty_widget"),
         "scenes": [
             {"id": key, "name": scene["name"], "slots": {
                 str(i): slot_form_values(scene["slots"].get(str(i), {}))

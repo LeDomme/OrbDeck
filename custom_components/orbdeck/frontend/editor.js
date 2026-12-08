@@ -1,5 +1,9 @@
 // Local OrbDeck editor. No external libraries or network requests outside HA.
 const COLORS = {teal:"#35d6ca",green:"#67e878",amber:"#ffb030",red:"#ff5252",blue:"#62acff",white:"#eeeeee"};
+const colorHex = value => COLORS[value] || (/^#[0-9a-f]{6}$/i.test(value||"")?value:COLORS.teal);
+const colorArray = value => [1,3,5].map(i=>parseInt(colorHex(value).slice(i,i+2),16));
+const rgbHex = rgb => "#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("").toUpperCase();
+const EMPTY_LABELS = {no_data:"NO DATA",blank:"",disabled:"DISABLED"};
 const KINDS = ["disabled","sensor","gauge","progress","status","graph"];
 const PERIODS = [15,30,60,180,360,720,1440];
 const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph"};
@@ -34,7 +38,7 @@ async function ensureSelector() {
   })().catch(err=>{selectorLoad=null;throw err;});
   await selectorLoad;
 }
-const fresh = () => ({kind:"disabled",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
+const fresh = () => ({kind:"disabled",empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
 const clone = x => JSON.parse(JSON.stringify(x));
 const el = (tag, text, cls) => {const e=document.createElement(tag); if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const pixel = (v, n) => [...String(v??"").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂]/gu,"?").slice(0,n).trim();
@@ -47,14 +51,17 @@ function valueText(value, decimals) {
   return "--";
 }
 function display(slot, state) {
-  if(slot.kind==="disabled")return {empty:"DISABLED"};
+  if(slot.kind==="disabled"){
+    const mode=slot.empty_mode||"no_data";
+    return {empty:mode==="custom"?pixel(slot.empty_text,8)||"CUSTOM":EMPTY_LABELS[mode]??"NO DATA",blank:mode==="blank"};
+  }
   if(!validEntityId(slot.entity_id))return {empty:"NO ENTITY"};
   if(!state)return {empty:"NO DATA"};
   const raw=state?.state, number=finite(raw)?Number(raw):null;
   const label=pixel(slot.label||state?.attributes?.friendly_name||slot.entity_id,10)||"SENSOR";
   let color=slot.color;
   if(raw==null||raw==="unknown"||raw==="unavailable"||(["gauge","progress","graph"].includes(slot.kind)&&number===null))
-    return {empty:false,stale:true,label,color:COLORS[color]};
+    return {empty:false,stale:true,label,color:colorHex(color)};
   let val=valueText(raw,slot.decimals);
   if(slot.kind==="status") {
     const rule=slot.status_rules.find(r=>String(r.state).toLowerCase()===String(raw).toLowerCase());
@@ -63,14 +70,15 @@ function display(slot, state) {
     for(const rule of [...slot.threshold_rules].sort((a,b)=>a.threshold-b.threshold))if(number>=Number(rule.threshold))color=rule.color;
   }
   const span=Number(slot.maximum)-Number(slot.minimum);
-  return {label,value:val,unit:pixel(slot.unit||state?.attributes?.unit_of_measurement||"",7),color:COLORS[color]||COLORS.teal,
+  return {label,value:val,unit:pixel(slot.unit||state?.attributes?.unit_of_measurement||"",7),color:colorHex(color),
     percent:span>0&&number!==null?Math.max(0,Math.min(100,Math.round((number-Number(slot.minimum))*100/span))):0,number};
 }
 function draw(canvas, slot, state, samples) {
   const x=canvas.getContext("2d");x.clearRect(0,0,240,240);
   x.fillStyle="#000";x.beginPath();x.arc(120,120,119,0,Math.PI*2);x.fill();
-  x.strokeStyle="#18232a";x.lineWidth=1;x.beginPath();x.arc(120,120,112,0,Math.PI*2);x.stroke();
   const v=display(slot,state);
+  if(v.blank)return;
+  x.strokeStyle="#18232a";x.lineWidth=1;x.beginPath();x.arc(120,120,112,0,Math.PI*2);x.stroke();
   function text(s,y,size,color,max=170){x.fillStyle=color;x.textAlign="center";x.textBaseline="middle";x.font="bold "+size+"px monospace";while(x.measureText(s).width>max&&size>8)x.font="bold "+(--size)+"px monospace";x.fillText(s,120,y);}
   if(v.empty){text(v.empty,120,22,"#82919b");return;}
   if(v.stale){text(v.label,65,21,v.color);text("--",120,40,"#82919b");text("STALE",164,19,"#82919b");return;}
@@ -92,6 +100,7 @@ class OrbDeckEditor extends HTMLElement {
   constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.samples=new Map();this.unitModes=new Map();this.numericOnly=new Map();}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
     if(this.entitySelector)this.entitySelector.hass=value;
+    for(const picker of this.shadowRoot.querySelectorAll("ha-selector"))picker.hass=value;
     if(this.menuButton)this.menuButton.hass=value;
     this.redraw();}
   get hass(){return this._hass;}
@@ -132,7 +141,13 @@ class OrbDeckEditor extends HTMLElement {
       .helper{font-size:12px;font-weight:400;color:var(--secondary-text-color);line-height:1.45}
       .orb.active{background:color-mix(in srgb,var(--primary-color) 7%,transparent)!important}
       .orb .orb-meta{color:var(--secondary-text-color);font-size:11px;margin-top:3px}
-      .check-row{display:flex;align-items:center;gap:8px;min-height:24px;font-weight:400}
+      .check-row{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;align-self:start;gap:8px;min-height:24px;font-weight:400;text-align:left;width:fit-content}
+      .scene-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+      .scene-heading h2{margin:0}
+      .color-control{min-width:0;display:flex;align-items:center;gap:8px;min-height:42px}
+      .color-control ha-selector{flex:1}
+      .color-control .color-code{font-variant-numeric:tabular-nums;font-family:monospace;font-size:12px;min-width:70px}
+      .color-control input[type=color]{height:42px;width:100%;padding:4px;cursor:pointer}
       .check-row input{width:auto;margin:0}
       .unit-stack{display:flex;flex-direction:column;gap:8px}
       .actions{position:sticky;bottom:0;background:var(--primary-background-color);padding:12px 0;z-index:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -150,7 +165,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{this.entries=await this.ws("list");if(!this.entries.length){this.status("Add an OrbDeck integration in Settings first.");return;}this.entry=this.entries[0].id;await this.load();}catch(e){this.status(e.message||String(e),true);}}
-  async load(preferred){this.busy=true;try{const result=await this.ws("load",{entry_id:this.entry});this.revision=result.revision;this.scenes=result.scenes;this.open(this.scenes.find(s=>s.id===preferred)||this.scenes[0]);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
+  async load(preferred){this.busy=true;try{const result=await this.ws("load",{entry_id:this.entry});this.revision=result.revision;this.extendedWidgets=result.extended_widgets;this.scenes=result.scenes;this.open(this.scenes.find(s=>s.id===preferred)||this.scenes[0]);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
   open(scene){this.draft=clone(scene);this.dirty=false;this.selectedSlot=1;this.samples.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
   change(){this.dirty=true;this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
@@ -218,6 +233,22 @@ class OrbDeckEditor extends HTMLElement {
     }
     this.field(parent,"Display unit",stack,"Auto uses the selected entity’s unit. Presets and custom text only change the label, not the value (max. 7 glyphs).");
   }
+  colorControl(value,onChange){
+    const wrap=el("div",undefined,"color-control");
+    const code=el("span",colorHex(value).toUpperCase(),"color-code");
+    const host=el("div");host.style.flex="1";host.style.minWidth="0";wrap.append(host,code);
+    const update=hex=>{code.textContent=hex.toUpperCase();onChange(hex);};
+    const fallback=()=>{if(!host.isConnected)return;host.replaceChildren();
+      host.append(this.input(colorHex(value),update,"color"));};
+    const mount=()=>{if(!host.isConnected)return;host.replaceChildren();
+      const picker=el("ha-selector");picker.hass=this._hass;picker.selector={color_rgb:{}};picker.value=colorArray(value);
+      picker.addEventListener("value-changed",e=>{e.stopPropagation();const rgb=e.detail?.value;
+        if(Array.isArray(rgb)&&rgb.length===3&&rgb.every(v=>Number.isInteger(v)&&v>=0&&v<=255)){picker.value=rgb;update(rgbHex(rgb));}});
+      host.append(picker);};
+    host.textContent="Loading color picker…";
+    if(customElements.get("ha-selector"))queueMicrotask(mount);else ensureSelector().then(mount).catch(fallback);
+    return wrap;
+  }
   decimalField(parent,s){
     const wrap=el("div",undefined,"field");
     wrap.append(el("span","Decimal places"));
@@ -232,12 +263,12 @@ class OrbDeckEditor extends HTMLElement {
   render(){
     if(!this.content||!this.draft)return;
     this.content.replaceChildren();this.entitySelector=null;this.autoUnitOption=null;
-    const scenePanel=el("section",undefined,"panel");scenePanel.append(el("h2","Scene"));
+    const scenePanel=el("section",undefined,"panel");const sceneHeading=el("div",undefined,"scene-heading");sceneHeading.append(el("h2","Scene"));scenePanel.append(sceneHeading);
     const bar=el("div",undefined,"scene-fields");scenePanel.append(bar);this.content.append(scenePanel);
     this.field(bar,"Device",this.selectControl(this.entries.map(e=>[e.id,e.title]),this.entry,v=>{if(!this.busy&&this.allowDiscard()){this.entry=v;this.load();}else this.render();}));
     this.field(bar,"Scene",this.selectControl([...this.scenes.map(s=>[s.id,s.name]),...(this.draft.id===null?[["","New scene"]]:[])],this.draft.id??"",v=>{if(!this.busy&&this.allowDiscard()&&v){this.open(this.scenes.find(s=>s.id===v));}this.render();}));
-    this.field(bar,"Scene name",this.input(this.draft.name,v=>{this.draft.name=v;this.change();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Name of the entire five-orb layout.");
-    const sceneActions=el("div",undefined,"scene-actions");bar.append(sceneActions);
+    this.field(bar,"Scene name",this.input(this.draft.name,v=>{this.draft.name=v;this.change();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Name of the entire five-orb layout.",true);
+    const sceneActions=el("div",undefined,"scene-actions");sceneHeading.append(sceneActions);
     sceneActions.append(this.button("New scene",()=>{if(this.busy||!this.allowDiscard())return;this.open({id:null,name:"",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,fresh()]))});this.dirty=true;this.render();}),
       this.button("Duplicate scene",()=>{if(this.busy)return;this.draft=clone(this.draft);this.draft.id=null;this.draft.name=(this.draft.name+" copy").slice(0,40);this.dirty=true;this.render();}));
     const preview=el("section",undefined,"panel");preview.append(el("h2","Live preview"));
@@ -248,17 +279,21 @@ class OrbDeckEditor extends HTMLElement {
     const fields=el("div",undefined,"fields");form.append(fields);this.content.append(form);
     const s=this.draft.slots[String(this.selectedSlot)];
     this.field(fields,"Widget type",this.selectControl(KINDS.map(k=>[k,KIND_NAMES[k]]),s.kind,v=>{s.kind=v;this.numericOnly.delete(this.selectedSlot);this.change();this.render();}),"Choose how this orb displays data.",true);
-    if(s.kind!=="disabled"){
+    if(!this.extendedWidgets)form.append(el("p","Update OrbDeck firmware for exact RGB colors and configurable empty displays. Older firmware uses the nearest original color and NO DATA.","hint"));
+    if(s.kind==="disabled"){
+      this.field(fields,"Empty display",this.selectControl([["no_data","NO DATA"],["blank","Black screen"],["disabled","DISABLED"],["custom","Custom text"]],s.empty_mode||"no_data",v=>{s.empty_mode=v;this.change();this.render();}),"Only applies to this disabled slot in this scene. Black is software blanking, not a backlight power-off.",true);
+      if(s.empty_mode==="custom")this.field(fields,"Empty display text",this.input(s.empty_text||"",v=>{s.empty_text=v;this.change();},"text",{maxLength:8}),"Up to eight display glyphs.",true);
+    }else{
       this.entityField(fields,s);
       this.field(fields,"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:"Auto from entity name"}),"Text above the value (max. 10 glyphs). Leave blank to use the entity name.");
       this.unitField(fields,s);
-      this.field(fields,"Base accent color",this.selectControl(Object.keys(COLORS).map(k=>[k,k[0].toUpperCase()+k.slice(1)]),s.color,v=>{s.color=v;this.change();}),"Used when no color or status rule matches.");
+      this.field(fields,"Base accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Used when no color or status rule matches.");
       if(s.kind!=="status")this.decimalField(fields,s);
       if(["gauge","progress","graph"].includes(s.kind))for(const [key,title] of [["minimum","Minimum"],["maximum","Maximum"]])this.field(fields,title,this.input(s[key],v=>{s[key]=v;this.change();},"number",{step:"any"}));
       if(s.kind==="graph"){this.field(fields,"Auto scale",this.input(s.graph_auto_scale,v=>{s.graph_auto_scale=v;this.change();},"checkbox"));this.field(fields,"Recorder window (min)",this.selectControl(PERIODS.map(p=>[p,p]),s.graph_minutes,v=>{s.graph_minutes=Number(v);this.change();}));}
       const status=s.kind==="status", rules=status?s.status_rules:s.threshold_rules;
       form.append(el("h3",status?"Status mappings":"Color thresholds","subheading"),el("p",status?"Match an exact HA state and optionally replace its displayed text.":"Choose a color when the raw sensor value reaches a threshold. The highest matching threshold wins.","helper"));
-      rules.forEach((rule,i)=>{const row=el("div",undefined,"rule"+(status?" status-rule":""));this.field(row,status?"HA state":"From value",this.input(status?rule.state:rule.threshold,v=>{rule[status?"state":"threshold"]=v;this.change();},status?"text":"number",status?{maxLength:64}:{step:"any"}));if(status)this.field(row,"Display text",this.input(rule.text,v=>{rule.text=v;this.change();},"text",{maxLength:8}));this.field(row,"Color",this.selectControl(Object.keys(COLORS).map(k=>[k,k]),rule.color,v=>{rule.color=v;this.change();}));row.append(this.button("Remove",()=>{rules.splice(i,1);this.change();this.render();}));form.append(row);});
+      rules.forEach((rule,i)=>{const row=el("div",undefined,"rule"+(status?" status-rule":""));this.field(row,status?"HA state":"From value",this.input(status?rule.state:rule.threshold,v=>{rule[status?"state":"threshold"]=v;this.change();},status?"text":"number",status?{maxLength:64}:{step:"any"}));if(status)this.field(row,"Display text",this.input(rule.text,v=>{rule.text=v;this.change();},"text",{maxLength:8}));this.field(row,"Color",this.colorControl(rule.color,v=>{rule.color=v;this.change();}));row.append(this.button("Remove",()=>{rules.splice(i,1);this.change();this.render();}));form.append(row);});
       const add=this.button("Add rule",()=>{rules.push(status?{state:"",text:"",color:"amber"}:{threshold:0,color:"amber"});this.change();this.render();});add.disabled=rules.length>=10;form.append(add);
     }
     const actions=el("div",undefined,"actions");this.saveButton=this.button("Save scene",()=>this.save(),true);this.saveButton.disabled=this.busy||!this.dirty;actions.append(this.saveButton,this.button("Reload / discard",()=>{if(!this.busy&&this.allowDiscard())this.load(this.draft.id);}));actions.append(el("span","Changes are applied only after saving.","helper"));this.content.append(actions);this.redraw();

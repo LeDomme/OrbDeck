@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** [v0.2.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.2.0) is the tested companion release with named scenes and rotation. [v0.3.0-beta.1](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0-beta.1) adds the experimental visual editor; its 36 Python unit tests and JavaScript syntax check passed, but its first practical test revealed a blank panel. Beta 2 restored the native configuration route. Beta 3's device entry, native options and visual editor rendering were confirmed on one installation. Beta 4 improves editor controls and layout; retesting is pending. The firmware remains a hardware-tested development preview, not a production-ready binary distribution.
+**Release status:** [v0.2.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.2.0) is the tested companion release with named scenes and rotation. [v0.3.0-beta.1](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0-beta.1) adds the experimental visual editor; its 36 Python unit tests and JavaScript syntax check passed, but its first practical test revealed a blank panel. Beta 2 restored the native configuration route. Beta 3's device entry, native options and visual editor rendering were confirmed on one installation. Beta 4 editor rendering, native entity selection and saving were confirmed. Beta 5 adds RGB colors and configurable disabled displays; firmware and practical validation are pending. The firmware remains a hardware-tested development preview, not a production-ready binary distribution.
 
 ## Contents
 
@@ -157,7 +157,7 @@ Clock settings are persisted with a one-minute flash write interval. SNTP and th
 
 Open the OrbDeck companion under **Settings → Devices & services → OrbDeck → Configure**. The scene management menu lets you edit, create, duplicate or delete a layout. Start with **Default**, or create a scene named Office, Energy or 3D Printing.
 
-Expand any of the five orb sections. Orbs are numbered 1–5 from left to right. Choose a widget type, an HA entity and its appearance, then save the scene. Disabled slots show NO DATA.
+Expand any of the five orb sections. Orbs are numbered 1–5 from left to right. Choose a widget type, an HA entity and its appearance, then save the scene. Disabled slots default to NO DATA. With beta 5 firmware, choose black, NO DATA, DISABLED, or a custom text of up to eight glyphs per disabled slot. Black blanks the pixels; the physical backlight remains on. An expired empty-display update falls back to NO DATA. Older firmware always uses NO DATA.
 
 | Widget type | Use | Example |
 | --- | --- | --- |
@@ -167,7 +167,7 @@ Expand any of the five orb sections. Orbs are numbered 1–5 from left to right.
 | Status | Colored state text and dot | Server online/offline |
 | Graph | Current value and history curve | Computer power consumption |
 
-Each active widget supports an optional label (10 glyphs), unit (7 glyphs) and one of six accent colors: teal, green, amber, red, blue or white. Leave the label/unit blank to use HA entity metadata. Numeric values support 0–4 decimal places and are fitted within eight display glyphs. Gauge and progress require a valid minimum/maximum; their indicators are normalized to 0–100%.
+Each active widget supports an optional label (10 glyphs), unit (7 glyphs) and an accent color using HA's RGB selector. The six previous named colors remain compatible; arbitrary RGB values require the beta 5 firmware (older firmware uses the nearest named color). The panel renders RGB565 at its configured brightness. Leave the label/unit blank to use HA entity metadata. Numeric values support 0–4 decimal places and are fitted within eight display glyphs. Gauge and progress require a valid minimum/maximum; their indicators are normalized to 0–100%.
 
 ### Dynamic colors and status text
 
@@ -214,7 +214,7 @@ After installing the beta and restarting HA, administrators should see **OrbDeck
 
 1. Select the OrbDeck device and an existing scene, or choose **New** / **Duplicate**.
 2. Click one of the five live preview orbs.
-3. Edit the widget type and source using Home Assistant’s native entity selector (optionally filter to numeric sources). The scene name belongs to the separate Scene section. Choose a display label, accent color, unit mode, precision, range, history or rules. Unit mode supports automatic entity metadata, grouped presets and custom text. Decimal places are selected using five adjacent buttons (0–4).
+3. Edit the widget type and source using Home Assistant’s native entity selector (optionally filter to numeric sources). The scene name belongs to the separate Scene section. Choose a display label, accent color with the native HA RGB color picker, unit mode, precision, range, history or rules. Disabled slots have a separate empty display setting. Unit mode supports automatic entity metadata, grouped presets and custom text. Decimal places are selected using five adjacent buttons (0–4).
 4. Check the preview and click **Save scene**. Changes are validated and saved in the same scene configuration as the native forms.
 
 Disabled, missing-entity and no-data slots are distinguished in the editor preview. Preset/custom units change display text only, not the numeric value or its physical unit. Choose the correct unit in HA if conversion is required. The sidebar uses the locally registered monochrome OrbDeck mark. Preview changes remain in the browser until saving. Saving reloads the integration and stops rotation. A configuration revision check prevents overwriting a scene changed elsewhere. The current preview approximates the firmware font and uses live browser samples for graphs, not historical Recorder data. Scene deletion and rotation setup remain in the native configuration menu. The regular HA scene select is still used to activate a saved layout.
@@ -296,6 +296,7 @@ Allowed face names are the five Clock Face options above and Widgets. A timeout 
 | `set_widget_style` | Push a sensor, gauge, progress or status widget |
 | `set_graph_widget` | Push a graph with 2–32 normalized samples |
 | `clear_widget` | Clear a slot |
+| `set_empty_widget` | Set a volatile blank/default/disabled/custom display with TTL (beta 5 firmware) |
 
 Native action names use the `esphome.orbdeck_test_` prefix for the default device. Direct widget API examples, field limits and TTL behavior are in the [firmware development guide](docs/development.md#five-slot-widgets-preview). Normal HA users do not need to call the low-level widget actions; the companion handles entity bindings and updates.
 
@@ -330,6 +331,7 @@ Replace `DEVICE_IP` with the actual address. Keep the same device name, secrets 
 | OTA fails | Device IP, credentials, Wi-Fi signal and ESPHome logs |
 | Display glitches | Original wiring, correct board, conservative SPI speed (10 MHz fallback) |
 | Editor missing or blank | Install beta 2 or later, restart HA Core, use an administrator account and hard-refresh the browser; the gear remains the native fallback |
+| RGB colors or empty displays not reflected on hardware | Update the firmware as well as the companion; older firmware uses the legacy palette and NO DATA |
 | Companion entities not attached to device | Install beta 3 or later and reload OrbDeck; the five entities share a stable OrbDeck device identifier. Connect ESPHome and reload to establish a missing native-device link. |
 | Save reports a conflict | Reload the editor and reapply your changes; configuration changed elsewhere |
 | Rotation stops after restart | Intentional: turn the rotation switch on again |

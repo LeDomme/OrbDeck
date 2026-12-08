@@ -146,6 +146,21 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(d.rotation_active)
         self.assertIsNone(d.rotation_index)
 
+    async def test_extended_and_legacy_widgets(self):
+        d = self.dispatcher
+        d.slots = {"1": {"kind": "disabled", "empty_mode": "blank"},
+                   "2": {"kind": "sensor", "entity_id": "sensor.test", "color": "#FF0080"}}
+        d._subscribe_scene()
+        self.assertEqual(d._entity_slots, {"sensor.test": {2}})
+        await d._refresh(slots={1, 2})
+        d._call.assert_any_await("set_empty_widget", {"slot": 1, "mode": "blank", "text": "", "ttl_s": 60})
+        self.assertEqual(d._call.await_args.args[1]["color"], "#FF0080")
+        d.supports_extended_widgets = lambda: False
+        d._call.reset_mock()
+        await d._refresh(slots={1, 2})
+        d._call.assert_any_await("clear_widget", {"slot": 1})
+        self.assertIn(d._call.await_args.args[1]["color"], ("teal","green","amber","red","blue","white"))
+
     async def test_unavailable_state_stops_refreshing(self):
         d = self.dispatcher
         await d._refresh(slots={1}, query_history=False, force=False)

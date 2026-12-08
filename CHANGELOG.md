@@ -1,5 +1,13 @@
 # OrbDeck changelog
 
+## 0.3.0 beta 5 — RGB colors and empty displays
+
+- Align scene actions and the numeric-only toggle in the editor.
+- Native HA RGB color picker in visual and native configuration, including threshold and status rules.
+- Extend firmware color arguments to accept #RRGGBB and add per-slot disabled display options: black, NO DATA, DISABLED or custom text.
+- Preserve older scene configurations and support legacy firmware with nearest named color / NO DATA fallback.
+- Beta 4 visual editor rendering, native entity selection and saving confirmed. Beta 5 host tests, firmware compilation and practical validation pending.
+
 ## 0.3.0 beta 4 — Visual editor UI polish
 
 - Separate scene and orb configuration, improve labels, spacing, preview selection and rule layout.

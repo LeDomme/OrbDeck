@@ -48,11 +48,15 @@
               "graph_minutes": "Graph-Zeitraum (Minuten)",
               "graph_auto_scale": "Graph automatisch skalieren",
               "threshold_rules": "Farbgrenzwerte (bis zu 10)",
-              "status_rules": "Statusregeln (bis zu 10)"
+              "status_rules": "Statusregeln (bis zu 10)",
+              "empty_mode": "Anzeige bei deaktiviertem Orb",
+              "empty_text": "Eigener Text (max. 8 Zeichen)"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
-              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe."
+              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe.",
+              "empty_mode": "Benötigt aktuelle Firmware. Schwarz blendet die Pixel aus, nicht die Hintergrundbeleuchtung.",
+              "empty_text": "Nur bei eigener Textanzeige."
             }
           },
           "orb_2": {
@@ -69,11 +73,15 @@
               "graph_minutes": "Graph-Zeitraum (Minuten)",
               "graph_auto_scale": "Graph automatisch skalieren",
               "threshold_rules": "Farbgrenzwerte (bis zu 10)",
-              "status_rules": "Statusregeln (bis zu 10)"
+              "status_rules": "Statusregeln (bis zu 10)",
+              "empty_mode": "Anzeige bei deaktiviertem Orb",
+              "empty_text": "Eigener Text (max. 8 Zeichen)"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
-              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe."
+              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe.",
+              "empty_mode": "Benötigt aktuelle Firmware. Schwarz blendet die Pixel aus, nicht die Hintergrundbeleuchtung.",
+              "empty_text": "Nur bei eigener Textanzeige."
             }
           },
           "orb_3": {
@@ -90,11 +98,15 @@
               "graph_minutes": "Graph-Zeitraum (Minuten)",
               "graph_auto_scale": "Graph automatisch skalieren",
               "threshold_rules": "Farbgrenzwerte (bis zu 10)",
-              "status_rules": "Statusregeln (bis zu 10)"
+              "status_rules": "Statusregeln (bis zu 10)",
+              "empty_mode": "Anzeige bei deaktiviertem Orb",
+              "empty_text": "Eigener Text (max. 8 Zeichen)"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
-              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe."
+              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe.",
+              "empty_mode": "Benötigt aktuelle Firmware. Schwarz blendet die Pixel aus, nicht die Hintergrundbeleuchtung.",
+              "empty_text": "Nur bei eigener Textanzeige."
             }
           },
           "orb_4": {
@@ -111,11 +123,15 @@
               "graph_minutes": "Graph-Zeitraum (Minuten)",
               "graph_auto_scale": "Graph automatisch skalieren",
               "threshold_rules": "Farbgrenzwerte (bis zu 10)",
-              "status_rules": "Statusregeln (bis zu 10)"
+              "status_rules": "Statusregeln (bis zu 10)",
+              "empty_mode": "Anzeige bei deaktiviertem Orb",
+              "empty_text": "Eigener Text (max. 8 Zeichen)"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
-              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe."
+              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe.",
+              "empty_mode": "Benötigt aktuelle Firmware. Schwarz blendet die Pixel aus, nicht die Hintergrundbeleuchtung.",
+              "empty_text": "Nur bei eigener Textanzeige."
             }
           },
           "orb_5": {
@@ -132,11 +148,15 @@
               "graph_minutes": "Graph-Zeitraum (Minuten)",
               "graph_auto_scale": "Graph automatisch skalieren",
               "threshold_rules": "Farbgrenzwerte (bis zu 10)",
-              "status_rules": "Statusregeln (bis zu 10)"
+              "status_rules": "Statusregeln (bis zu 10)",
+              "empty_mode": "Anzeige bei deaktiviertem Orb",
+              "empty_text": "Eigener Text (max. 8 Zeichen)"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
-              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe."
+              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe.",
+              "empty_mode": "Benötigt aktuelle Firmware. Schwarz blendet die Pixel aus, nicht die Hintergrundbeleuchtung.",
+              "empty_text": "Nur bei eigener Textanzeige."
             }
           }
         },
@@ -191,7 +211,9 @@
       "duplicate_scene_name": "Dieser Szenenname existiert bereits.",
       "rotation_limit": "Maximal 40 Einträge.",
       "invalid_rotation_scene": "Diese Szene ist nicht verfügbar.",
-      "invalid_rotation_duration": "Die Dauer muss eine ganze Zahl zwischen 5 und 3600 Sekunden sein."
+      "invalid_rotation_duration": "Die Dauer muss eine ganze Zahl zwischen 5 und 3600 Sekunden sein.",
+      "invalid_empty_display": "Wähle eine gültige Anzeige und bei eigenem Text 1–8 Zeichen.",
+      "invalid_color": "Ungültige RGB-Farbe."
     },
     "abort": {
       "scene_limit": "Maximal 20 Szenen pro OrbDeck.",
@@ -251,6 +273,14 @@
         "duration": {
           "name": "Anzeigedauer"
         }
+      }
+    },
+    "empty_mode": {
+      "options": {
+        "no_data": "NO DATA",
+        "blank": "Schwarz",
+        "disabled": "DISABLED",
+        "custom": "Eigener Text"
       }
     }
   }

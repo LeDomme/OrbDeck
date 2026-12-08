@@ -6,7 +6,8 @@ from homeassistant import config_entries, data_entry_flow
 from homeassistant.helpers import selector
 
 from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES
-from .options import normalize_slot, slot_form_values
+from .options import EMPTY_MODES, normalize_slot, native_form_values
+from .colors import rgb_array
 from .scenes import MAX_SCENES, load_scenes, new_scene_id, scene_name_error, scene_options
 from .rotation import CLOCK_STEP, MIN_DURATION, MAX_DURATION, load_rotation, normalize_rotation
 
@@ -55,11 +56,11 @@ class OrbDeckConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 def _color_selector():
-    return selector.SelectSelector({"options": list(COLORS), "translation_key": "color"})
+    return selector.ColorRGBSelector()
 
 
 def _rule_selector(status):
-    color = {"selector": _color_selector(), "required": True, "default": "amber"}
+    color = {"selector": _color_selector(), "required": True, "default": rgb_array("amber")}
     if status:
         fields = {
             "state": {"selector": selector.TextSelector(), "required": True, "label": "HA state"},
@@ -102,7 +103,12 @@ def _slot_schema(values):
         entity: selector.EntitySelector(),
         optional("label", default=values.get("label", ""), visible=active): vol.All(str, vol.Length(max=10)),
         optional("unit", default=values.get("unit", ""), visible=active): vol.All(str, vol.Length(max=7)),
-        required("color", default=values.get("color", "teal"), visible=active): _color_selector(),
+        required("color", default=values.get("color", rgb_array("teal")), visible=active): _color_selector(),
+        required("empty_mode", default=values.get("empty_mode", "no_data"),
+                 visible={"field": "kind", "value": "disabled"}):
+            selector.SelectSelector({"options": list(EMPTY_MODES), "translation_key": "empty_mode"}),
+        optional("empty_text", default=values.get("empty_text", ""),
+                 visible={"field": "kind", "value": "disabled"}): vol.All(str, vol.Length(max=8)),
         required("decimals", default=values.get("decimals", 1), visible=numeric): selector.NumberSelector({"mode": "box", "min": 0, "max": 4, "step": 1}),
         required("minimum", default=values.get("minimum", 0.0), visible=ranged): selector.NumberSelector({"mode": "box", "step": "any"}),
         required("maximum", default=values.get("maximum", 100.0), visible=ranged): selector.NumberSelector({"mode": "box", "step": "any"}),
@@ -223,7 +229,7 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
     async def async_step_layout(self, user_input=None):
         slots = self._draft["slots"]
         name = self._draft["name"]
-        values = {f"orb_{i}": slot_form_values(slots.get(str(i), {})) for i in range(1, 6)}
+        values = {f"orb_{i}": native_form_values(slots.get(str(i), {})) for i in range(1, 6)}
         errors = {}
         if user_input is not None:
             name = user_input["name"].strip()

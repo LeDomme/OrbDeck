@@ -68,3 +68,7 @@ Status widgets support up to ten unique raw-state matches (case-insensitive), e.
 - Only a HA restart is needed to install this initial companion; later firmware changes may extend the protocol.
 
 Initial companion setup, configuration, live state delivery, return to clock and HA restart were verified on one installation. The circle-aware layout, graph display with automatic scaling and progress widget using a HA number helper were also confirmed. Recorder source logs have not been independently checked. Initial dynamic styles and variable-count rules were confirmed; the single-page form was also confirmed. The revised decimal input was confirmed. Near-real-time event-driven delivery was also confirmed on the same installation. Test before using in critical automations.
+
+## RGB and disabled displays (beta 5)
+
+The native forms and visual editor use HA RGB selectors for base and rule colors. Existing named colors are preserved; the dispatcher sends hex RGB strings to extended firmware, falling back to the closest original named color otherwise. The new `set_empty_widget` action is the capability marker. Disabled slots may be blank, NO DATA, DISABLED or custom text up to eight glyphs. Default NO DATA remains compatible with old scenes. Nondefault modes are persisted per disabled slot, do not subscribe to a source entity, and are refreshed with the normal heartbeat. Older firmware uses NO DATA. Expired empty-display state falls back to NO DATA. Black means software blanking only. Beta 5 UI/firmware validation is pending.
