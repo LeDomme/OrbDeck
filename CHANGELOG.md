@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.3.0 — Visual Scene Editor
+
+Release candidate prepared from beta 6. Includes the native HA light color wheel, visual editor, device registration, RGB widget protocol and configurable empty slots. The tester confirmed the final color wheel works. Final unit-test rerun and a full regression pass are still required before publication; do not infer validation of every RGB/empty-display case from the color-wheel confirmation.
+
+The Device Builder guide now describes migrating existing photographic builds using the existing generated header, keeping all local artwork out of Git. The example is pinned to the intended v0.3.0 tag. Device Builder compilation and migration remain untested.
+
 ## 0.3.0 beta 6 — In-editor color wheel
 
 - Replace the operating-system RGB dialog in the visual editor with HA's native light hue/saturation wheel in a local modal.

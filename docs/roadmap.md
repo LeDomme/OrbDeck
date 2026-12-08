@@ -14,6 +14,20 @@ All feature milestones are planned, not implemented unless explicitly marked.
 | 0.5.0 | Bounded runtime configuration/editor | Persistent schema, safe updates |
 | 1.0.0 | Install docs, public release and migration guide | Hardware and software acceptance |
 
+## Next companion milestones
+
+The companion v0.3.0 release candidate adds the visual scene editor and HA color wheel. The earlier table describes firmware milestones; companion release numbers do not imply completion of all firmware milestones with the same number.
+
+The next development focus (v0.4.0) is to simplify installation before expanding functionality:
+
+1. Verify Device Builder package validation, compilation and OTA on existing hardware, preserving the local generated Nixie header.
+2. Provide an accessible artwork preparation path for fresh installations without a local Linux/WSL environment; respect original asset provenance and flash limits.
+3. Match preview text and geometry to firmware rendering; load bounded Recorder history for graph previews.
+4. Extend the visual editor with scene deletion and rotation setup.
+5. Evaluate additional procedural clock faces (VFD, retro LED) against available flash and RAM.
+
+These are planned acceptance gates, not claims of completed work.
+
 ## Non-goals initially
 
 New PCB, mandatory external services, LVGL, arbitrary on-device scripting, auto daily builds and distribution of unverified third-party Nixie graphics. Preserve the original form factor and keep the original clock use case central.

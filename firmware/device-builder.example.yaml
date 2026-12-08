@@ -1,15 +1,21 @@
-# Copy this into a device YAML in ESPHome Device Builder >= 2026.11.0.
-# Use the same device name and existing API/OTA secrets when adopting an
-# existing installation. This example uses the procedural clock artwork.
+# ESPHome Device Builder >= 2026.11.0. Publish the v0.3.0 release first.
+# Keep the existing name and API/OTA credentials when migrating a device.
 substitutions:
   device_name: orbdeck-test
   friendly_name: OrbDeck Test
   clock_timezone: Europe/Berlin
+  # Optional: copy your existing generated header to orbdeck-assets/
+  # beside this YAML, then uncomment the following line.
+  # nixie_assets_header: orbdeck-assets/clock_assets_generated.h
 
 packages:
   orbdeck:
     url: https://github.com/LeDomme/OrbDeck
-    ref: v0.2.0
+    ref: v0.3.0
     files:
       - firmware/orbdeck-test.yaml
     refresh: 1d
+
+# Optional: use an existing device's IP if mDNS does not work.
+# wifi:
+#   use_address: 192.168.1.100

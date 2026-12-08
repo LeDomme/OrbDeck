@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** [v0.2.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.2.0) is the tested companion release with named scenes and rotation. [v0.3.0-beta.1](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0-beta.1) adds the experimental visual editor; its 36 Python unit tests and JavaScript syntax check passed, but its first practical test revealed a blank panel. Beta 2 restored the native configuration route. Beta 3's device entry, native options and visual editor rendering were confirmed on one installation. Beta 4 editor rendering, native entity selection and saving were confirmed. Beta 5 adds RGB colors and configurable disabled displays. All 41 companion tests, editor JavaScript syntax and the host widget test passed before the ESPHome reserved parameter fix; firmware compilation and practical validation remain pending. Beta 6 replaces the system color dialog in the visual editor with the HA light color wheel; practical testing is pending. The firmware remains a hardware-tested development preview, not a production-ready binary distribution.
+**Release status:** Version 0.3.0 is prepared for publication after final checks. It adds the visual scene editor, registered devices, RGB widget colors and configurable disabled displays to the tested v0.2.0 scenes and rotation release. The native HA color wheel was confirmed in the browser on one installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions and [CHANGELOG.md](CHANGELOG.md) for validation details. Firmware and Device Builder installation remain development previews.
 
 ## Contents
 
@@ -37,7 +37,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 | Scenes | Create, rename, duplicate and delete up to 20 named five-orb layouts |
 | Rotation | Up to 40 ordered clock/widget steps with individual durations |
 | Notifications | Short, prioritized messages that automatically expire |
-| Visual editor | Five clickable live display previews, scene editing and creation (0.3.0 beta) |
+| Visual editor | Five clickable live display previews, native entity picker, HA color wheel, scene editing and creation (0.3.0) |
 | Connectivity | Encrypted native ESPHome API, authenticated OTA, SNTP and HA time synchronization |
 | Diagnostics | Wi-Fi, uptime, internal heap, redraw duration, effective scene and layer |
 
@@ -54,7 +54,7 @@ The firmware can be used as a standalone clock without installing the companion.
 
 ## Quick start
 
-**Browser-based installation (experimental):** follow the [ESPHome Device Builder package guide](docs/device-builder.md) to validate and build without Linux/WSL. It currently uses procedural Nixie graphics; do not overwrite a photographic build if you want to retain the artwork. The first USB backup remains necessary. The local build method below is the hardware-tested fallback.
+**Browser-based installation (experimental):** follow the [ESPHome Device Builder package guide](docs/device-builder.md) to validate and build without Linux/WSL. The default package uses procedural graphics; existing users can copy their generated Nixie header once into the Device Builder configuration directory to retain all prepared designs. Validate and compile before flashing. Automatic artwork preparation for new installations is not yet available. The first USB backup remains necessary. The local build method below is the hardware-tested fallback.
 
 ### 1. Download and configure the firmware
 
@@ -308,6 +308,8 @@ Use Marketplace to install a newer version, then restart Home Assistant Core. Up
 
 ### Update the firmware
 
+If you have migrated to [Device Builder](docs/device-builder.md), change the package reference to the desired tested release and compile/install there. Retain the local artwork header. Otherwise use the local build below.
+
 From the repository in Linux/WSL, activate the virtual environment, pull the desired firmware revision, and use authenticated OTA after the first USB installation:
 
 ```bash
@@ -353,6 +355,7 @@ Run the companion's host-side unit tests without a running Home Assistant instal
 ```bash
 python3 -m unittest discover -s tests -p 'test_ha_*.py'
 node --check custom_components/orbdeck/frontend/editor.js
+node tests/test_frontend_colors.cjs
 ```
 
 The second command requires Node.js and applies to the visual editor beta. Firmware validation uses the pinned ESPHome version; CI is manual. Hardware and browser tests are tracked separately.
