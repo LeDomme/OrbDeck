@@ -13,6 +13,7 @@ class OrbDeckRotationSwitch(SwitchEntity):
 
     def __init__(self, entry):
         self._dispatcher = entry.runtime_data
+        self._attr_device_info = self._dispatcher.device_info
         self._attr_unique_id = f"{entry.entry_id}_scene_rotation"
         self._attr_name = f"{entry.title} Scene rotation"
 

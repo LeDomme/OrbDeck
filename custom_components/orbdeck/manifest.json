@@ -1,7 +1,7 @@
 {
   "domain": "orbdeck",
   "name": "OrbDeck",
-  "version": "0.3.0b1",
+  "version": "0.3.0b2",
   "documentation": "https://github.com/LeDomme/OrbDeck/blob/main/docs/home-assistant.md",
   "issue_tracker": "https://github.com/LeDomme/OrbDeck/issues",
   "codeowners": [
@@ -16,7 +16,7 @@
     "panel_custom"
   ],
   "iot_class": "local_push",
-  "integration_type": "service",
+  "integration_type": "device",
   "requirements": [],
   "after_dependencies": [
     "recorder"

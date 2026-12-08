@@ -13,7 +13,7 @@ from .editor_data import options_revision, save_layout
 from .options import slot_form_values
 from .scenes import load_scenes
 
-VERSION = "0.3.0-beta.1"
+VERSION = "0.3.0-beta.2"
 
 
 def _entry(hass, entry_id):
@@ -95,5 +95,4 @@ async def async_setup_editor(hass):
         sidebar_title="OrbDeck", sidebar_icon="mdi:view-dashboard-outline",
         module_url=f"/orbdeck-editor-assets/editor.js?v={VERSION}",
         require_admin=True,
-        config_panel_domain=DOMAIN,
     )

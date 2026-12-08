@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.3.0 beta 2 — Editor fixes and physical device association
+
+- Avoid the reserved HTML slot property in the custom-element constructor; restore native configuration dialogs by removing the global config-panel redirect.
+- Attach existing companion entities to the verified ESPHome device MAC; classify the integration as a device, preserving entity unique IDs and configuration.
+- Add an experimental ESPHome Device Builder remote-package example and instructions (procedural clock only).
+- Runtime retesting and Device Builder validation/compilation pending.
+
 ## 0.3.0 beta 1 — Visual scene editor
 
 - Local admin-only OrbDeck sidebar panel with five clickable live previews.

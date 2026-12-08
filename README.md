@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** [v0.2.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.2.0) is the tested companion release with named scenes and rotation. [v0.3.0-beta.1](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0-beta.1) adds the experimental visual editor; its 36 Python unit tests and JavaScript syntax check passed, but practical UI validation is pending. The firmware remains a hardware-tested development preview, not a production-ready binary distribution.
+**Release status:** [v0.2.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.2.0) is the tested companion release with named scenes and rotation. [v0.3.0-beta.1](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0-beta.1) adds the experimental visual editor; its 36 Python unit tests and JavaScript syntax check passed, but its first practical test revealed a blank panel. The development branch contains the beta 2 fix and physical-device association; retesting is pending. The firmware remains a hardware-tested development preview, not a production-ready binary distribution.
 
 ## Contents
 
@@ -47,12 +47,14 @@ Sensor values are normally pushed shortly after a state change. A 500 ms batchin
 
 - Original five-display Info Orbs hardware: classic ESP32, five GC9A01 240 × 240 displays, original wiring. The tested board has 4 MB flash. See [hardware details](hardware/README.md).
 - A USB data connection for the first firmware installation and full flash backup.
-- Linux or WSL with Python, a virtual environment and ESPHome **2026.11.0** (pinned in `requirements.txt`). Native ESP-IDF is used; no PlatformIO setup is required.
+- ESPHome **2026.11.0**: use the experimental browser-based Device Builder package or Linux/WSL with Python and the pinned `requirements.txt`. Native ESP-IDF is used; no PlatformIO setup is required.
 - Wi-Fi and, for the companion integration, Home Assistant **2026.11.0 or later**. Recorder is optional, but recommended for graphs.
 
 The firmware can be used as a standalone clock without installing the companion. Home Assistant is required for automatically binding widgets to its entities, managing named layouts and running rotation.
 
 ## Quick start
+
+**Browser-based installation (experimental):** follow the [ESPHome Device Builder package guide](docs/device-builder.md) to validate and build without Linux/WSL. It currently uses procedural Nixie graphics; do not overwrite a photographic build if you want to retain the artwork. The first USB backup remains necessary. The local build method below is the hardware-tested fallback.
 
 ### 1. Download and configure the firmware
 
@@ -127,7 +129,7 @@ Use the actual device name if you changed the default. If mDNS is unavailable, u
 5. Select the detected ESPHome action prefix (normally `orbdeck_test`).
 6. Open **Configure → Edit scene → Default**, configure your first orb, save, then press **Show widgets (60 s)**.
 
-The companion reuses the native ESPHome connection. No additional broker, cloud account or device encryption key is needed. If Marketplace installation is unavailable, see [manual installation](docs/home-assistant.md#manual-installation-fallback).
+The companion reuses the native ESPHome connection. Starting with beta 2, its five entities are associated with the existing physical ESPHome device by verified MAC identity rather than appearing as a separate service. If the device is not yet known, reload the companion after ESPHome connects. No additional broker, cloud account or device encryption key is needed. If Marketplace installation is unavailable, see [manual installation](docs/home-assistant.md#manual-installation-fallback).
 
 ## Clock and physical buttons
 
@@ -208,7 +210,7 @@ Up to 20 scenes can be saved, each with its own five slots and rules. Scene name
 
 > Requires v0.3.0-beta.1 or later. This is an experimental alternative to the native scene forms.
 
-After installing the beta and restarting HA, administrators should see **OrbDeck** in the sidebar.
+After installing the beta and restarting HA, administrators should see **OrbDeck** in the sidebar. Beta 2 fixes an HTML element property collision that could prevent rendering. The integration gear opens native scene management instead of redirecting to the panel.
 
 1. Select the OrbDeck device and an existing scene, or choose **New** / **Duplicate**.
 2. Click one of the five live preview orbs.
@@ -327,7 +329,8 @@ Replace `DEVICE_IP` with the actual address. Keep the same device name, secrets 
 | Nixie faces look identical | Optional local artwork and generated-header build substitution |
 | OTA fails | Device IP, credentials, Wi-Fi signal and ESPHome logs |
 | Display glitches | Original wiring, correct board, conservative SPI speed (10 MHz fallback) |
-| Editor missing | Install the beta, restart HA Core, use an administrator account and refresh browser |
+| Editor missing or blank | Install beta 2 or later, restart HA Core, use an administrator account and hard-refresh the browser; the gear remains the native fallback |
+| Companion entities not attached to device | Connect ESPHome and reload OrbDeck so it can resolve the verified device MAC |
 | Save reports a conflict | Reload the editor and reapply your changes; configuration changed elsewhere |
 | Rotation stops after restart | Intentional: turn the rotation switch on again |
 

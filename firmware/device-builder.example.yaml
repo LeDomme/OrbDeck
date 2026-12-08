@@ -1,0 +1,15 @@
+# Copy this into a device YAML in ESPHome Device Builder >= 2026.11.0.
+# Use the same device name and existing API/OTA secrets when adopting an
+# existing installation. This example uses the procedural clock artwork.
+substitutions:
+  device_name: orbdeck-test
+  friendly_name: OrbDeck Test
+  clock_timezone: Europe/Berlin
+
+packages:
+  orbdeck:
+    url: https://github.com/LeDomme/OrbDeck
+    ref: v0.2.0
+    files:
+      - firmware/orbdeck-test.yaml
+    refresh: 1d

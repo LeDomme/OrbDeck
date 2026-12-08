@@ -55,7 +55,7 @@ function draw(canvas, slot, state, samples) {
   }
 }
 class OrbDeckEditor extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.slot=1;this.dirty=false;this.busy=false;this.samples=new Map();}
+  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.samples=new Map();}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
@@ -92,7 +92,7 @@ class OrbDeckEditor extends HTMLElement {
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{this.entries=await this.ws("list");if(!this.entries.length){this.status("Add an OrbDeck integration in Settings first.");return;}this.entry=this.entries[0].id;await this.load();}catch(e){this.status(e.message||String(e),true);}}
   async load(preferred){this.busy=true;try{const result=await this.ws("load",{entry_id:this.entry});this.revision=result.revision;this.scenes=result.scenes;this.open(this.scenes.find(s=>s.id===preferred)||this.scenes[0]);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
-  open(scene){this.draft=clone(scene);this.dirty=false;this.slot=1;this.samples.clear();}
+  open(scene){this.draft=clone(scene);this.dirty=false;this.selectedSlot=1;this.samples.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
   change(){this.dirty=true;this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
   selectControl(choices,value,fn){const s=el("select");for(const [v,label] of choices){const o=el("option",label);o.value=v;s.append(o);}s.value=value;s.addEventListener("change",()=>fn(s.value));return s;}
@@ -109,11 +109,11 @@ class OrbDeckEditor extends HTMLElement {
       this.button("Duplicate",()=>{if(this.busy)return;this.draft=clone(this.draft);this.draft.id=null;this.draft.name=(this.draft.name+" copy").slice(0,40);this.dirty=true;this.render();}));
     const preview=el("section",undefined,"panel");preview.append(el("h2","Live preview"));
     const grid=el("div",undefined,"orbs");this.canvases=[];
-    for(let i=1;i<=5;i++){const b=this.button("",()=>{this.slot=i;this.render();});b.className="orb"+(i===this.slot?" active":"");const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);b.append(c,el("span","Orb "+i));grid.append(b);this.canvases.push(c);}
+    for(let i=1;i<=5;i++){const b=this.button("",()=>{this.selectedSlot=i;this.render();});b.className="orb"+(i===this.selectedSlot?" active":"");const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);b.append(c,el("span","Orb "+i));grid.append(b);this.canvases.push(c);}
     preview.append(grid,el("p","Approximate display rendering · graph preview uses live samples collected in this browser, not Recorder history.","hint"));this.content.append(preview);
-    const form=el("section",undefined,"panel");form.append(el("h2","Orb "+this.slot+" settings"));
+    const form=el("section",undefined,"panel");form.append(el("h2","Orb "+this.selectedSlot+" settings"));
     const fields=el("div",undefined,"fields");form.append(fields);this.content.append(form);
-    const s=this.draft.slots[String(this.slot)];
+    const s=this.draft.slots[String(this.selectedSlot)];
     this.field(fields,"Scene name",this.input(this.draft.name,v=>{this.draft.name=v;this.change();},"text",{maxLength:40}));
     this.field(fields,"Widget type",this.selectControl(KINDS.map(k=>[k,k]),s.kind,v=>{s.kind=v;this.change();this.render();}));
     if(s.kind!=="disabled"){

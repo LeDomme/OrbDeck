@@ -1,5 +1,9 @@
 # Development and hardware bring-up
 
+## Browser-based alternative
+
+The experimental [ESPHome Device Builder guide](device-builder.md) describes a remote package that compiles the procedural firmware from the HA browser. Validate and compile before flashing. The optional photographic artwork still requires local build inputs.
+
 ## Toolchain
 
 ESPHome 2026.11.0, native ESP-IDF. Run from the repository root in Linux/WSL:

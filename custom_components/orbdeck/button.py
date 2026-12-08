@@ -15,6 +15,7 @@ class OrbDeckButton(ButtonEntity):
 
     def __init__(self, entry, key, name, timeout):
         self._dispatcher = entry.runtime_data
+        self._attr_device_info = self._dispatcher.device_info
         self._timeout = timeout
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_name = f"{entry.title} {name}"
