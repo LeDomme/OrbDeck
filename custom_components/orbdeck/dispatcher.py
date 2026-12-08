@@ -10,7 +10,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval
 
 from .const import CONF_PREFIX, CONF_SLOTS, POLL_SECONDS, REQUIRED_ACTIONS, TTL_SECONDS, DEFAULT_GRAPH_MINUTES
-from .formatting import finite_number, percent, pixel_text, pixel_value
+from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
 from .history import async_graph_history
 
 _LOGGER = logging.getLogger(__name__)
@@ -30,6 +30,7 @@ class OrbDeckDispatcher:
         self._history = {i: deque(maxlen=32) for i in range(1, 6)}
         self._had_error = False
         self._recorder_cache = {}
+        self._graph_sources = {}
 
     def available(self):
         return all(self.hass.services.has_service("esphome", f"{self.prefix}_{a}")
@@ -99,7 +100,7 @@ class OrbDeckDispatcher:
             if kind == "graph":
                 history = self._history[slot]
                 if sample_history:
-                    history.append(percent(number, cfg["minimum"], cfg["maximum"]))
+                    history.append(number)
                 minutes = cfg.get("graph_minutes", DEFAULT_GRAPH_MINUTES)
                 cached_at, recorded = self._recorder_cache.get(slot, (float("-inf"), []))
                 # At most one query per minute for short windows, five minutes
@@ -107,11 +108,26 @@ class OrbDeckDispatcher:
                 interval = 60 if minutes <= 60 else 300
                 if time.monotonic() - cached_at >= interval:
                     recorded = await async_graph_history(
-                        self.hass, cfg["entity_id"], minutes, cfg["minimum"], cfg["maximum"]
+                        self.hass, cfg["entity_id"], minutes
                     )
                     self._recorder_cache[slot] = (time.monotonic(), recorded)
-                samples = recorded or list(history)
+                source = "recorder" if recorded else "live RAM fallback"
+                raw = recorded or list(history)
+                if self._graph_sources.get(slot) != source:
+                    self._graph_sources[slot] = source
+                    if recorded:
+                        _LOGGER.info("OrbDeck %s slot %s (%s): Recorder history, %s min, %s samples, range %s to %s",
+                                     self.prefix, slot, cfg["entity_id"], minutes,
+                                     len(raw), min(raw), max(raw))
+                    else:
+                        _LOGGER.warning("OrbDeck %s slot %s (%s): no usable Recorder history for %s min; using live RAM fallback",
+                                        self.prefix, slot, cfg["entity_id"], minutes)
+                samples = normalize_history(
+                    raw, cfg["minimum"], cfg["maximum"], cfg.get("graph_auto_scale", True)
+                )
                 if len(samples) >= 2:
+                    _LOGGER.debug("OrbDeck %s slot %s: source=%s raw range=%s..%s normalized=%s",
+                                  self.prefix, slot, source, min(raw), max(raw), samples)
                     await self._call("set_graph_widget", {**payload, "samples": samples})
                     continue
                 # A single observation is not a history; show a normal value first.

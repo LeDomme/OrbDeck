@@ -27,7 +27,7 @@
       },
       "widget": {
         "title": "Configure orb {slot}",
-        "description": "Choose Disabled to clear the orb. Empty label and unit use entity attributes. Minimum and maximum apply to gauge, progress and graph. Graphs use Recorder history when available.",
+        "description": "Choose Disabled to clear the orb. Empty label and unit use entity attributes. Minimum and maximum apply to gauge, progress and graphs with automatic scaling disabled. Graphs use Recorder history when available.",
         "data": {
           "kind": "Widget type",
           "entity_id": "Home Assistant entity",
@@ -37,7 +37,8 @@
           "decimals": "Decimal places",
           "minimum": "Minimum",
           "maximum": "Maximum",
-          "graph_minutes": "Graph history (minutes)"
+          "graph_minutes": "Graph history (minutes)",
+          "graph_auto_scale": "Automatically scale graph"
         }
       }
     },

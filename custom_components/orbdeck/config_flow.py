@@ -81,7 +81,8 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
                 })
             if not user_input.get("entity_id"):
                 errors["entity_id"] = "entity_required"
-            elif kind in ("gauge", "progress", "graph") and (
+            elif (kind in ("gauge", "progress") or
+                  (kind == "graph" and not user_input.get("graph_auto_scale", True))) and (
                 not math.isfinite(user_input["minimum"])
                 or not math.isfinite(user_input["maximum"])
                 or not user_input["maximum"] > user_input["minimum"]
@@ -103,6 +104,7 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
             vol.Required("decimals", default=previous.get("decimals", 1)): vol.In([0, 1, 2, 3]),
             vol.Required("minimum", default=previous.get("minimum", 0.0)): vol.Coerce(float),
             vol.Required("maximum", default=previous.get("maximum", 100.0)): vol.Coerce(float),
+            vol.Required("graph_auto_scale", default=previous.get("graph_auto_scale", True)): bool,
             vol.Required("graph_minutes", default=previous.get("graph_minutes", DEFAULT_GRAPH_MINUTES)): vol.In(list(GRAPH_PERIODS)),
         }
         return self.async_show_form(

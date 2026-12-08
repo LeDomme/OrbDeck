@@ -56,7 +56,7 @@ def percent(value, minimum, maximum):
     return round(100 * ((value - minimum) / (maximum - minimum)))
 
 
-def history_samples(changes, start, end, minimum, maximum, count=32):
+def raw_history_samples(changes, start, end, count=32):
     """Sample the recorded step function at equally spaced timestamps.
 
     Keep only the contiguous known suffix; never fill missing prehistory or
@@ -78,5 +78,28 @@ def history_samples(changes, start, end, minimum, maximum, count=32):
         if value is None:
             samples.clear()
         else:
-            samples.append(percent(value, minimum, maximum))
+            samples.append(value)
     return samples if len(samples) >= 2 else []
+
+
+def normalize_history(values, minimum, maximum, auto_scale=False):
+    """Normalize graph samples, optionally fitting the observed value range."""
+    if len(values) < 2:
+        return []
+    if auto_scale:
+        low, high = min(values), max(values)
+        span = high - low
+        if span == 0:
+            return [50] * len(values)
+        if math.isfinite(span):
+            # Leave five percent of the graph height above and below the curve.
+            return [5 + round(90 * ((value - low) / span)) for value in values]
+    return [percent(value, minimum, maximum) for value in values]
+
+
+def history_samples(changes, start, end, minimum, maximum, count=32, auto_scale=False):
+    """Resample and normalize historical states."""
+    return normalize_history(
+        raw_history_samples(changes, start, end, count),
+        minimum, maximum, auto_scale,
+    )
