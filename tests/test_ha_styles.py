@@ -47,6 +47,46 @@ class StyleTest(unittest.TestCase):
         cfg["status_mapping"] = False
         self.assertEqual(styles.resolve_style(cfg, "off", None), (None, "teal"))
 
+    def test_variable_rules(self):
+        cfg = {"kind": "gauge", "color": "green", "style_rules": [
+            {"threshold": 1500, "color": "red"},
+            {"threshold": 1000, "color": "amber"},
+        ]}
+        self.assertEqual(styles.resolve_style(cfg, "999", 999), (None, "green"))
+        self.assertEqual(styles.resolve_style(cfg, "1000", 1000), (None, "amber"))
+        self.assertEqual(styles.resolve_style(cfg, "1500", 1500), (None, "red"))
+        cfg["style_rules"] = [{"threshold": 10*i, "color": "blue" if i < 10 else "red"} for i in range(1, 11)]
+        self.assertEqual(styles.resolve_style(cfg, "99", 99), (None, "blue"))
+        self.assertEqual(styles.resolve_style(cfg, "100", 100), (None, "red"))
+        cfg["style_rules"] = [{"threshold": 50, "color": "white"}]
+        self.assertEqual(styles.resolve_style(cfg, "50", 50), (None, "white"))
+        cfg["style_rules"] = []
+        self.assertEqual(styles.resolve_style(cfg, "100", 100), (None, "green"))
+
+    def test_variable_status(self):
+        cfg = {"kind": "status", "color": "teal", "style_rules": [
+            {"state": "printing", "text": "DRUCK", "color": "green"},
+            {"state": "paused", "text": "PAUSE", "color": "amber"},
+            {"state": "error", "text": "FEHLER", "color": "red"},
+        ]}
+        self.assertEqual(styles.resolve_style(cfg, "PRINTING", None), ("DRUCK", "green"))
+        self.assertEqual(styles.resolve_style(cfg, "error", None), ("FEHLER", "red"))
+        self.assertEqual(styles.resolve_style(cfg, "idle", None), (None, "teal"))
+
+    def test_migration(self):
+        old = {"kind": "gauge", "color": "teal", "thresholds_enabled": True,
+               "threshold_low": 1000, "threshold_high": 1500,
+               "threshold_low_color": "green", "threshold_mid_color": "amber",
+               "threshold_high_color": "red"}
+        base, rules = styles.get_style_rules(old)
+        new = {"kind": "gauge", "color": base, "style_rules": rules}
+        for number in [0, 1000, 1500, 2000]:
+            self.assertEqual(styles.resolve_style(old, str(number), number),
+                             styles.resolve_style(new, str(number), number))
+        self.assertNotIn("style_rules", old)
+        new["style_rules"] = []
+        self.assertEqual(styles.resolve_style(new, "2000", 2000), (None, "green"))
+
     def test_validation(self):
         self.assertTrue(styles.valid_thresholds(-5, 0))
         self.assertFalse(styles.valid_thresholds(10, 10))

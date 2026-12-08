@@ -25,9 +25,11 @@ Graphs use Recorder state history over the selected 15, 30, 60, 180, 360, 720 or
 
 ## Dynamic colors and status mappings
 
-After the normal widget configuration, numeric widget types offer an optional three-band color rule. Configure two ordered thresholds and three independent colors. Below threshold 1 uses the low color, at or above threshold 1 uses the middle color, and at or above threshold 2 uses the high color. Rules use the raw value, not rounded display text or normalized graph/gauge percentage. Example: CO2 below 1000 ppm green, 1000–1499 ppm amber, at least 1500 ppm red. Reverse colors for measurements where lower values are undesirable. Graphs use the current value to choose one accent color for the entire curve. Non-numeric values keep the base accent color.
+The initial widget form includes a rule count (0–10). Zero saves directly, using the base accent color. For a nonzero count, a second form contains exactly that many rules; for a status widget these are state mappings, for all other widgets these are numeric color thresholds. No rule form is shown unexpectedly. Existing 0.1.3 threshold and status settings are automatically adapted when displayed and when edited; no reconfiguration required.
 
-Status widgets instead offer two configurable raw-state matches (case-insensitive), e.g. `on` → ONLINE / green and `off` → OFFLINE / red. Unmatched states use their normal displayed value and accent color. Blank custom text uses the ordinary state. Missing/unknown/unavailable data keeps the existing TTL/stale behavior and is never mapped to OFFLINE automatically. Both new options are disabled by default, so old layouts retain their behavior. No firmware update required.
+For numeric widgets the accent color is the fallback below the first threshold. Each threshold applies inclusively; the highest matching threshold wins. Thresholds must be finite and unique, and may be entered in any order. For example, base green, 1000 ppm amber, 1500 ppm red. Use one threshold for a simple warning or up to ten for finer bands. Rules use the raw unrounded value, not normalized graph/gauge percentage. Graphs use the current value for the entire curve. Non-numeric values keep the base accent color.
+
+Status widgets support up to ten unique raw-state matches (case-insensitive), e.g. `on` → ONLINE / green, `off` → OFFLINE / red. Unmatched states use the normal displayed value and accent color. Blank custom text uses the ordinary state. Missing/unknown/unavailable data keeps the existing TTL/stale behavior and is never mapped to OFFLINE automatically. No firmware update required.
 
 ## Preview limitations
 
@@ -37,4 +39,4 @@ Status widgets instead offer two configurable raw-state matches (case-insensitiv
 - A disconnected device may report a stale value until its TTL expires. Reconfiguring or disabling a slot does not dismiss a currently active notification.
 - Only a HA restart is needed to install this initial companion; later firmware changes may extend the protocol.
 
-Initial companion setup, configuration, live state delivery, return to clock and HA restart were verified on one installation. The circle-aware layout, graph display with automatic scaling and progress widget using a HA number helper were also confirmed. Recorder source logs have not been independently checked. Dynamic styles still need HA validation. Test before using in critical automations.
+Initial companion setup, configuration, live state delivery, return to clock and HA restart were verified on one installation. The circle-aware layout, graph display with automatic scaling and progress widget using a HA number helper were also confirmed. Recorder source logs have not been independently checked. Initial dynamic styles were confirmed; variable-count rules still need HA validation. Test before using in critical automations.

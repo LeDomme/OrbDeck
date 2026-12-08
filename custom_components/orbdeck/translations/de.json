@@ -27,7 +27,7 @@
       },
       "widget": {
         "title": "Orb {slot} konfigurieren",
-        "description": "Disabled deaktiviert die Anzeige. Leere Beschriftung und Einheit verwenden die Entitätsattribute. Min/Max gelten für Gauge, Progress und Graph bei deaktivierter automatischer Skalierung. Graphen nutzen die Recorder-Historie, sofern verfügbar.",
+        "description": "Disabled deaktiviert die Anzeige. Leere Beschriftung und Einheit verwenden die Entitätsattribute. Min/Max gelten für Gauge, Progress und Graph bei deaktivierter automatischer Skalierung. Graphen nutzen die Recorder-Historie, sofern verfügbar. Wähle die Anzahl der Farbgrenzwerte (numerisch) oder Statusregeln (Status). Bei 0 wird direkt gespeichert, sonst folgt ein Regeldialog. Die Akzentfarbe ist die Standardfarbe.",
         "data": {
           "kind": "Widget-Typ",
           "entity_id": "Home-Assistant-Entität",
@@ -38,41 +38,80 @@
           "minimum": "Minimum",
           "maximum": "Maximum",
           "graph_minutes": "Graph-Zeitraum (Minuten)",
-          "graph_auto_scale": "Graph automatisch skalieren"
+          "graph_auto_scale": "Graph automatisch skalieren",
+          "rule_count": "Anzahl Farbgrenzwerte / Statusregeln (0–10)"
         }
       },
       "thresholds": {
         "title": "Dynamische Farben",
-        "description": "Optional: Farben anhand des unveränderten Sensorwerts. Unter Grenzwert 1 gilt die erste Farbe, ab Grenzwert 1 die zweite und ab Grenzwert 2 die dritte. Bei deaktivierter Funktion gilt die Akzentfarbe.",
+        "description": "Die Akzentfarbe gilt unterhalb aller Grenzwerte. Jede Regel gilt ab ihrem Grenzwert; der höchste passende Grenzwert gewinnt. Die Reihenfolge ist frei.",
         "data": {
-          "thresholds_enabled": "Dynamische Farben aktivieren",
-          "threshold_low": "Grenzwert 1",
-          "threshold_high": "Grenzwert 2",
-          "threshold_low_color": "Farbe unter Grenzwert 1",
-          "threshold_mid_color": "Farbe ab Grenzwert 1",
-          "threshold_high_color": "Farbe ab Grenzwert 2"
+          "threshold_1": "Grenzwert 1 (ab)",
+          "color_1": "Farbe 1",
+          "threshold_2": "Grenzwert 2 (ab)",
+          "color_2": "Farbe 2",
+          "threshold_3": "Grenzwert 3 (ab)",
+          "color_3": "Farbe 3",
+          "threshold_4": "Grenzwert 4 (ab)",
+          "color_4": "Farbe 4",
+          "threshold_5": "Grenzwert 5 (ab)",
+          "color_5": "Farbe 5",
+          "threshold_6": "Grenzwert 6 (ab)",
+          "color_6": "Farbe 6",
+          "threshold_7": "Grenzwert 7 (ab)",
+          "color_7": "Farbe 7",
+          "threshold_8": "Grenzwert 8 (ab)",
+          "color_8": "Farbe 8",
+          "threshold_9": "Grenzwert 9 (ab)",
+          "color_9": "Farbe 9",
+          "threshold_10": "Grenzwert 10 (ab)",
+          "color_10": "Farbe 10"
         }
       },
       "status_style": {
         "title": "Statusanzeige anpassen",
-        "description": "Optional: Zwei tatsächliche HA-Zustände (z. B. on und off) mit eigenem Text und eigener Farbe anzeigen. Andere Zustände verwenden den normalen Wert und die Akzentfarbe. Nicht verfügbare Entitäten bleiben unverändert.",
+        "description": "Ordne jedem HA-Rohzustand einen Text und eine Farbe zu. Andere Zustände verwenden die Akzentfarbe und den normalen Wert. Fehlende Daten behalten die bisherige Behandlung.",
         "data": {
-          "status_mapping": "Eigene Statusanzeige aktivieren",
-          "status_on_state": "Zustand 1 (HA-Rohwert)",
-          "status_on_text": "Anzeigetext 1 (max. 8 Zeichen)",
-          "status_on_color": "Farbe 1",
-          "status_off_state": "Zustand 2 (HA-Rohwert)",
-          "status_off_text": "Anzeigetext 2 (max. 8 Zeichen)",
-          "status_off_color": "Farbe 2"
+          "state_1": "HA-Zustand 1",
+          "text_1": "Anzeigetext 1 (max. 8 Zeichen)",
+          "color_1": "Farbe 1",
+          "state_2": "HA-Zustand 2",
+          "text_2": "Anzeigetext 2 (max. 8 Zeichen)",
+          "color_2": "Farbe 2",
+          "state_3": "HA-Zustand 3",
+          "text_3": "Anzeigetext 3 (max. 8 Zeichen)",
+          "color_3": "Farbe 3",
+          "state_4": "HA-Zustand 4",
+          "text_4": "Anzeigetext 4 (max. 8 Zeichen)",
+          "color_4": "Farbe 4",
+          "state_5": "HA-Zustand 5",
+          "text_5": "Anzeigetext 5 (max. 8 Zeichen)",
+          "color_5": "Farbe 5",
+          "state_6": "HA-Zustand 6",
+          "text_6": "Anzeigetext 6 (max. 8 Zeichen)",
+          "color_6": "Farbe 6",
+          "state_7": "HA-Zustand 7",
+          "text_7": "Anzeigetext 7 (max. 8 Zeichen)",
+          "color_7": "Farbe 7",
+          "state_8": "HA-Zustand 8",
+          "text_8": "Anzeigetext 8 (max. 8 Zeichen)",
+          "color_8": "Farbe 8",
+          "state_9": "HA-Zustand 9",
+          "text_9": "Anzeigetext 9 (max. 8 Zeichen)",
+          "color_9": "Farbe 9",
+          "state_10": "HA-Zustand 10",
+          "text_10": "Anzeigetext 10 (max. 8 Zeichen)",
+          "color_10": "Farbe 10"
         }
       }
     },
     "error": {
       "entity_required": "Wähle eine Entität aus.",
       "invalid_range": "Maximum muss größer als Minimum sein; beide Werte müssen endlich sein.",
-      "invalid_thresholds": "Grenzwert 2 muss größer als Grenzwert 1 sein; beide müssen endlich sein.",
-      "invalid_status_states": "Die beiden Zustände müssen unterschiedlich und nicht leer sein.",
-      "reserved_status": "unknown und unavailable sind für die Behandlung fehlender Daten reserviert."
+      "invalid_thresholds": "Der Grenzwert muss endlich sein.",
+      "invalid_status_states": "Zustände müssen eindeutig und nicht leer sein.",
+      "reserved_status": "unknown und unavailable sind für die Behandlung fehlender Daten reserviert.",
+      "duplicate_threshold": "Jeder Grenzwert darf nur einmal vorkommen."
     }
   }
 }
