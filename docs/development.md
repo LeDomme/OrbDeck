@@ -169,7 +169,7 @@ data:
   timeout_s: 60
 ```
 
-Widgets are an override only; the saved clock is unchanged. Notifications can interrupt them and then return if the override is still active. Data stays in RAM when leaving the scene and is cleared by reboot; timeout and stale checks continue while hidden. Home Assistant must push values periodically; no arbitrary entity subscriptions or permanent widget configuration are implemented yet.
+Widgets are an override only; the saved clock is unchanged. Notifications can interrupt them and then return if the override is still active. Data stays in RAM when leaving the scene and is cleared by reboot; timeout and stale checks continue while hidden. Home Assistant must push values periodically; the experimental [HA companion](home-assistant.md) stores per-slot entity bindings and supplies those updates. No arbitrary ESP32-side entity subscriptions are implemented.
 
 Host test:
 ```sh

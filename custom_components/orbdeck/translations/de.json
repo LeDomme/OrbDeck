@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "OrbDeck auswählen",
+        "description": "Wähle ein verbundenes OrbDeck anhand seiner registrierten ESPHome-Aktionen.",
+        "data": {
+          "prefix": "ESPHome-Gerät"
+        }
+      }
+    },
+    "abort": {
+      "no_devices": "Keine kompatiblen OrbDeck-Aktionen gefunden. Verbinde das ESPHome-Gerät und installiere die aktuelle Firmware.",
+      "already_configured": "Dieses OrbDeck ist bereits eingerichtet."
+    },
+    "error": {
+      "no_devices": "Das Gerät ist nicht mehr verfügbar."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Orb auswählen",
+        "data": {
+          "slot": "Orb-Position (von links nach rechts)"
+        }
+      },
+      "widget": {
+        "title": "Orb {slot} konfigurieren",
+        "description": "Disabled deaktiviert die Anzeige. Leere Beschriftung und Einheit verwenden die Entitätsattribute. Min/Max gelten für Gauge, Progress und Graph. Der Graph sammelt Messwerte während HA läuft.",
+        "data": {
+          "kind": "Widget-Typ",
+          "entity_id": "Home-Assistant-Entität",
+          "label": "Beschriftung (max. 10 Zeichen)",
+          "unit": "Einheit überschreiben (max. 7 Zeichen)",
+          "color": "Akzentfarbe",
+          "decimals": "Nachkommastellen",
+          "minimum": "Minimum",
+          "maximum": "Maximum"
+        }
+      }
+    },
+    "error": {
+      "entity_required": "Wähle eine Entität aus.",
+      "invalid_range": "Maximum muss größer als Minimum sein; beide Werte müssen endlich sein."
+    }
+  }
+}

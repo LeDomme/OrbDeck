@@ -28,3 +28,7 @@ The clock preview uses a procedural Nixie-style fallback, optional locally prepa
 ## Runtime configuration
 
 Start with compiled templates; gradually expose a bounded, versioned scene configuration with persisted settings, without reflashing. A runtime editor or HA-side UI is a later milestone, not a requirement for hardware bring-up. Do not promise unlimited graphics storage on 4 MB flash.
+
+## Home Assistant companion preview
+
+The custom integration discovers available OrbDeck action prefixes through the existing ESPHome service registry. Each config entry stores a five-slot layout in HA options and periodically delivers current values via the native API actions. Explicit buttons activate or clear the Widgets override. The ESP32 remains independent of the companion for clock and notifications. Named layouts, recorder-backed graphs and threshold-based colors remain planned.

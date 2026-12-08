@@ -1,0 +1,48 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Select OrbDeck",
+        "description": "Choose a connected OrbDeck by its registered ESPHome action prefix.",
+        "data": {
+          "prefix": "ESPHome device"
+        }
+      }
+    },
+    "abort": {
+      "no_devices": "No compatible OrbDeck actions found. Connect the ESPHome device and install current firmware.",
+      "already_configured": "This OrbDeck is already configured."
+    },
+    "error": {
+      "no_devices": "The device is no longer available."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Select orb",
+        "data": {
+          "slot": "Orb position (left to right)"
+        }
+      },
+      "widget": {
+        "title": "Configure orb {slot}",
+        "description": "Choose Disabled to clear the orb. Empty label and unit use the entity attributes. Minimum and maximum apply to gauge, progress and graph. Graphs collect samples while HA is running.",
+        "data": {
+          "kind": "Widget type",
+          "entity_id": "Home Assistant entity",
+          "label": "Label (max 10 characters)",
+          "unit": "Unit override (max 7 characters)",
+          "color": "Accent color",
+          "decimals": "Decimal places",
+          "minimum": "Minimum",
+          "maximum": "Maximum"
+        }
+      }
+    },
+    "error": {
+      "entity_required": "Select an entity.",
+      "invalid_range": "Maximum must be greater than minimum; both must be finite."
+    }
+  }
+}

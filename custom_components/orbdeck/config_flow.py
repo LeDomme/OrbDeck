@@ -1,0 +1,112 @@
+"""Configure OrbDeck devices and their five widget slots."""
+
+import math
+import voluptuous as vol
+
+from homeassistant import config_entries
+from homeassistant.helpers import selector
+
+from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS
+
+
+def available_prefixes(hass):
+    """Discover registered OrbDeck API action groups, not network hosts."""
+    services = hass.services.async_services().get("esphome", {})
+    suffix = "_set_widget_style"
+    return sorted(
+        name[:-len(suffix)] for name in services
+        if name.endswith(suffix)
+        and all(f"{name[:-len(suffix)]}_{action}" in services
+                for action in REQUIRED_ACTIONS)
+    )
+
+
+class OrbDeckConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
+    """One config entry per existing ESPHome action group."""
+
+    VERSION = 1
+
+    async def async_step_user(self, user_input=None):
+        prefixes = available_prefixes(self.hass)
+        if not prefixes:
+            return self.async_abort(reason="no_devices")
+        errors = {}
+        if user_input is not None:
+            prefix = user_input[CONF_PREFIX]
+            if prefix not in prefixes:
+                errors["base"] = "no_devices"
+            else:
+                await self.async_set_unique_id(prefix)
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(
+                    title=f"OrbDeck ({prefix})", data={CONF_PREFIX: prefix}
+                )
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema({vol.Required(CONF_PREFIX): vol.In(prefixes)}),
+            errors=errors,
+        )
+
+    @staticmethod
+    def async_get_options_flow(config_entry):
+        return OrbDeckOptionsFlow()
+
+
+class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
+    """Select an orb and persist its binding in Home Assistant."""
+
+    async def async_step_init(self, user_input=None):
+        if user_input is not None:
+            self._slot = str(user_input["slot"])
+            return await self.async_step_widget()
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema({
+                vol.Required("slot", default="1"): vol.In(
+                    {str(i): f"Orb {i}" for i in range(1, 6)}
+                )
+            }),
+        )
+
+    async def async_step_widget(self, user_input=None):
+        slots = dict(self.config_entry.options.get(CONF_SLOTS, {}))
+        previous = slots.get(self._slot, {})
+        errors = {}
+        if user_input is not None:
+            kind = user_input["kind"]
+            if kind == "disabled":
+                slots.pop(self._slot, None)
+                return self.async_create_entry(title="", data={
+                    **self.config_entry.options, CONF_SLOTS: slots
+                })
+            if not user_input.get("entity_id"):
+                errors["entity_id"] = "entity_required"
+            elif kind in ("gauge", "progress", "graph") and (
+                not math.isfinite(user_input["minimum"])
+                or not math.isfinite(user_input["maximum"])
+                or not user_input["maximum"] > user_input["minimum"]
+                or not math.isfinite(user_input["maximum"] - user_input["minimum"])
+            ):
+                errors["maximum"] = "invalid_range"
+            if not errors:
+                slots[self._slot] = dict(user_input)
+                return self.async_create_entry(title="", data={
+                    **self.config_entry.options, CONF_SLOTS: slots
+                })
+            previous = user_input
+        schema = {
+            vol.Required("kind", default=previous.get("kind", "sensor")): vol.In(KINDS),
+            vol.Optional("entity_id"): selector.EntitySelector(),
+            vol.Optional("label", default=previous.get("label", "")): vol.All(str, vol.Length(max=10)),
+            vol.Optional("unit", default=previous.get("unit", "")): vol.All(str, vol.Length(max=7)),
+            vol.Required("color", default=previous.get("color", "teal")): vol.In(COLORS),
+            vol.Required("decimals", default=previous.get("decimals", 1)): vol.In([0, 1, 2, 3]),
+            vol.Required("minimum", default=previous.get("minimum", 0.0)): vol.Coerce(float),
+            vol.Required("maximum", default=previous.get("maximum", 100.0)): vol.Coerce(float),
+        }
+        return self.async_show_form(
+            step_id="widget",
+            description_placeholders={"slot": self._slot},
+            data_schema=self.add_suggested_values_to_schema(vol.Schema(schema), previous),
+            errors=errors,
+        )
