@@ -40,6 +40,16 @@ class OptionsTest(unittest.TestCase):
         self.assertEqual(normalize_slot({**data, "threshold_rules": [{"threshold": i, "color": "green"} for i in range(11)]})[1], "too_many_rules")
         self.assertEqual(normalize_slot({**data, "threshold_rules": [{"threshold": 10, "color": "green"}]*2})[1], "duplicate_threshold")
 
+    def test_decimals(self):
+        data = {"kind": "sensor", "entity_id": "sensor.temp"}
+        for n in range(5):
+            config, error = normalize_slot({**data, "decimals": float(n)})
+            self.assertIsNone(error)
+            self.assertEqual(config["decimals"], n)
+            self.assertIsInstance(config["decimals"], int)
+        for n in (-1, 5, 1.5, float("nan"), float("inf"), None):
+            self.assertEqual(normalize_slot({**data, "decimals": n})[1], "invalid_decimals")
+
     def test_status(self):
         data = {"kind": "status", "entity_id": "binary_sensor.test", "color": "blue",
                 "status_rules": [{"state": "on", "text": "ONLINE", "color": "green"}]}

@@ -21,6 +21,8 @@ class FormattingTest(unittest.TestCase):
 
     def test_numbers(self):
         self.assertEqual(fmt.pixel_value("21.5", 1), "21.5")
+        self.assertEqual(fmt.pixel_value("21.12345", 4), "21.1235")
+        self.assertEqual(fmt.pixel_value("12345.1234", 4), "12345.12")
         self.assertEqual(fmt.pixel_value("online", 1), "ONLINE")
         self.assertIsNone(fmt.finite_number("nan"))
         self.assertLessEqual(len(fmt.pixel_value("123456789", 2)), 8)

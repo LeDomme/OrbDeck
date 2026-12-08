@@ -139,7 +139,8 @@
       "reserved_status": "unknown and unavailable are reserved for missing data handling.",
       "duplicate_threshold": "Each threshold must be unique.",
       "too_many_rules": "At most ten rules per orb.",
-      "invalid_rule": "Invalid rule or color."
+      "invalid_rule": "Invalid rule or color.",
+      "invalid_decimals": "Decimal places must be a whole number between 0 and 4."
     }
   },
   "selector": {

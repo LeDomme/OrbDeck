@@ -46,6 +46,13 @@ def normalize_slot(data):
     ):
         return None, "invalid_range"
 
+    try:
+        decimals = float(data.get("decimals", 1))
+    except (ValueError, TypeError, OverflowError):
+        return None, "invalid_decimals"
+    if not math.isfinite(decimals) or not decimals.is_integer() or not 0 <= decimals <= 4:
+        return None, "invalid_decimals"
+
     rules = data.get("status_rules" if kind == "status" else "threshold_rules", [])
     if not isinstance(rules, list) or len(rules) > MAX_STYLE_RULES:
         return None, "too_many_rules"
@@ -83,7 +90,7 @@ def normalize_slot(data):
         "label": data.get("label", ""),
         "unit": data.get("unit", ""),
         "color": data.get("color", "teal"),
-        "decimals": data.get("decimals", 1),
+        "decimals": int(decimals),
         "minimum": minimum,
         "maximum": maximum,
         "graph_auto_scale": auto,

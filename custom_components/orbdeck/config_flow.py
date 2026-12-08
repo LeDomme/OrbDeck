@@ -101,7 +101,7 @@ def _slot_schema(values):
         optional("label", default=values.get("label", ""), visible=active): vol.All(str, vol.Length(max=10)),
         optional("unit", default=values.get("unit", ""), visible=active): vol.All(str, vol.Length(max=7)),
         required("color", default=values.get("color", "teal"), visible=active): _color_selector(),
-        required("decimals", default=values.get("decimals", 1), visible=numeric): vol.In([0, 1, 2, 3]),
+        required("decimals", default=values.get("decimals", 1), visible=numeric): selector.NumberSelector({"mode": "box", "min": 0, "max": 4, "step": 1}),
         required("minimum", default=values.get("minimum", 0.0), visible=ranged): selector.NumberSelector({"mode": "box", "step": "any"}),
         required("maximum", default=values.get("maximum", 100.0), visible=ranged): selector.NumberSelector({"mode": "box", "step": "any"}),
         required("graph_auto_scale", default=values.get("graph_auto_scale", True), visible=graph): bool,

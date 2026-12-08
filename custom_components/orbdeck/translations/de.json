@@ -139,7 +139,8 @@
       "reserved_status": "unknown und unavailable sind für die Behandlung fehlender Daten reserviert.",
       "duplicate_threshold": "Jeder Grenzwert darf nur einmal vorkommen.",
       "too_many_rules": "Maximal zehn Regeln pro Orb.",
-      "invalid_rule": "Ungültige Regel oder Farbe."
+      "invalid_rule": "Ungültige Regel oder Farbe.",
+      "invalid_decimals": "Nachkommastellen müssen eine ganze Zahl zwischen 0 und 4 sein."
     }
   },
   "selector": {
