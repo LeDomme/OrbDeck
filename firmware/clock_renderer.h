@@ -233,8 +233,14 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
   const auto accent = dim(Color((slot.rgb >> 16)&255, (slot.rgb >> 8)&255, slot.rgb&255),brightness);
   const auto white = dim(Color(240,240,240),brightness);
   const auto track = dim(Color(30,40,47),brightness);
+  if (slot.configured && slot.kind == WidgetKind::EMPTY && slot.fresh && !slot.value[0])
+    return;
   d.circle(120,120,112,dim(Color(24,35,42),brightness));
-  if (!slot.configured) {
+  if (slot.kind == WidgetKind::EMPTY && slot.configured && slot.fresh) {
+    draw_widget_text(d,slot.value,EMPTY_VALUE,muted);
+    return;
+  }
+  if (!slot.configured || slot.kind == WidgetKind::EMPTY) {
     draw_widget_text(d,"NO DATA",EMPTY_VALUE,muted);
     return;
   }

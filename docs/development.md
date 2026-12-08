@@ -192,3 +192,7 @@ g++ -std=c++17 -Wall -Wextra -pedantic tests/widget_layout_test.cpp -o /tmp/orbd
 - Disconnect HA and Wi-Fi and verify device does not reboot repeatedly. Reconnect and verify control resumes.
 - Only after a successful USB install test the authenticated OTA path.
 - Record ESPHome version, board, detected flash size, logs and observed display orientation. No real secrets in issues.
+
+## RGB and disabled-display firmware preview (beta 5)
+
+Existing color arguments accept the original names or `#RRGGBB` (case-insensitive hex). The renderer applies normal brightness scaling and RGB565 quantization. `set_empty_widget` accepts `slot` (1–5), `mode` (`blank`, `no_data`, `disabled`, `custom`), `text` (custom up to eight supported glyphs; otherwise ignored), and `ttl_s` (1–86400). State is volatile; expiry displays NO DATA. Blank means black pixels, not backlight power-off. The new action also identifies firmware supporting RGB. Recompile with the existing generated Nixie header substitution to preserve local images. Host tests and pinned firmware compilation/physical validation are pending.

@@ -87,6 +87,26 @@ int main() {
   assert(!styles.get(0).fresh);
   assert(styles.clear(1));
   assert(styles.get(0).sample_count == 0);
+  WidgetState extended;
+  auto rgb = [&](std::string color) {
+    return extended.set(1, std::string("TEMP"), std::string("12"), std::string("C"),
+                        -1, color, 10, 0);
+  };
+  assert(rgb("#fF0080") && extended.get(0).rgb == 0xFF0080);
+  assert(!rgb("#12345") && !rgb("#12345Z"));
+  auto empty = [&](std::string mode, std::string text, uint32_t now) {
+    return extended.set_empty(1, mode, text, 10, now);
+  };
+  assert(empty("blank", "", 0) && extended.get(0).kind == WidgetKind::EMPTY);
+  assert(extended.get(0).value[0] == 0);
+  auto empty_rev = extended.get(0).revision;
+  assert(empty("blank", "", 1) && extended.get(0).revision == empty_rev);
+  assert(empty("disabled", "", 2) && std::string(extended.get(0).value) == "DISABLED");
+  assert(empty("custom", "Pause", 4) && std::string(extended.get(0).value) == "PAUSE");
+  assert(!empty("custom", "", 5) && !empty("custom", "123456789", 5));
+  extended.expire(10004);
+  assert(!extended.get(0).fresh);
+  assert(rgb("#000000") && extended.get(0).kind == WidgetKind::SENSOR);
   SceneState scene;
   assert(scene.set_override(std::string("Widgets"),30,0));
   assert(scene.resolve(4,0).face == WIDGET_FACE);

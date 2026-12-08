@@ -40,6 +40,24 @@ class OptionsTest(unittest.TestCase):
         self.assertEqual(normalize_slot({**data, "threshold_rules": [{"threshold": i, "color": "green"} for i in range(11)]})[1], "too_many_rules")
         self.assertEqual(normalize_slot({**data, "threshold_rules": [{"threshold": 10, "color": "green"}]*2})[1], "duplicate_threshold")
 
+    def test_rgb_colors(self):
+        data = {"kind": "sensor", "entity_id": "sensor.test",
+                "color": [255, 0, 128], "threshold_rules": [{"threshold": 10, "color": "#aabbcc"}]}
+        config, error = normalize_slot(data)
+        self.assertIsNone(error)
+        self.assertEqual(config["color"], "#FF0080")
+        self.assertEqual(config["style_rules"][0]["color"], "#AABBCC")
+        for value in ("purple", "#123", [256, 0, 0], [1, 2]):
+            self.assertEqual(normalize_slot({**data, "color": value})[1], "invalid_color")
+
+    def test_empty_display(self):
+        for mode in ("blank", "disabled", "custom"):
+            config, error = normalize_slot({"kind": "disabled", "empty_mode": mode, "empty_text": "Pause"})
+            self.assertIsNone(error)
+            self.assertEqual(config["empty_mode"], mode)
+            self.assertEqual(slot_form_values(config)["empty_mode"], mode)
+        self.assertEqual(normalize_slot({"kind": "disabled", "empty_mode": "custom"})[1], "invalid_empty_display")
+
     def test_decimals(self):
         data = {"kind": "sensor", "entity_id": "sensor.temp"}
         for n in range(5):

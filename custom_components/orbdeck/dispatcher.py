@@ -16,6 +16,7 @@ from .const import CONF_PREFIX, POLL_SECONDS, REQUIRED_ACTIONS, TTL_SECONDS, DEF
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
 from .history import async_graph_history
 from .styles import resolve_style
+from .colors import legacy_color
 from .scenes import load_scenes
 from .rotation import CLOCK_STEP, load_rotation
 
@@ -47,7 +48,8 @@ class OrbDeckDispatcher:
         self._sent = {}
         self._entity_slots = {}
         for slot, config in self.slots.items():
-            self._entity_slots.setdefault(config["entity_id"], set()).add(int(slot))
+            if config.get("kind") != "disabled" and config.get("entity_id"):
+                self._entity_slots.setdefault(config["entity_id"], set()).add(int(slot))
         self._cleared = set()
         # A reload may replace the previous layout, even with the same scene ID.
         self._reset_slots = set(range(1, 6))
@@ -59,6 +61,9 @@ class OrbDeckDispatcher:
     def available(self):
         return all(self.hass.services.has_service("esphome", f"{self.prefix}_{a}")
                    for a in REQUIRED_ACTIONS)
+
+    def supports_extended_widgets(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_empty_widget")
 
     async def _call(self, action, data):
         await self.hass.services.async_call(
@@ -91,7 +96,8 @@ class OrbDeckDispatcher:
             self._unsubscribe_states = None
         self._entity_slots = {}
         for slot, config in self.slots.items():
-            self._entity_slots.setdefault(config["entity_id"], set()).add(int(slot))
+            if config.get("kind") != "disabled" and config.get("entity_id"):
+                self._entity_slots.setdefault(config["entity_id"], set()).add(int(slot))
         if self._entity_slots and self._unsubscribe is not None:
             self._unsubscribe_states = async_track_state_change_event(
                 self.hass, list(self._entity_slots), self._state_changed
@@ -320,7 +326,14 @@ class OrbDeckDispatcher:
     async def _refresh(self, sample_history=False, slots=None, query_history=True, force=True):
         for slot in (range(1, 6) if slots is None else sorted(slots)):
             cfg = self.slots.get(str(slot))
-            if not cfg:
+            if cfg and cfg.get("kind") == "disabled" and self.supports_extended_widgets():
+                await self._send_widget("set_empty_widget", {
+                    "slot": slot, "mode": cfg.get("empty_mode", "no_data"),
+                    "text": cfg.get("empty_text", ""), "ttl_s": TTL_SECONDS,
+                }, force)
+                self._cleared.discard(slot)
+                continue
+            if not cfg or cfg.get("kind") == "disabled":
                 if slot not in self._cleared:
                     await self._call("clear_widget", {"slot": slot})
                     self._cleared.add(slot)
@@ -343,6 +356,8 @@ class OrbDeckDispatcher:
             label = pixel_text(cfg.get("label") or state.name, 10, "SENSOR")
             unit = pixel_text(cfg.get("unit") or state.attributes.get("unit_of_measurement") or "", 7)
             custom_text, color = resolve_style(cfg, state.state, number)
+            if not self.supports_extended_widgets():
+                color = legacy_color(color)
             payload = {
                 "slot": slot, "label": label,
                 "value": (pixel_text(custom_text, 8, "--") if custom_text is not None

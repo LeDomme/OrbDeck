@@ -2,8 +2,12 @@
 
 import math
 
-from .const import COLORS, DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS
+from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS
 from .styles import MAX_STYLE_RULES, get_style_rules
+from .colors import normalize_color, rgb_array
+from .formatting import pixel_text
+
+EMPTY_MODES = ("no_data", "blank", "disabled", "custom")
 
 
 def slot_form_values(config):
@@ -12,6 +16,8 @@ def slot_form_values(config):
     kind = config.get("kind", "disabled")
     return {
         "kind": kind,
+        "empty_mode": config.get("empty_mode", "no_data"),
+        "empty_text": config.get("empty_text", ""),
         "entity_id": config.get("entity_id", ""),
         "label": config.get("label", ""),
         "unit": config.get("unit", ""),
@@ -30,7 +36,16 @@ def normalize_slot(data):
     """Validate form data and return a flat runtime config, or a section error."""
     kind = data.get("kind", "disabled")
     if kind == "disabled":
-        return None, None
+        mode = data.get("empty_mode", "no_data")
+        text = data.get("empty_text", "")
+        if mode not in EMPTY_MODES or not isinstance(text, str) or len(text) > 8:
+            return None, "invalid_empty_display"
+        if mode == "custom" and not text.strip():
+            return None, "invalid_empty_display"
+        if mode == "no_data":
+            return None, None
+        return {"kind": "disabled", "empty_mode": mode,
+                "empty_text": pixel_text(text, 8) if mode == "custom" else ""}, None
     if kind not in KINDS or not data.get("entity_id"):
         return None, "entity_required"
     try:
@@ -53,13 +68,16 @@ def normalize_slot(data):
     if not math.isfinite(decimals) or not decimals.is_integer() or not 0 <= decimals <= 4:
         return None, "invalid_decimals"
 
+    base = normalize_color(data.get("color", "teal"))
+    if base is None:
+        return None, "invalid_color"
     rules = data.get("status_rules" if kind == "status" else "threshold_rules", [])
     if not isinstance(rules, list) or len(rules) > MAX_STYLE_RULES:
         return None, "too_many_rules"
     normalized = []
     seen = set()
     for rule in rules:
-        if not isinstance(rule, dict) or rule.get("color") not in COLORS:
+        if not isinstance(rule, dict) or (color := normalize_color(rule.get("color"))) is None:
             return None, "invalid_rule"
         if kind == "status":
             state = rule.get("state", "").strip()
@@ -70,7 +88,7 @@ def normalize_slot(data):
             if folded in ("unknown", "unavailable"):
                 return None, "reserved_status"
             seen.add(folded)
-            normalized.append({"state": state, "text": text, "color": rule["color"]})
+            normalized.append({"state": state, "text": text, "color": color})
         else:
             try:
                 threshold = float(rule["threshold"])
@@ -81,7 +99,7 @@ def normalize_slot(data):
             if threshold in seen:
                 return None, "duplicate_threshold"
             seen.add(threshold)
-            normalized.append({"threshold": threshold, "color": rule["color"]})
+            normalized.append({"threshold": threshold, "color": color})
     if kind != "status":
         normalized.sort(key=lambda r: r["threshold"])
     return {
@@ -89,7 +107,7 @@ def normalize_slot(data):
         "entity_id": data["entity_id"],
         "label": data.get("label", ""),
         "unit": data.get("unit", ""),
-        "color": data.get("color", "teal"),
+        "color": base,
         "decimals": int(decimals),
         "minimum": minimum,
         "maximum": maximum,
@@ -97,3 +115,12 @@ def normalize_slot(data):
         "graph_minutes": data.get("graph_minutes", DEFAULT_GRAPH_MINUTES),
         "style_rules": normalized,
     }, None
+
+
+def native_form_values(config):
+    """HA's color_rgb selector takes arrays; keep the persisted schema unchanged."""
+    values = slot_form_values(config)
+    values["color"] = rgb_array(values["color"])
+    for key in ("threshold_rules", "status_rules"):
+        values[key] = [{**rule, "color": rgb_array(rule["color"])} for rule in values[key]]
+    return values

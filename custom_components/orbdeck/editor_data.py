@@ -4,7 +4,8 @@ import hashlib
 import json
 import re
 
-from .const import COLORS, GRAPH_PERIODS, KINDS
+from .const import GRAPH_PERIODS, KINDS
+from .colors import normalize_color
 from .options import normalize_slot
 from .scenes import MAX_SCENES, load_scenes, new_scene_id, scene_name_error, scene_options
 
@@ -32,6 +33,11 @@ def save_layout(options, scene_id, name, slots):
         if not isinstance(data, dict) or data.get("kind") not in KINDS:
             raise ValueError(f"Orb {key}: invalid kind")
         if data["kind"] == "disabled":
+            config, error = normalize_slot(data)
+            if error:
+                raise ValueError(f"Orb {key}: {error}")
+            if config is not None:
+                result[key] = config
             continue
         for field, limit in (("entity_id", 255), ("label", 10), ("unit", 7)):
             value = data.get(field, "")
@@ -39,7 +45,7 @@ def save_layout(options, scene_id, name, slots):
                 raise ValueError(f"Orb {key}: invalid {field}")
         if not re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", data.get("entity_id", "")):
             raise ValueError(f"Orb {key}: invalid entity ID")
-        if data.get("color") not in COLORS or data.get("graph_minutes") not in GRAPH_PERIODS:
+        if normalize_color(data.get("color")) is None or data.get("graph_minutes") not in GRAPH_PERIODS:
             raise ValueError(f"Orb {key}: invalid color or history period")
         if not isinstance(data.get("graph_auto_scale"), bool):
             raise ValueError(f"Orb {key}: invalid automatic scale")

@@ -5,7 +5,7 @@
 
 namespace orbdeck {
 
-enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH };
+enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY };
 inline constexpr size_t MAX_GRAPH_SAMPLES = 32;
 
 // Bounded volatile data; never persist live sensor values.
@@ -120,7 +120,17 @@ class WidgetState {
     else if (color == "red") next.rgb = 0xFF5252;
     else if (color == "blue") next.rgb = 0x62ACFF;
     else if (color == "white") next.rgb = 0xEEEEEE;
-    else return false;
+    else if (color.size() == 7 && color[0] == '#') {
+      next.rgb = 0;
+      for (size_t i = 1; i < 7; ++i) {
+        const char ch = color[i];
+        const int digit = ch >= '0' && ch <= '9' ? ch - '0' :
+                          ch >= 'A' && ch <= 'F' ? ch - 'A' + 10 :
+                          ch >= 'a' && ch <= 'f' ? ch - 'a' + 10 : -1;
+        if (digit < 0) return false;
+        next.rgb = (next.rgb << 4) | static_cast<uint32_t>(digit);
+      }
+    } else return false;
     next.kind = kind;
     next.sample_count = static_cast<uint8_t>(count);
     if (count) std::memcpy(next.samples, samples, count);
@@ -141,6 +151,29 @@ class WidgetState {
     return true;
   }
  public:
+  // Empty slots are volatile; a blank value means black pixels.
+  template<typename String>
+  bool set_empty(int32_t slot, const String &mode, const String &text,
+                 int32_t ttl_s, uint32_t now) {
+    if (slot < 1 || slot > 5 || ttl_s < 1 || ttl_s > 86400) return false;
+    WidgetSlot next;
+    next.kind = WidgetKind::EMPTY;
+    if (mode == "blank") {}
+    else if (mode == "no_data") std::memcpy(next.value, "NO DATA", 8);
+    else if (mode == "disabled") std::memcpy(next.value, "DISABLED", 9);
+    else if (mode == "custom") {
+      if (!copy_widget_text(next.value, text, false)) return false;
+    } else return false;
+    auto &old = slots_[slot - 1];
+    const bool same = old.configured && old.fresh && old.kind == WidgetKind::EMPTY &&
+        std::strcmp(next.value, old.value) == 0;
+    next.configured = next.fresh = true;
+    next.updated = now;
+    next.ttl_ms = uint32_t(ttl_s) * 1000u;
+    next.revision = old.revision + (same ? 0u : 1u);
+    old = next;
+    return true;
+  }
   bool clear(int32_t slot) {
     if (slot < 1 || slot > 5) return false;
     auto &old = slots_[slot - 1];
