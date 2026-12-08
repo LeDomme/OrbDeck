@@ -39,6 +39,8 @@ def resolve_style(config, state, number):
     Numeric rules use the raw unrounded sensor value; highest matching
     threshold wins. Status rules compare raw HA states case-insensitively.
     """
+    if config["kind"] != "status" and (number is None or not math.isfinite(number)):
+        return None, config["color"]
     base, rules = get_style_rules(config)
     if config["kind"] == "status":
         for rule in rules:
