@@ -10,7 +10,7 @@ namespace orbdeck {
 using esphome::Color;
 using esphome::display::Display;
 
-inline bool is_nixie_face(int face) { return face == 0 || face == 3; }
+inline bool is_nixie_face(int face) { return face == 0 || face == 3 || face == 4; }
 
 enum Glyph : int { COLON_ON = 10, COLON_OFF = 11, DASH = 12, BLANK = 13 };
 

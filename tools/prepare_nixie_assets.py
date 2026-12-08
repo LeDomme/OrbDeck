@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Prepare original Info Orbs and optional Nixie HD artwork for local builds."""
+"""Prepare three optional Nixie artwork styles for local builds."""
+import argparse
 import hashlib
 from pathlib import Path
 from urllib.request import urlopen
@@ -26,6 +27,7 @@ FILES = {
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = ROOT / "assets" / "nixie-local"
 HD = ROOT / "assets" / "nixie-hd"
+GLOW = ROOT / "assets" / "nixie"
 OUT = ROOT / "firmware" / "clock_assets_generated.h"
 
 def git_sha(data):
@@ -37,20 +39,26 @@ def array(name, values, ctype="uint8_t"):
         for i in range(0, len(values), 32)
     ) + "\n};\n"
 
-TILE_PIXELS = 240 * 8
+OUTPUT_SIZE = 240
+TILE_LINES = 12
 
-def encode_glyph(parts, name, image):
+def encode_glyph(parts, name, image, source_size):
     image = image.convert("RGB")
     if image.size != (240, 240):
         raise ValueError(f"{name}: expected 240x240, got {image.size}")
+    if source_size != OUTPUT_SIZE:
+        image = image.resize((source_size, source_size), Image.Resampling.LANCZOS)
     indexed = image.quantize(colors=256, method=Image.Quantize.MEDIANCUT)
     palette = (indexed.getpalette() + [0] * 768)[:768]
     pixels = indexed.tobytes()
     packed = bytearray()
     offsets = [0]
-    for i in range(0, len(pixels), TILE_PIXELS):
-        raw = pixels[i:i + TILE_PIXELS]
-        chunk = lz4.block.compress(raw, store_size=False)
+    for y in range(0, OUTPUT_SIZE, TILE_LINES):
+        first = y * source_size // OUTPUT_SIZE
+        last = min(source_size, (y + TILE_LINES - 1) * source_size // OUTPUT_SIZE
+                   + 1 + (source_size != OUTPUT_SIZE))
+        raw = pixels[first * source_size:last * source_size]
+        chunk = lz4.block.compress(raw, store_size=False, mode="high_compression", compression=12)
         if len(chunk) >= len(raw):
             chunk = raw
         else:
@@ -65,12 +73,26 @@ def encode_glyph(parts, name, image):
     return len(packed) + len(palette) + 2 * len(offsets)
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--asset-size", choices=[160, 240], type=int,
+                        help="Stored artwork size; defaults to 160 with new Nixie assets, otherwise 240")
+    args = parser.parse_args()
+    optional = {}
+    for style, directory in [("hd", HD), ("glow", GLOW)]:
+        files = [directory / f"{name}.png" for name in FILES]
+        if any(path.exists() for path in files):
+            if not all(path.is_file() for path in files):
+                raise RuntimeError(f"Incomplete {style} set: extract all twelve PNG files")
+            optional[style] = files
+    source_size = args.asset_size or (160 if "glow" in optional else 240)
+    print(f"Stored artwork: {source_size}x{source_size}; display output: 240x240")
     CACHE.mkdir(parents=True, exist_ok=True)
     parts = [
-        '#pragma once\n#include <cstdint>\n#include <cstring>\n#include "esphome/components/display/display.h"\n',
+        '#pragma once\n#include <algorithm>\n#include <cstdint>\n#include <cstring>\n#include "esphome/components/display/display.h"\n',
         "// Local conversion of original Info Orbs artwork, pinned revision " + REV + "\n",
         "// Do not redistribute original assets without verifying artwork provenance and rights.\n",
         "namespace orbdeck {\n",
+        f"inline constexpr int NIXIE_SOURCE_SIZE = {source_size};\n",
         "struct NixieGlyph { const uint8_t *pixels; const uint8_t *palette; const uint16_t *offsets; };\n",
     ]
     total = 0
@@ -85,30 +107,25 @@ def main():
             raise RuntimeError(f"Git blob hash mismatch for {name}; remove invalid cache file if present")
         path.write_bytes(data)
         with Image.open(BytesIO(data)) as original:
-            total += encode_glyph(parts, "original_" + name, original)
+            total += encode_glyph(parts, "original_" + name, original, source_size)
         print(f"Prepared original {name}.jpg")
-    hd_files = [HD / f"{name}.png" for name in FILES]
-    has_hd = any(path.exists() for path in hd_files)
-    if has_hd and not all(path.is_file() for path in hd_files):
-        raise RuntimeError("Incomplete Nixie HD asset set; extract all twelve PNG files")
-    if has_hd:
-        for name, path in zip(FILES, hd_files):
+    for style, files in optional.items():
+        for name, path in zip(FILES, files):
             with Image.open(path) as image:
-                total += encode_glyph(parts, "hd_" + name, image)
-            print(f"Prepared HD {name}.png")
-    else:
-        print("No Nixie HD assets present; HD mode will use original graphics")
-    for style in ["original"] + (["hd"] if has_hd else []):
+                total += encode_glyph(parts, style + "_" + name, image, source_size)
+            print(f"Prepared {style} {name}.png")
+    for style in ["original", *optional]:
         parts.append("inline constexpr NixieGlyph nixie_" + style + "[] = {" + ",".join(
             "{pixels_" + style + "_" + n + ",palette_" + style + "_" + n + ",offsets_" + style + "_" + n + "}"
             for n in FILES
         ) + "};\n")
-    if not has_hd:
-        parts.append("inline constexpr auto &nixie_hd = nixie_original;\n")
+    for style in ["hd", "glow"]:
+        if style not in optional:
+            print(f"No {style} assets; that face will use original graphics")
+            parts.append(f"inline constexpr auto &nixie_{style} = nixie_original;\n")
     parts.append(r"""
-// Decode a bounded raw LZ4 block, or the uncompressed 1920-byte tile.
-inline bool decode_nixie_tile(const uint8_t *src, size_t size, uint8_t *dst) {
-  constexpr size_t N = 240 * 8;
+// Decode a bounded raw LZ4 block, or an uncompressed source tile.
+inline bool decode_nixie_tile(const uint8_t *src, size_t size, uint8_t *dst, size_t N) {
   if (size == N) { std::memcpy(dst, src, N); return true; }
   size_t in = 0, out = 0;
   auto length = [&](size_t n, size_t &result) -> bool {
@@ -148,14 +165,27 @@ inline bool decode_nixie_tile(const uint8_t *src, size_t size, uint8_t *dst) {
   return out == N;
 }
 
-// Interleave 8-line strips across dirty orbs, using a shared aligned
+// Blend two RGB565 colors using an integer weight in thirds.
+// Channel-wise interpolation avoids cross-channel carries.
+inline uint16_t mix_nixie565(uint16_t a, uint16_t b, unsigned w) {
+  if (!w || a == b) return a;
+  const unsigned v = 3 - w;
+  const unsigned r = (((a >> 11) * v + (b >> 11) * w + 1) / 3);
+  const unsigned g = ((((a >> 5) & 63) * v + ((b >> 5) & 63) * w + 1) / 3);
+  const unsigned blue = (((a & 31) * v + (b & 31) * w + 1) / 3);
+  return (r << 11) | (g << 5) | blue;
+}
+
+// Interleave 12-line strips across dirty orbs, using a shared aligned
 // RGB565 tile, one indexed tile and five palette tables.
 inline void draw_nixie_group(esphome::display::Display *const panels[5],
                              const int glyphs[5], const bool dirty[5],
-                             int brightness, bool hd, bool handled[5]) {
-  constexpr int WIDTH = 240, HEIGHT = 240, LINES = 8;
+                             int brightness, int face, bool handled[5]) {
+  constexpr int WIDTH = 240, HEIGHT = 240, LINES = 12;
+  constexpr int S = NIXIE_SOURCE_SIZE;
+  static_assert(S == 160 || S == 240);
   alignas(4) static uint8_t tile[WIDTH * LINES * 2];
-  static uint8_t indices[WIDTH * LINES];
+  static uint8_t indices[S * (S == 160 ? 9 : LINES)];
   static uint16_t colors[5][256];
   const NixieGlyph *assets[5] = {};
   bool any = false;
@@ -164,7 +194,7 @@ inline void draw_nixie_group(esphome::display::Display *const panels[5],
     int glyph = glyphs[slot];
     if (glyph == 13) glyph = 11;
     if (glyph < 0 || glyph >= 12) continue;
-    assets[slot] = hd ? &nixie_hd[glyph] : &nixie_original[glyph];
+    assets[slot] = face == 4 ? &nixie_glow[glyph] : face == 3 ? &nixie_hd[glyph] : &nixie_original[glyph];
     const auto *palette = assets[slot]->palette;
     for (int i = 0; i < 256; ++i) {
       const unsigned r = palette[3*i] * brightness / 100;
@@ -183,15 +213,39 @@ inline void draw_nixie_group(esphome::display::Display *const panels[5],
       if (!asset) continue;
       const auto begin = asset->offsets[block];
       const auto size = asset->offsets[block+1] - begin;
-      if (!decode_nixie_tile(asset->pixels + begin, size, indices)) {
+      const int first = y * S / HEIGHT;
+      const int last = std::min(S, (y + LINES - 1) * S / HEIGHT + 1 + (S != WIDTH));
+      const size_t count = (last - first) * S;
+      if (!decode_nixie_tile(asset->pixels + begin, size, indices, count)) {
         handled[slot] = false;
         assets[slot] = nullptr;
         continue;
       }
-      for (int i = 0; i < WIDTH * LINES; ++i) {
-        const auto color = colors[slot][indices[i]];
-        tile[2*i] = color >> 8;
-        tile[2*i+1] = color & 0xFF;
+      if constexpr (S == WIDTH) {
+        for (int i = 0; i < WIDTH * LINES; ++i) {
+          const auto color = colors[slot][indices[i]];
+          tile[2*i] = color >> 8;
+          tile[2*i+1] = color & 0xFF;
+        }
+      } else {
+        // 160 -> 240: bilinear interpolation, with one overlap row in each source tile.
+        const auto *pal = colors[slot];
+        for (int j = 0; j < LINES; ++j) {
+          const int sy = (y + j) * 2 / 3 - first;
+          const int sy1 = std::min(sy + 1, last - first - 1);
+          const unsigned fy = (y + j) * 2 % 3;
+          for (int x = 0; x < WIDTH; ++x) {
+            const int sx = x * 2 / 3;
+            const int sx1 = std::min(sx + 1, S - 1);
+            const unsigned fx = x * 2 % 3;
+            const auto upper = mix_nixie565(pal[indices[sy*S+sx]], pal[indices[sy*S+sx1]], fx);
+            const auto lower = mix_nixie565(pal[indices[sy1*S+sx]], pal[indices[sy1*S+sx1]], fx);
+            const auto color = mix_nixie565(upper, lower, fy);
+            const int i = j * WIDTH + x;
+            tile[2*i] = color >> 8;
+            tile[2*i+1] = color & 0xFF;
+          }
+        }
       }
       panels[slot]->draw_pixels_at(0, y, WIDTH, LINES, tile,
                                   esphome::display::COLOR_BITNESS_565, true);
