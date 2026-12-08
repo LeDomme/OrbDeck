@@ -15,14 +15,14 @@ Implemented preview: persistent Clock Face < one automation face override < one 
 
 ## Clock
 
-The clock preview uses a procedural Nixie-style fallback, optional locally prepared original photographs and a seven-segment digital face. Three Nixie photo styles share one tiled rendering pipeline. Future visual styles may include VFD (vacuum fluorescent display) and retro hi-fi meter/clock faces. Prefer procedural rendering where practical to preserve application flash. Individual per-orb widgets and custom faces remain planned. Use SNTP and native API time synchronization as independent inputs to the same system clock, with a shared explicit configurable timezone; when never synchronized, show an explicit unsynced state rather than invented time. No battery-backed RTC is assumed. Refresh only changed digits/colon, not all five orbs each second. Software brightness is not physical backlight control.
+The clock preview uses a procedural Nixie-style fallback, optional locally prepared original photographs and a seven-segment digital face. Three Nixie photo styles share one tiled rendering pipeline. Future visual styles may include VFD (vacuum fluorescent display) and retro hi-fi meter/clock faces. Prefer procedural rendering where practical to preserve application flash. An initial five-slot Widgets override accepts bounded text, value, unit, accent color and optional progress independently per panel. Data is volatile, with monotonic per-slot expiry and stale/empty display states. Identical pushes renew TTL without redraw. Additional widget types and custom faces remain planned. Use SNTP and native API time synchronization as independent inputs to the same system clock, with a shared explicit configurable timezone; when never synchronized, show an explicit unsynced state rather than invented time. No battery-backed RTC is assumed. Refresh only changed digits/colon, not all five orbs each second. Software brightness is not physical backlight control.
 
 ## Planned HA surface
 
 - Select: base scene, clock face, time format.
 - Numbers: software brightness, cycle interval; switch: auto cycle, night mode; buttons: next, previous, redraw.
 - Read-only effective scene and connection/health state.
-- Implemented API actions: set_scene_override, clear_scene_override, show_notification, dismiss_notification; see development.md for arguments. Future API: push validated widget data, multiple identified override layers.
+- Implemented API actions: set_scene_override, clear_scene_override, show_notification, dismiss_notification; see development.md for arguments. Implemented widget actions: set_widget and clear_widget. Future API: multiple identified override layers and richer widget types.
 - No arbitrary remote code execution. Bound string lengths, widget counts, update frequencies and durations.
 
 ## Runtime configuration

@@ -7,6 +7,7 @@ namespace orbdeck {
 
 // Keep existing face indices stable: ESPHome restores the selected index.
 inline constexpr int NOTIFICATION_FACE = 5;
+inline constexpr int WIDGET_FACE = 6;
 inline constexpr const char *FACE_NAMES[] = {
     "Nixie Info Orb", "Digital", "Test Pattern", "Nixie HD", "Nixie"
 };
@@ -46,6 +47,7 @@ class SceneState {
     for (int i = 0; i < FACE_COUNT; ++i) {
       if (name == FACE_NAMES[i]) { face = i; break; }
     }
+    if (name == "Widgets") face = WIDGET_FACE;
     if (face < 0) return false;
     override_face_ = face;
     override_.set(now, uint32_t(timeout_s) * 1000u);
@@ -100,6 +102,7 @@ inline SceneState &scene_state() {
 }
 inline const char *scene_name(int face) {
   return face == NOTIFICATION_FACE ? "Notification" :
+         face == WIDGET_FACE ? "Widgets" :
          face >= 0 && face < FACE_COUNT ? FACE_NAMES[face] : "Unknown";
 }
 inline const char *layer_name(SceneLayer layer) {

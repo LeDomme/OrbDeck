@@ -15,6 +15,7 @@ esphome:
     - shared_reset.h
     - panel_startup.h
     - scene_state.h
+    - widget_state.h
     - clock_renderer.h
     - ${nixie_assets_header}
   on_boot:
@@ -57,6 +58,32 @@ api:
     key: !secret api_encryption_key
   reboot_timeout: 0s
   actions:
+    - action: set_widget
+      variables:
+        slot: int
+        label: string
+        value: string
+        unit: string
+        progress: int
+        color: string
+        ttl_s: int
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().set(slot, label, value, unit, progress, color, ttl_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected widget update: invalid slot, text, color, progress or TTL");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: clear_widget
+      variables:
+        slot: int
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().clear(slot))
+              ESP_LOGW("orbdeck", "Rejected widget clear: invalid slot");
+        - script.execute:
+            id: render_clock
+            force: false
     - action: set_scene_override
       variables:
         face_name: string
@@ -415,7 +442,9 @@ script:
           const auto old = orbdeck::clock_frame();
           const auto now = id(wall_clock).now();
           const int base = id(clock_face).active_index().value_or(4);
-          const auto choice = orbdeck::scene_state().resolve(base, millis());
+          const uint32_t tick = millis();
+          orbdeck::widget_state().expire(tick);
+          const auto choice = orbdeck::scene_state().resolve(base, tick);
           const int face = choice.face;
           const bool twelve_hour = id(clock_format).active_index().value_or(0) == 1;
           const float brightness = id(clock_brightness).state;
@@ -424,6 +453,10 @@ script:
             for (int i = 0; i < 5; ++i)
               next.glyph[i] = orbdeck::scene_state().message()[i];
           }
+          if (face == orbdeck::WIDGET_FACE) {
+            for (int i = 0; i < 5; ++i)
+              next.widgets[i] = orbdeck::widget_state().get(i);
+          }
           orbdeck::clock_frame() = next;
           static int last_layer = -1;
           if (old.face != next.face || last_layer != static_cast<int>(choice.layer)) {
@@ -431,7 +464,7 @@ script:
             id(scene_layer).publish_state(orbdeck::layer_name(choice.layer));
             last_layer = static_cast<int>(choice.layer);
           }
-          if (now.is_valid() && old.glyph[1] == orbdeck::DASH && next.face != 2 && next.face != orbdeck::NOTIFICATION_FACE)
+          if (now.is_valid() && old.glyph[1] == orbdeck::DASH && next.face != 2 && next.face != orbdeck::NOTIFICATION_FACE && next.face != orbdeck::WIDGET_FACE)
             ESP_LOGI("orbdeck", "First valid clock frame: %02d:%02d:%02d", now.hour, now.minute, now.second);
           const uint32_t started = millis();
           bool dirty[5];

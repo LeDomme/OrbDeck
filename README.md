@@ -19,7 +19,7 @@ OrbDeck is an independent, local-first ESPHome firmware project for the original
 
 See [development and flashing](docs/development.md), [hardware](hardware/README.md), [architecture](docs/architecture.md), [roadmap](docs/roadmap.md) and [agent instructions](AGENTS.md).
 
-The first target is [firmware/orbdeck-test.yaml](firmware/orbdeck-test.yaml). It now offers Nixie Info Orb, Nixie, Nixie HD, Digital and Test Pattern scenes, SNTP time, persistent clock settings, local buttons, a remote redraw button and runtime diagnostics. See [development](docs/development.md) for optional local preparation of the original Info Orbs Nixie photographs. The initial scene layer preview adds temporary face overrides and five-character notifications through native HA actions, with automatic return to the base clock. See the development guide for examples. This is a preview, not a production release.
+The first target is [firmware/orbdeck-test.yaml](firmware/orbdeck-test.yaml). It now offers Nixie Info Orb, Nixie, Nixie HD, Digital and Test Pattern scenes, SNTP time, persistent clock settings, local buttons, a remote redraw button and runtime diagnostics. See [development](docs/development.md) for optional local preparation of the original Info Orbs Nixie photographs. The initial scene layer preview adds temporary face overrides and five-character notifications through native HA actions, with automatic return to the base clock. The Widgets override accepts independent live text/value/progress data for each orb with expiration and stale state handling. See the development guide for examples. This is a preview, not a production release.
 
 ## Attribution and license
 

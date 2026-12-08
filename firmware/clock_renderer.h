@@ -5,6 +5,7 @@
 #include <cstdint>
 #include "esphome/components/display/display.h"
 #include "scene_state.h"
+#include "widget_state.h"
 
 namespace orbdeck {
 
@@ -19,6 +20,7 @@ struct ClockFrame {
   int face = -1;
   int brightness = 100;
   int glyph[5] = {DASH, DASH, COLON_OFF, DASH, DASH};
+  WidgetSlot widgets[5];
   int ampm = 0; // 0 = not shown, 1 = AM, 2 = PM
 };
 
@@ -41,7 +43,7 @@ inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float 
   frame.face = face;
   frame.brightness = std::isfinite(brightness)
       ? std::max(10, std::min(100, static_cast<int>(brightness))) : 100;
-  if (face == NOTIFICATION_FACE || face == 2 || !now.is_valid())
+  if (face == NOTIFICATION_FACE || face == WIDGET_FACE || face == 2 || !now.is_valid())
     return frame;
   int hour = now.hour;
   if (twelve_hour) {
@@ -58,6 +60,8 @@ inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float 
 }
 
 inline bool slot_changed(const ClockFrame &a, const ClockFrame &b, int slot) {
+  if (a.face == WIDGET_FACE && b.face == WIDGET_FACE)
+    return a.brightness != b.brightness || a.widgets[slot].revision != b.widgets[slot].revision;
   return a.face != b.face || a.brightness != b.brightness ||
          a.glyph[slot] != b.glyph[slot] || (slot == 2 && a.ampm != b.ampm);
 }
@@ -137,7 +141,7 @@ inline void draw_ampm(Display &d, int ampm, Color c) {
         if (letters[l][y] & (4u >> x)) d.filled_rectangle(160+l*16+x*4,111+y*4,4,4,c);
 }
 
-inline void draw_notification(Display &d, int glyph, int brightness) {
+inline void draw_bitmap_char(Display &d, int glyph, int x, int y, int step, int dot, Color lit) {
   // A small fixed 5x7 bitmap font, no external artwork or font cache.
   static constexpr uint8_t font[][7] = {
     {14,17,17,31,17,17,17}, // A
@@ -179,16 +183,56 @@ inline void draw_notification(Display &d, int glyph, int brightness) {
     {4,4,4,4,4,0,4}, // !
     {0,0,0,31,0,0,0}, // -
     {14,17,1,2,4,0,4}, // ?
+    {0,0,0,0,0,6,6}, // .
+    {0,0,0,0,6,6,4}, // ,
+    {17,2,4,8,17,0,0}, // %
+    {1,1,2,4,8,16,16}, // /
+    {0,4,4,31,4,4,0}, // +
+    {0,6,6,0,6,6,0}, // :
   };
   int index = glyph >= 'A' && glyph <= 'Z' ? glyph - 'A' :
               glyph >= '0' && glyph <= '9' ? 26 + glyph - '0' :
-              glyph == '!' ? 36 : glyph == '-' ? 37 : glyph == '?' ? 38 : -1;
+              glyph == '!' ? 36 : glyph == '-' ? 37 : glyph == '?' ? 38 :
+              glyph == '.' ? 39 : glyph == ',' ? 40 : glyph == '%' ? 41 :
+              glyph == '/' ? 42 : glyph == '+' ? 43 : glyph == ':' ? 44 : -1;
   if (index < 0) return;
-  const Color lit = dim(Color(255,176,48),brightness);
   for (int row = 0; row < 7; ++row)
     for (int col = 0; col < 5; ++col)
       if (font[index][row] & (16u >> col))
-        d.filled_rectangle(60 + col*24,36 + row*24,20,20,lit);
+        d.filled_rectangle(x + col*step,y + row*step,dot,dot,lit);
+}
+
+inline void draw_notification(Display &d, int glyph, int brightness) {
+  draw_bitmap_char(d, glyph, 60, 36, 24, 20, dim(Color(255,176,48),brightness));
+}
+
+inline void draw_widget_text(Display &d, const char *text, int cy, int max_step, Color color) {
+  const int n = static_cast<int>(std::strlen(text));
+  if (!n) return;
+  const int step = std::max(1, std::min(max_step, 176 / (6*n-1)));
+  const int width = (6*n-1)*step;
+  const int x = (240-width)/2;
+  for (int i = 0; i < n; ++i)
+    draw_bitmap_char(d, text[i], x+i*6*step, cy-7*step/2, step, std::max(1,step-1), color);
+}
+
+inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
+  const auto muted = dim(Color(130,145,155),brightness);
+  const auto accent = dim(Color((slot.rgb >> 16)&255, (slot.rgb >> 8)&255, slot.rgb&255),brightness);
+  const auto white = dim(Color(240,240,240),brightness);
+  d.circle(120,120,112,dim(Color(24,35,42),brightness));
+  if (!slot.configured) {
+    draw_widget_text(d,"NO DATA",120,4,muted);
+    return;
+  }
+  draw_widget_text(d,slot.label,57,4,accent);
+  draw_widget_text(d,slot.fresh ? slot.value : "--",112,9,slot.fresh ? white : muted);
+  draw_widget_text(d,slot.fresh ? slot.unit : "STALE",155,4,muted);
+  if (slot.fresh && slot.progress >= 0) {
+    d.filled_rectangle(55,180,130,8,dim(Color(30,40,47),brightness));
+    const int width = 130*slot.progress/100;
+    if (width > 0) d.filled_rectangle(55,180,width,8,accent);
+  }
 }
 
 inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
@@ -200,6 +244,10 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     return;
   }
   d.fill(Color(0,0,0));
+  if (frame.face == WIDGET_FACE) {
+    draw_widget(d, frame.widgets[slot], bright);
+    return;
+  }
   const int glyph = frame.glyph[slot];
   if (frame.face == NOTIFICATION_FACE) {
     draw_notification(d, glyph, bright);

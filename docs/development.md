@@ -92,7 +92,7 @@ data:
   timeout_s: 30
 ```
 
-Allowed face names: Nixie Info Orb, Digital, Test Pattern, Nixie HD, Nixie. Timeout range: 0–86400 seconds; 0 means until cleared or rebooted.
+Allowed face names: Nixie Info Orb, Digital, Test Pattern, Nixie HD, Nixie, Widgets. Timeout range: 0–86400 seconds; 0 means until cleared or rebooted.
 
 ```yaml
 action: esphome.orbdeck_test_show_notification
@@ -110,7 +110,41 @@ g++ -std=c++17 -Wall -Wextra -pedantic tests/scene_state_test.cpp -o /tmp/orbdec
 /tmp/orbdeck-scene-test
 ```
 
-Hardware acceptance: all nine initial scene checks were confirmed by the user on commit e304ee0 (notification, expiry, override, priority, return to override, manual clear, effective scene, layer, reboot restoration). Repeat after changes as needed. Start with Nixie as the base, override Digital for 30 seconds, then show DRUCK for 10 seconds. Confirm notification -> Digital (if still active) -> Nixie. Change base while an override is active; confirm the newly selected base returns. Test Return to Default and reboot during a notification. Verify new action discovery and memory/flash usage. Per-orb data widgets are not implemented yet.
+Hardware acceptance: all nine initial scene checks were confirmed by the user on commit e304ee0 (notification, expiry, override, priority, return to override, manual clear, effective scene, layer, reboot restoration). Repeat after changes as needed. Start with Nixie as the base, override Digital for 30 seconds, then show DRUCK for 10 seconds. Confirm notification -> Digital (if still active) -> Nixie. Change base while an override is active; confirm the newly selected base returns. Test Return to Default and reboot during a notification. Verify new action discovery and memory/flash usage. The initial scene-layer tests (notification, expiry, priority, manual return, effective scene/layer and reboot) were reported successful on one device.
+
+## Five-slot widgets preview
+
+Slots 1–5 run left to right. Push values with the native HA action:
+
+```yaml
+action: esphome.orbdeck_test_set_widget
+data:
+  slot: 1
+  label: TEMP
+  value: "21.5"
+  unit: C
+  progress: -1
+  color: teal
+  ttl_s: 120
+```
+
+All fields are required. Label: 1–10 characters; value: 1–8 characters; unit: 0–7 characters. ASCII letters, numbers, spaces and . , % / + - ! ? : are accepted, lowercase becomes uppercase. Use C rather than the degree symbol. Progress: -1 hides bar, 0–100 displays a percentage bar. Colors: teal, green, amber, red, blue, white (lowercase). TTL: 1–86400 seconds, renewed by every valid push. Identical values do not redraw. Stale values show -- / STALE and hide the bar. Unconfigured slots show NO DATA. Invalid pushes leave prior data intact. Clear a slot with esphome.orbdeck_test_clear_widget and slot: 1–5.
+
+Activate the widgets through the existing action:
+```yaml
+action: esphome.orbdeck_test_set_scene_override
+data:
+  face_name: Widgets
+  timeout_s: 60
+```
+
+Widgets are an override only; the saved clock is unchanged. Notifications can interrupt them and then return if the override is still active. Data stays in RAM when leaving the scene and is cleared by reboot; timeout and stale checks continue while hidden. Home Assistant must push values periodically; no arbitrary entity subscriptions or permanent widget configuration are implemented yet.
+
+Host test:
+```sh
+g++ -std=c++17 -Wall -Wextra -pedantic tests/widget_state_test.cpp -o /tmp/orbdeck-widget-test
+/tmp/orbdeck-widget-test
+```
 
 ## Acceptance criteria
 
