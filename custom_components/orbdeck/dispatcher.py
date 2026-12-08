@@ -16,6 +16,7 @@ from .const import CONF_PREFIX, CONF_SLOTS, POLL_SECONDS, REQUIRED_ACTIONS, TTL_
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
 from .history import async_graph_history
 from .styles import resolve_style
+from .scenes import load_scenes
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -26,7 +27,9 @@ class OrbDeckDispatcher:
     def __init__(self, hass, entry):
         self.hass = hass
         self.prefix = entry.data[CONF_PREFIX]
-        self.slots = dict(entry.options.get(CONF_SLOTS, {}))
+        self.scenes = load_scenes(entry.options)
+        self.scene_id = next(iter(self.scenes))
+        self.slots = dict(self.scenes[self.scene_id]["slots"])
         self._lock = asyncio.Lock()
         self._stopped = False
         self._unsubscribe = None
@@ -39,6 +42,7 @@ class OrbDeckDispatcher:
         for slot, config in self.slots.items():
             self._entity_slots.setdefault(config["entity_id"], set()).add(int(slot))
         self._cleared = set()
+        self._reset_slots = set()
         self._history = {i: deque(maxlen=32) for i in range(1, 6)}
         self._had_error = False
         self._recorder_cache = {}
@@ -61,19 +65,76 @@ class OrbDeckDispatcher:
             return
         await self._call(action, payload)
         self._sent[slot] = signature
+        self._reset_slots.discard(slot)
 
     @callback
     def start(self):
         self._unsubscribe = async_track_time_interval(
             self.hass, self._tick, timedelta(seconds=POLL_SECONDS)
         )
-        if self._entity_slots:
+        self._subscribe_scene()
+        self._pending_slots.update(range(1, 6))
+        self._schedule_batch()
+
+    @callback
+    def _subscribe_scene(self):
+        if self._unsubscribe_states is not None:
+            self._unsubscribe_states()
+            self._unsubscribe_states = None
+        self._entity_slots = {}
+        for slot, config in self.slots.items():
+            self._entity_slots.setdefault(config["entity_id"], set()).add(int(slot))
+        if self._entity_slots and self._unsubscribe is not None:
             self._unsubscribe_states = async_track_state_change_event(
                 self.hass, list(self._entity_slots), self._state_changed
             )
-            # Prime current values without waiting for the first periodic tick.
+
+    @callback
+    def _bind_scene(self, scene_id):
+        if scene_id == self.scene_id:
+            return
+        self.scene_id = scene_id
+        self.slots = dict(self.scenes[scene_id]["slots"])
+        self._pending_slots.clear()
+        self._cleared.clear()
+        self._sent.clear()
+        self._reset_slots = set(range(1, 6))
+        for history in self._history.values():
+            history.clear()
+        self._recorder_cache.clear()
+        self._graph_sources.clear()
+        self._subscribe_scene()
+
+    @property
+    def scene_names(self):
+        return [scene["name"] for scene in self.scenes.values()]
+
+    @property
+    def selected_scene(self):
+        return self.scenes[self.scene_id]["name"]
+
+    async def restore_scene(self, scene_id):
+        """Restore the selected layout without activating a display override."""
+        async with self._lock:
+            if self._stopped or scene_id not in self.scenes:
+                return
+            self._bind_scene(scene_id)
             self._pending_slots.update(range(1, 6))
-            self._schedule_batch()
+            if self._unsubscribe is not None:
+                self._schedule_batch()
+
+    async def select_scene(self, name):
+        """Explicit selection pushes the chosen layout and shows it indefinitely."""
+        async with self._lock:
+            if self._stopped or not self.available():
+                raise HomeAssistantError("OrbDeck ESPHome actions are unavailable")
+            scene_id = next((key for key, scene in self.scenes.items()
+                             if scene["name"] == name), None)
+            if scene_id is None:
+                raise HomeAssistantError("Unknown OrbDeck scene")
+            self._bind_scene(scene_id)
+            await self._refresh()
+            await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": 0})
 
     @callback
     def _state_changed(self, event):
@@ -162,6 +223,7 @@ class OrbDeckDispatcher:
                     await self._call("clear_widget", {"slot": slot})
                     self._cleared.add(slot)
                     self._sent.pop(slot, None)
+                self._reset_slots.discard(slot)
                 continue
             state = self.hass.states.get(cfg["entity_id"])
             kind = cfg["kind"]
@@ -172,6 +234,9 @@ class OrbDeckDispatcher:
                 self._history[slot].clear()
                 self._recorder_cache.pop(slot, None)
                 self._sent.pop(slot, None)
+                if slot in self._reset_slots:
+                    await self._call("clear_widget", {"slot": slot})
+                    self._reset_slots.discard(slot)
                 continue
             label = pixel_text(cfg.get("label") or state.name, 10, "SENSOR")
             unit = pixel_text(cfg.get("unit") or state.attributes.get("unit_of_measurement") or "", 7)

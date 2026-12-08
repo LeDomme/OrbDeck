@@ -1,4 +1,17 @@
-# OrbDeck 0.1.7 — First versioned companion preview
+# OrbDeck changelog
+
+## 0.2.0 — Development preview (unreleased)
+
+- Named widget scenes: create, edit, duplicate and delete up to 20 five-orb layouts.
+- Home Assistant select entity for scene activation and automation.
+- Existing single-layout configuration is retained as Default.
+- Restore the selected layout without automatically activating the display override.
+- Add the existing OrbDeck wordmark to the README.
+- No firmware changes. Scene rotation is not included yet.
+
+Validation of this development preview is pending.
+
+# 0.1.7 — First versioned companion preview
 
 ## Installation
 

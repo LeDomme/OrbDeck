@@ -7,6 +7,7 @@ from homeassistant.helpers import selector
 
 from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES
 from .options import normalize_slot, slot_form_values
+from .scenes import MAX_SCENES, load_scenes, new_scene_id, scene_name_error, scene_options
 
 
 def available_prefixes(hass):
@@ -112,18 +113,86 @@ def _slot_schema(values):
 
 
 class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
-    """Edit all five slots in one form with native expandable sections."""
+    """Manage named layouts and edit each in one expandable form."""
 
     async def async_step_init(self, user_input=None):
-        slots = dict(self.config_entry.options.get(CONF_SLOTS, {}))
+        self._scenes = load_scenes(self.config_entry.options)
+        return self.async_show_menu(
+            step_id="init", menu_options=["edit", "new", "duplicate", "delete"]
+        )
+
+    def _scene_picker(self, step_id):
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=vol.Schema({
+                vol.Required("scene_id"): vol.In({
+                    key: scene["name"] for key, scene in self._scenes.items()
+                })
+            }),
+        )
+
+    async def async_step_edit(self, user_input=None):
+        if user_input is None:
+            return self._scene_picker("edit")
+        self._scene_id = user_input["scene_id"]
+        self._draft = self._scenes[self._scene_id]
+        return await self.async_step_layout()
+
+    async def async_step_new(self, user_input=None):
+        if len(self._scenes) >= MAX_SCENES:
+            return self.async_abort(reason="scene_limit")
+        self._scene_id = new_scene_id()
+        self._draft = {"name": "", "slots": {}}
+        return await self.async_step_layout()
+
+    async def async_step_duplicate(self, user_input=None):
+        if len(self._scenes) >= MAX_SCENES:
+            return self.async_abort(reason="scene_limit")
+        if user_input is None:
+            return self._scene_picker("duplicate")
+        source = self._scenes[user_input["scene_id"]]
+        self._scene_id = new_scene_id()
+        self._draft = {"name": "", "slots": source["slots"]}
+        return await self.async_step_layout()
+
+    async def async_step_delete(self, user_input=None):
+        if len(self._scenes) <= 1:
+            return self.async_abort(reason="last_scene")
+        if user_input is None:
+            return self._scene_picker("delete")
+        self._scene_id = user_input["scene_id"]
+        return await self.async_step_confirm_delete()
+
+    async def async_step_confirm_delete(self, user_input=None):
+        if user_input is not None:
+            if not user_input["confirm"]:
+                return self.async_abort(reason="delete_cancelled")
+            self._scenes.pop(self._scene_id)
+            return self._save()
+        return self.async_show_form(
+            step_id="confirm_delete",
+            description_placeholders={"name": self._scenes[self._scene_id]["name"]},
+            data_schema=vol.Schema({vol.Required("confirm", default=False): bool}),
+        )
+
+    def _save(self):
+        return self.async_create_entry(
+            title="", data=scene_options(self.config_entry.options, self._scenes)
+        )
+
+    async def async_step_layout(self, user_input=None):
+        slots = self._draft["slots"]
+        name = self._draft["name"]
         values = {f"orb_{i}": slot_form_values(slots.get(str(i), {})) for i in range(1, 6)}
         errors = {}
         if user_input is not None:
+            name = user_input["name"].strip()
+            if error := scene_name_error(name, self._scenes, self._scene_id):
+                errors["name"] = error
             proposed = dict(slots)
             for i in range(1, 6):
                 key = f"orb_{i}"
                 if key not in user_input:
-                    # An omitted section must never erase a configured slot.
                     continue
                 submitted = user_input[key]
                 values[key] = submitted
@@ -135,15 +204,17 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
                 else:
                     proposed[str(i)] = config
             if not errors:
-                return self.async_create_entry(
-                    title="", data={**self.config_entry.options, CONF_SLOTS: proposed}
-                )
+                self._scenes[self._scene_id] = {"name": name, "slots": proposed}
+                return self._save()
         schema = {
-            vol.Optional(key): data_entry_flow.section(
-                _slot_schema(value), {"collapsed": key not in errors}
-            )
-            for key, value in values.items()
+            vol.Required("name", default=name): str,
+            **{
+                vol.Optional(key): data_entry_flow.section(
+                    _slot_schema(value), {"collapsed": key not in errors}
+                )
+                for key, value in values.items()
+            },
         }
         return self.async_show_form(
-            step_id="init", data_schema=vol.Schema(schema), errors=errors,
+            step_id="layout", data_schema=vol.Schema(schema), errors=errors,
         )

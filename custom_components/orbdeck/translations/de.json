@@ -20,8 +20,18 @@
   "options": {
     "step": {
       "init": {
-        "title": "OrbDeck konfigurieren",
-        "description": "Öffne die Orbs, die du bearbeiten möchtest. Nur zum Widget-Typ passende Einstellungen erscheinen. Alle fünf Orbs werden gemeinsam gespeichert.",
+        "title": "Szenenverwaltung",
+        "description": "Erstelle und verwalte benannte Widget-Szenen für dein OrbDeck.",
+        "menu_options": {
+          "edit": "Szene bearbeiten",
+          "new": "Neue Szene",
+          "duplicate": "Szene duplizieren",
+          "delete": "Szene löschen"
+        }
+      },
+      "layout": {
+        "title": "Szene konfigurieren",
+        "description": "Öffne die Orbs, die du bearbeiten möchtest. Alle fünf Orbs werden gemeinsam als Szene gespeichert.",
         "sections": {
           "orb_1": {
             "name": "Orb 1",
@@ -128,6 +138,34 @@
               "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe."
             }
           }
+        },
+        "data": {
+          "name": "Szenenname"
+        }
+      },
+      "edit": {
+        "title": "Szene bearbeiten",
+        "data": {
+          "scene_id": "Szene"
+        }
+      },
+      "duplicate": {
+        "title": "Szene duplizieren",
+        "data": {
+          "scene_id": "Szene"
+        }
+      },
+      "delete": {
+        "title": "Szene löschen",
+        "data": {
+          "scene_id": "Szene"
+        }
+      },
+      "confirm_delete": {
+        "title": "Szene löschen",
+        "description": "Soll die Szene {name} endgültig gelöscht werden?",
+        "data": {
+          "confirm": "Löschen bestätigen"
         }
       }
     },
@@ -140,7 +178,14 @@
       "duplicate_threshold": "Jeder Grenzwert darf nur einmal vorkommen.",
       "too_many_rules": "Maximal zehn Regeln pro Orb.",
       "invalid_rule": "Ungültige Regel oder Farbe.",
-      "invalid_decimals": "Nachkommastellen müssen eine ganze Zahl zwischen 0 und 4 sein."
+      "invalid_decimals": "Nachkommastellen müssen eine ganze Zahl zwischen 0 und 4 sein.",
+      "invalid_scene_name": "Der Name muss 1 bis 40 Zeichen enthalten.",
+      "duplicate_scene_name": "Dieser Szenenname existiert bereits."
+    },
+    "abort": {
+      "scene_limit": "Maximal 20 Szenen pro OrbDeck.",
+      "last_scene": "Die letzte Szene kann nicht gelöscht werden.",
+      "delete_cancelled": "Löschen abgebrochen."
     }
   },
   "selector": {

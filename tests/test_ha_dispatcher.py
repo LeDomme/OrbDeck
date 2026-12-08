@@ -89,6 +89,31 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
             d._state_changed(event)
             self.assertEqual(timer.call_count, 2)
 
+    async def test_switch_scene_resets_old_data_and_subscriptions(self):
+        d = self.dispatcher
+        d.scenes["other"] = {"name": "Other", "slots": {
+            "1": {"kind": "sensor", "entity_id": "sensor.other", "color": "teal"}
+        }}
+        d._history[1].append(20)
+        d._recorder_cache[1] = (0, [10, 20])
+        d._pending_slots.add(2)
+        self.state.state = "unavailable"
+        await d.select_scene("Other")
+        self.assertEqual(d.selected_scene, "Other")
+        self.assertEqual(d._entity_slots, {"sensor.other": {1}})
+        self.assertFalse(d._history[1])
+        self.assertFalse(d._recorder_cache)
+        self.assertFalse(d._pending_slots)
+        d._call.assert_any_await("clear_widget", {"slot": 1})
+        d._call.assert_any_await("set_scene_override", {"face_name": "Widgets", "timeout_s": 0})
+
+    async def test_restore_does_not_activate(self):
+        d = self.dispatcher
+        d.scenes["other"] = {"name": "Other", "slots": {}}
+        await d.restore_scene("other")
+        self.assertEqual(d.selected_scene, "Other")
+        d._call.assert_not_awaited()
+
     async def test_unavailable_state_stops_refreshing(self):
         d = self.dispatcher
         await d._refresh(slots={1}, query_history=False, force=False)

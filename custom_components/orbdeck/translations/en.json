@@ -20,8 +20,18 @@
   "options": {
     "step": {
       "init": {
-        "title": "Configure OrbDeck",
-        "description": "Expand the orbs you want to edit. Only settings relevant to the selected widget type appear. Save all five orbs together.",
+        "title": "Scene management",
+        "description": "Create and manage named widget scenes for your OrbDeck.",
+        "menu_options": {
+          "edit": "Edit scene",
+          "new": "New scene",
+          "duplicate": "Duplicate scene",
+          "delete": "Delete scene"
+        }
+      },
+      "layout": {
+        "title": "Configure scene",
+        "description": "Expand the orbs you want to edit. All five orbs are saved together as a scene.",
         "sections": {
           "orb_1": {
             "name": "Orb 1",
@@ -128,6 +138,34 @@
               "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
             }
           }
+        },
+        "data": {
+          "name": "Scene name"
+        }
+      },
+      "edit": {
+        "title": "Edit scene",
+        "data": {
+          "scene_id": "Scene"
+        }
+      },
+      "duplicate": {
+        "title": "Duplicate scene",
+        "data": {
+          "scene_id": "Scene"
+        }
+      },
+      "delete": {
+        "title": "Delete scene",
+        "data": {
+          "scene_id": "Scene"
+        }
+      },
+      "confirm_delete": {
+        "title": "Delete scene",
+        "description": "Permanently delete the scene {name}?",
+        "data": {
+          "confirm": "Confirm deletion"
         }
       }
     },
@@ -140,7 +178,14 @@
       "duplicate_threshold": "Each threshold must be unique.",
       "too_many_rules": "At most ten rules per orb.",
       "invalid_rule": "Invalid rule or color.",
-      "invalid_decimals": "Decimal places must be a whole number between 0 and 4."
+      "invalid_decimals": "Decimal places must be a whole number between 0 and 4.",
+      "invalid_scene_name": "Name must contain 1 to 40 characters.",
+      "duplicate_scene_name": "This scene name already exists."
+    },
+    "abort": {
+      "scene_limit": "At most 20 scenes per OrbDeck.",
+      "last_scene": "The last scene cannot be deleted.",
+      "delete_cancelled": "Deletion cancelled."
     }
   },
   "selector": {

@@ -20,12 +20,20 @@ Keep the companion version in `custom_components/orbdeck/manifest.json` aligned 
 2. Restart Home Assistant (not the ESP32).
 3. In Settings > Devices & services > Add integration, select OrbDeck. The ESPHome device must already be connected and its current user-defined actions registered.
 4. Select the detected action prefix (for the test firmware: `orbdeck_test`).
-5. Open Configure to see all five orbs in native expandable sections. Expand the desired orb and choose its widget type, entity and applicable settings. Save the layout once. Choose disabled to clear a slot.
-6. Press the new Show widgets (60 s) button or Show widgets until cleared button. Return to clock clears the override, not notifications. These buttons may also be used from automations.
+5. Open Configure, edit the Default scene or create a new scene, then use the five native expandable orb sections. Save the layout once. Choose disabled to clear a slot.
+6. Select a named Widget scene, or press Show widgets (60 s) or Show widgets until cleared to activate the selected layout. Return to clock clears the override, not notifications. These buttons may also be used from automations.
 
 Configuration is stored in HA config entries. The dispatcher subscribes only to configured HA entities. State changes are coalesced in a fixed 0.5-second window, and only affected slots are refreshed. Identical event payloads are suppressed. A full refresh every 15 seconds renews the 60-second firmware TTL and recovers after reconnect. Event and periodic updates share one lock; changes arriving during a send are queued for the next batch. Listeners and pending timers are removed on unload. The saved clock is never automatically overridden at startup. Sensor, gauge, progress, status and graph types use the current firmware's action contract. Numeric range is normalized on HA. Decimal places use a bounded integer number field (0–4); formatting automatically reduces precision when a value would exceed eight display glyphs. A blank label uses the entity's name, a blank unit its unit attribute. Unsupported glyphs are replaced with question marks; text is limited to the firmware's capacities. Unavailable data stops refreshing, so an existing value becomes stale. Unconfigured slots are cleared once per dispatcher session. One config entry per action prefix; the prefix must remain stable.
 
 Graphs use Recorder state history over the selected 15, 30, 60, 180, 360, 720 or 1440 minute window (default 60 minutes, also for existing configurations). Up to 32 equally spaced points are sampled from recorded state changes, normalized to the configured minimum and maximum. Missing initial history and unavailable gaps are not fabricated; only the contiguous known suffix is sent. Recorder reads execute in its worker executor and are cached for 60 seconds for windows up to one hour, otherwise 300 seconds. The current displayed value updates on state changes; Recorder queries and regular RAM samples are independent of event frequency. The event path uses cached history and never triggers a database query. If no usable Recorder history exists, up to 32 live RAM samples (about eight minutes) are used instead; a single sample displays as a sensor. Graphs automatically fit the Y range to the observed history by default, with five percent visual padding; a constant series is drawn at mid-height. Disable automatic scaling for a fixed minimum/maximum. Gauge and progress always use the configured range. The dispatcher logs the history source when it changes, including a warning if it falls back to live RAM. Enable debug logging for OrbDeck to see Recorder row counts, raw range and normalized points; a successful Recorder query is independent of ESP32 uptime. No additional graph data storage on the ESP32.
+
+## Named widget scenes
+
+Configure up to 20 named five-orb layouts. The existing single layout automatically appears as Default, with all bindings and rules retained. Use the scene management menu to create, edit, duplicate or delete a layout. Scene names must be unique (case-insensitive), 1–40 characters. Deleting the final scene is not allowed.
+
+The companion adds a Widget scene select entity. Selecting a scene pushes its data and activates the firmware Widgets override until cleared; use the standard `select.select_option` action in automations. Existing Show widgets buttons use the currently selected layout, including the 60-second timeout. Return to clock clears the override, not the selected layout or notifications. The select indicates the selected widget layout, not the actual firmware face. The selected scene ID is restored from HA entity state after restart/reload, falling back to the first saved layout if missing or deleted. Restoration does not activate the Widgets override: the firmware clock remains the base scene. Scene data lives in HA, not ESP32 flash.
+
+Only active layout entities are subscribed. Scene changes reset pending slot updates, graph history caches and duplicate-send tracking; unavailable slots in the new scene clear old data rather than showing the previous scene's values. Writes are serialized by the existing dispatcher lock. Rotation is not implemented yet.
 
 ## Dynamic colors and status mappings
 
@@ -38,7 +46,7 @@ Status widgets support up to ten unique raw-state matches (case-insensitive), e.
 ## Preview limitations
 
 - Discovery is via registered action prefixes, not automatic network discovery or hardware identity.
-- One configured five-slot layout per device; named scenes, a dashboard editor and public catalog submission are later steps.
+- Up to 20 five-slot scenes per device; scene rotation, a dashboard editor and public catalog submission are later steps.
 - Action dispatch is not a firmware acknowledgement. ESPHome remains responsible for connection and action validation.
 - A disconnected device may report a stale value until its TTL expires. Reconfiguring or disabling a slot does not dismiss a currently active notification.
 - Only a HA restart is needed to install this initial companion; later firmware changes may extend the protocol.
