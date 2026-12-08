@@ -3,8 +3,14 @@
 from homeassistant.const import Platform
 
 from .dispatcher import OrbDeckDispatcher
+from .editor import async_setup_editor
 
 PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SWITCH]
+
+
+async def async_setup(hass, config):
+    await async_setup_editor(hass)
+    return True
 
 
 async def async_setup_entry(hass, entry):

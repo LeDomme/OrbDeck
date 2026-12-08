@@ -1,0 +1,41 @@
+"""Visual editor validation and optimistic revision tests."""
+import importlib
+from pathlib import Path
+import sys
+import types
+import unittest
+
+PACKAGE = "orbdeck_editor_test"
+pkg = types.ModuleType(PACKAGE)
+pkg.__path__ = [str(Path(__file__).resolve().parents[1] / "custom_components/orbdeck")]
+sys.modules[PACKAGE] = pkg
+editor = importlib.import_module(PACKAGE + ".editor_data")
+
+
+class EditorTest(unittest.TestCase):
+    def test_create_and_preserve_rotation(self):
+        old = {"slots": {}, "rotation": [{"scene_id": "default", "duration": 30}]}
+        slots = {str(i): {"kind": "disabled"} for i in range(1, 6)}
+        new, scene_id = editor.save_layout(old, None, "Office", slots)
+        self.assertEqual(new["scenes"][scene_id]["name"], "Office")
+        self.assertEqual(new["rotation"], old["rotation"])
+        self.assertNotIn("scenes", old)
+        self.assertNotEqual(editor.options_revision(old), editor.options_revision(new))
+
+    def test_invalid_slots_and_duplicate_name(self):
+        with self.assertRaises(ValueError):
+            editor.save_layout({}, None, "Office", {})
+        slots = {str(i): {"kind": "disabled"} for i in range(1, 6)}
+        with self.assertRaises(ValueError):
+            editor.save_layout({}, None, "Default", slots)
+
+    def test_valid_edit_and_invalid_rule(self):
+        slots = {str(i): {"kind": "disabled"} for i in range(1, 6)}
+        slots["1"] = {"kind": "sensor", "entity_id": "sensor.test", "color": "teal",
+                      "graph_minutes": 60, "graph_auto_scale": True, "decimals": 2,
+                      "threshold_rules": [{"threshold": 10, "color": "red"}]}
+        options, key = editor.save_layout({}, "default", "Office", slots)
+        self.assertEqual(options["scenes"][key]["slots"]["1"]["decimals"], 2)
+        slots["1"]["threshold_rules"] = ["invalid"]
+        with self.assertRaises(ValueError):
+            editor.save_layout(options, key, "Office", slots)

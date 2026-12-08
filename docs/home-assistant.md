@@ -41,6 +41,12 @@ Open Configure > Configure scene rotation to build an ordered playlist of up to 
 
 Turn on the Scene rotation switch to start from the first step; at least two steps are required. Clock steps clear the widget override, so the existing base clock face is used. Widget steps push the selected layout and use a finite firmware timeout equal to the step duration. If HA stops, the last widget override expires to the base clock without depending on HA. Switching the rotation off returns to the clock. Manually selecting a scene or pressing an existing Show widgets / Return to clock button stops rotation. Configuration reload and HA restart stop rotation; the playlist remains saved but the switch is not restored to on. Notifications retain priority and rotation time continues while they are shown. On action failure rotation stops; it does not automatically resume. The Widget scene select tracks the selected widget layout even during clock steps; the rotation switch exposes current step and position.
 
+## Visual scene editor (0.3.0 beta)
+
+The local OrbDeck sidebar panel is available to Home Assistant administrators after installation and restart. Choose a device and scene, click any of the five preview orbs, and edit its entity, type, colors, labels, ranges and rules. Create or duplicate a scene directly. Changes stay in the browser until Save scene, which validates the five slots using the existing configuration contract and reloads the integration. A revision check prevents overwriting configuration that changed since loading the editor. A reload stops rotation; the current layout selection is restored using the existing mechanism. Native scene management and rotation configuration remain available.
+
+The first preview uses approximate browser text rendering and the current HA entity states. Graphs show recent real state changes collected in the open browser, not Recorder history. Actual firmware graphs still use the configured Recorder window. No external libraries, services or firmware modifications. Native deletion and rotation controls are unchanged. This beta requires practical UI testing.
+
 ## Dynamic colors and status mappings
 
 The single-page options form exposes a native editable list of zero to ten rules inside each orb section. Add, edit or remove rules directly; the count is implicit. Status widgets show state mappings; numeric widgets show color thresholds. Existing 0.1.3 and 0.1.4 settings are automatically adapted when displayed and saved; no reconfiguration required. Home Assistant's native object selector opens a small item editor for adding/editing a rule, rather than a separate flow step.
@@ -52,7 +58,7 @@ Status widgets support up to ten unique raw-state matches (case-insensitive), e.
 ## Preview limitations
 
 - Discovery is via registered action prefixes, not automatic network discovery or hardware identity.
-- Up to 20 five-slot scenes per device; a dashboard editor and public catalog submission are later steps. Rotation is experimental pending practical testing.
+- Up to 20 five-slot scenes per device; a dashboard editor and public catalog submission are later steps. Rotation was confirmed on one physical installation.
 - Action dispatch is not a firmware acknowledgement. ESPHome remains responsible for connection and action validation.
 - A disconnected device may report a stale value until its TTL expires. Reconfiguring or disabling a slot does not dismiss a currently active notification.
 - Only a HA restart is needed to install this initial companion; later firmware changes may extend the protocol.

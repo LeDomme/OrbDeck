@@ -1,6 +1,14 @@
 # OrbDeck changelog
 
-## 0.2.0 — Development preview (unreleased)
+## 0.3.0 beta 1 — Visual scene editor
+
+- Local admin-only OrbDeck sidebar panel with five clickable live previews.
+- Edit existing scenes, create and duplicate layouts, and configure widget settings and rules.
+- Server-side validation and configuration revision check; native options remain available.
+- Approximate browser text and live-only graph previews; no firmware change.
+- Practical UI validation pending.
+
+## 0.2.0 — Scenes & Rotation
 
 - Named widget scenes: create, edit, duplicate and delete up to 20 five-orb layouts.
 - Home Assistant select entity for scene activation and automation.
@@ -11,7 +19,7 @@
 - Finite firmware timeouts protect the clock if HA stops; manual controls cancel rotation.
 - No firmware changes.
 
-Named scene management passed all nine practical checks on one installation and all 28 companion unit tests before the rotation changes. Rotation validation is pending.
+Named scene management passed all nine practical checks on one installation and all 28 companion unit tests before the rotation changes. Rotation was confirmed on one physical installation and all 33 companion unit tests passed.
 
 # 0.1.7 — First versioned companion preview
 
