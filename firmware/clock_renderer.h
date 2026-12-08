@@ -260,12 +260,12 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
     draw_widget_text(d,slot.value,has_unit ? GRAPH_VALUE : GRAPH_VALUE_ONLY,white);
     draw_widget_text(d,slot.unit,GRAPH_UNIT,muted);
     d.line(55,192,185,192,track);
-    d.line(55,151,55,192,track);
+    d.line(55,154,55,192,track);
     for (int i = 1; i < slot.sample_count; ++i) {
       const int x0 = 55 + 130*(i-1)/(slot.sample_count-1);
       const int x1 = 55 + 130*i/(slot.sample_count-1);
-      const int y0 = 191 - 40*slot.samples[i-1]/100;
-      const int y1 = 191 - 40*slot.samples[i]/100;
+      const int y0 = 191 - 37*slot.samples[i-1]/100;
+      const int y1 = 191 - 37*slot.samples[i]/100;
       d.line(x0,y0,x1,y1,accent);
       d.line(x0,y0+1,x1,y1+1,accent);
     }

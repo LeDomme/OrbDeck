@@ -6,7 +6,7 @@ import voluptuous as vol
 from homeassistant import config_entries
 from homeassistant.helpers import selector
 
-from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS
+from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES
 
 
 def available_prefixes(hass):
@@ -103,6 +103,7 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
             vol.Required("decimals", default=previous.get("decimals", 1)): vol.In([0, 1, 2, 3]),
             vol.Required("minimum", default=previous.get("minimum", 0.0)): vol.Coerce(float),
             vol.Required("maximum", default=previous.get("maximum", 100.0)): vol.Coerce(float),
+            vol.Required("graph_minutes", default=previous.get("graph_minutes", DEFAULT_GRAPH_MINUTES)): vol.In(list(GRAPH_PERIODS)),
         }
         return self.async_show_form(
             step_id="widget",

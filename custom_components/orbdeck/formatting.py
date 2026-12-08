@@ -54,3 +54,29 @@ def percent(value, minimum, maximum):
     if value >= maximum:
         return 100
     return round(100 * ((value - minimum) / (maximum - minimum)))
+
+
+def history_samples(changes, start, end, minimum, maximum, count=32):
+    """Sample the recorded step function at equally spaced timestamps.
+
+    Keep only the contiguous known suffix; never fill missing prehistory or
+    bridge an explicitly unknown/unavailable interval.
+    """
+    if count < 2 or end <= start:
+        return []
+    ordered = iter(sorted(changes, key=lambda row: row[0]))
+    pending = next(ordered, None)
+    value = None
+    samples = []
+    for i in range(count):
+        at = start + (end - start) * i / (count - 1)
+        while pending is not None and pending[0] <= at:
+            value = finite_number(pending[1])
+            if value is None:
+                samples.clear()
+            pending = next(ordered, None)
+        if value is None:
+            samples.clear()
+        else:
+            samples.append(percent(value, minimum, maximum))
+    return samples if len(samples) >= 2 else []

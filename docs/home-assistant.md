@@ -8,7 +8,7 @@ The companion reuses the already connected native ESPHome integration. It does n
 
 Alternatively, open Settings > Marketplace > Add from link and enter `https://github.com/LeDomme/OrbDeck`. Connect GitHub when prompted, select Integration if necessary, open OrbDeck and install it. Restart Home Assistant when prompted. Then add OrbDeck under Settings > Devices & services and configure the five slots as described below.
 
-The repository must be public. The root `hacs.json` is the metadata format retained by the built-in Marketplace. During development, install the default branch if offered; the companion is experimental and has not been validated in a running HA instance. No catalog submission or release has been made yet.
+The repository must be public. The root `hacs.json` is the metadata format retained by the built-in Marketplace. During development, install the default branch if offered; the companion is experimental. Initial installation, live delivery, options persistence and reconnect after HA restart were verified on one installation. No catalog submission or release has been made yet.
 
 ## Manual installation (fallback)
 
@@ -21,14 +21,14 @@ The repository must be public. The root `hacs.json` is the metadata format retai
 
 Configuration is stored in HA config entries. The periodic dispatcher reads states every 15 seconds and refreshes the 60-second firmware TTL. The saved clock is never automatically overridden at startup. Sensor, gauge, progress, status and graph types use the current firmware's action contract. Numeric range is normalized on HA. A blank label uses the entity's name, a blank unit its unit attribute. Unsupported glyphs are replaced with question marks; text is limited to the firmware's capacities. Unavailable data stops refreshing, so an existing value becomes stale. Unconfigured slots are cleared once per dispatcher session. One config entry per action prefix; the prefix must remain stable.
 
-Graphs collect up to 32 regular samples (about eight minutes) in HA memory. A graph starts as a sensor until two samples exist; no fabricated prehistory. Gaps and integration reload clear the corresponding history. No recorder backfill yet. No additional device flash usage.
+Graphs use Recorder state history over the selected 15, 30, 60, 180, 360, 720 or 1440 minute window (default 60 minutes, also for existing configurations). Up to 32 equally spaced points are sampled from recorded state changes, normalized to the configured minimum and maximum. Missing initial history and unavailable gaps are not fabricated; only the contiguous known suffix is sent. Recorder reads execute in its worker executor and are cached for 60 seconds for windows up to one hour, otherwise 300 seconds. The current displayed value still updates every 15 seconds. If no usable Recorder history exists, up to 32 live RAM samples (about eight minutes) are used instead; a single sample displays as a sensor. Values outside the selected range are clipped, so choose a suitable range. No additional graph data storage on the ESP32.
 
 ## Preview limitations
 
 - Discovery is via registered action prefixes, not automatic network discovery or hardware identity.
-- One configured five-slot layout per device; named scenes, threshold colors, historical recorder queries, a dashboard editor and HACS packaging are later steps.
+- One configured five-slot layout per device; named scenes, threshold colors, a dashboard editor and public catalog submission are later steps.
 - Action dispatch is not a firmware acknowledgement. ESPHome remains responsible for connection and action validation.
 - A disconnected device may report a stale value until its TTL expires. Reconfiguring or disabling a slot does not dismiss a currently active notification.
 - Only a HA restart is needed to install this initial companion; later firmware changes may extend the protocol.
 
-This is unvalidated on a running Home Assistant installation. Test on a spare device before using in critical automations.
+Initial companion setup, configuration, live state delivery, return to clock and HA restart were verified on one installation. The new Recorder path and circle-aware layout still need hardware/HA validation. Test before using in critical automations.

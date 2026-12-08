@@ -27,7 +27,7 @@
       },
       "widget": {
         "title": "Configure orb {slot}",
-        "description": "Choose Disabled to clear the orb. Empty label and unit use the entity attributes. Minimum and maximum apply to gauge, progress and graph. Graphs collect samples while HA is running.",
+        "description": "Choose Disabled to clear the orb. Empty label and unit use entity attributes. Minimum and maximum apply to gauge, progress and graph. Graphs use Recorder history when available.",
         "data": {
           "kind": "Widget type",
           "entity_id": "Home Assistant entity",
@@ -36,7 +36,8 @@
           "color": "Accent color",
           "decimals": "Decimal places",
           "minimum": "Minimum",
-          "maximum": "Maximum"
+          "maximum": "Maximum",
+          "graph_minutes": "Graph history (minutes)"
         }
       }
     },

@@ -27,7 +27,7 @@
       },
       "widget": {
         "title": "Orb {slot} konfigurieren",
-        "description": "Disabled deaktiviert die Anzeige. Leere Beschriftung und Einheit verwenden die Entitätsattribute. Min/Max gelten für Gauge, Progress und Graph. Der Graph sammelt Messwerte während HA läuft.",
+        "description": "Disabled deaktiviert die Anzeige. Leere Beschriftung und Einheit verwenden die Entitätsattribute. Min/Max gelten für Gauge, Progress und Graph. Der Graph nutzt die Recorder-Historie, sofern verfügbar.",
         "data": {
           "kind": "Widget-Typ",
           "entity_id": "Home-Assistant-Entität",
@@ -36,7 +36,8 @@
           "color": "Akzentfarbe",
           "decimals": "Nachkommastellen",
           "minimum": "Minimum",
-          "maximum": "Maximum"
+          "maximum": "Maximum",
+          "graph_minutes": "Graph-Zeitraum (Minuten)"
         }
       }
     },

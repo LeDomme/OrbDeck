@@ -4,12 +4,14 @@ import asyncio
 from collections import deque
 from datetime import timedelta
 import logging
+import time
 
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval
 
-from .const import CONF_PREFIX, CONF_SLOTS, POLL_SECONDS, REQUIRED_ACTIONS, TTL_SECONDS
+from .const import CONF_PREFIX, CONF_SLOTS, POLL_SECONDS, REQUIRED_ACTIONS, TTL_SECONDS, DEFAULT_GRAPH_MINUTES
 from .formatting import finite_number, percent, pixel_text, pixel_value
+from .history import async_graph_history
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -27,6 +29,7 @@ class OrbDeckDispatcher:
         self._cleared = set()
         self._history = {i: deque(maxlen=32) for i in range(1, 6)}
         self._had_error = False
+        self._recorder_cache = {}
 
     def available(self):
         return all(self.hass.services.has_service("esphome", f"{self.prefix}_{a}")
@@ -84,6 +87,7 @@ class OrbDeckDispatcher:
                 or (kind in ("gauge", "progress", "graph") and number is None)):
                 # Do not keep refreshing the previous value's TTL.
                 self._history[slot].clear()
+                self._recorder_cache.pop(slot, None)
                 continue
             label = pixel_text(cfg.get("label") or state.name, 10, "SENSOR")
             unit = pixel_text(cfg.get("unit") or state.attributes.get("unit_of_measurement") or "", 7)
@@ -96,8 +100,19 @@ class OrbDeckDispatcher:
                 history = self._history[slot]
                 if sample_history:
                     history.append(percent(number, cfg["minimum"], cfg["maximum"]))
-                if len(history) >= 2:
-                    await self._call("set_graph_widget", {**payload, "samples": list(history)})
+                minutes = cfg.get("graph_minutes", DEFAULT_GRAPH_MINUTES)
+                cached_at, recorded = self._recorder_cache.get(slot, (float("-inf"), []))
+                # At most one query per minute for short windows, five minutes
+                # for longer windows; the current value still refreshes every tick.
+                interval = 60 if minutes <= 60 else 300
+                if time.monotonic() - cached_at >= interval:
+                    recorded = await async_graph_history(
+                        self.hass, cfg["entity_id"], minutes, cfg["minimum"], cfg["maximum"]
+                    )
+                    self._recorder_cache[slot] = (time.monotonic(), recorded)
+                samples = recorded or list(history)
+                if len(samples) >= 2:
+                    await self._call("set_graph_widget", {**payload, "samples": samples})
                     continue
                 # A single observation is not a history; show a normal value first.
                 kind = "sensor"
