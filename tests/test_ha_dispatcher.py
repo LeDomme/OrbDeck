@@ -1,0 +1,104 @@
+"""Dispatcher contract tests with minimal HA doubles."""
+import asyncio
+import importlib
+from pathlib import Path
+import sys
+import types
+import unittest
+from unittest.mock import AsyncMock, patch
+
+ROOT = Path(__file__).resolve().parents[1] / "custom_components/orbdeck"
+PACKAGE = "orbdeck_dispatch_test"
+
+
+class DispatcherTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        pkg = types.ModuleType(PACKAGE)
+        pkg.__path__ = [str(ROOT)]
+        ha = types.ModuleType("homeassistant")
+        core = types.ModuleType("homeassistant.core")
+        core.callback = lambda func: func
+        exc = types.ModuleType("homeassistant.exceptions")
+        exc.HomeAssistantError = type("HomeAssistantError", (Exception,), {})
+        helpers = types.ModuleType("homeassistant.helpers")
+        events = types.ModuleType("homeassistant.helpers.event")
+        events.async_call_later = lambda *args: lambda: None
+        events.async_track_state_change_event = lambda *args: lambda: None
+        events.async_track_time_interval = lambda *args: lambda: None
+        history = types.ModuleType(PACKAGE + ".history")
+        history.async_graph_history = AsyncMock(return_value=[])
+        self.modules = patch.dict(sys.modules, {
+            PACKAGE: pkg, "homeassistant": ha, "homeassistant.core": core,
+            "homeassistant.exceptions": exc, "homeassistant.helpers": helpers,
+            "homeassistant.helpers.event": events, PACKAGE + ".history": history,
+        })
+        self.modules.start()
+        self.addCleanup(self.modules.stop)
+        self.mod = importlib.import_module(PACKAGE + ".dispatcher")
+        self.addCleanup(sys.modules.pop, PACKAGE + ".dispatcher", None)
+        config = {"kind": "progress", "entity_id": "input_number.test",
+                  "color": "teal", "minimum": 0, "maximum": 100}
+        entry = types.SimpleNamespace(data={"prefix": "test"}, options={
+            "slots": {"1": config, "2": {**config, "kind": "graph"}},
+        })
+        self.state = types.SimpleNamespace(state="10", name="Test", attributes={})
+        hass = types.SimpleNamespace(
+            services=types.SimpleNamespace(has_service=lambda *a: True, async_call=AsyncMock()),
+            states=types.SimpleNamespace(get=lambda entity: self.state),
+        )
+        self.dispatcher = self.mod.OrbDeckDispatcher(hass, entry)
+        self.dispatcher._call = AsyncMock()
+
+    async def test_event_batches_and_heartbeat(self):
+        d = self.dispatcher
+        event = types.SimpleNamespace(data={"entity_id": "input_number.test"})
+        with patch.object(self.mod, "async_call_later", return_value=lambda: None) as timer:
+            d._state_changed(event)
+            d._state_changed(event)
+            self.assertEqual(timer.call_count, 1)
+            self.assertEqual(d._pending_slots, {1, 2})
+            await d._flush_events(None)
+            self.assertEqual(d._call.await_count, 2)
+            self.mod.async_graph_history.assert_not_awaited()
+            d._call.reset_mock()
+            d._state_changed(event)
+            await d._flush_events(None)
+            d._call.assert_not_awaited()
+            self.state.state = "20"
+            d._state_changed(event)
+            await d._flush_events(None)
+            self.assertEqual(d._call.await_count, 2)
+            await d._tick(None)
+            self.mod.async_graph_history.assert_awaited_once()
+            self.assertEqual(d._call.await_count, 7)
+
+    async def test_changes_during_send_are_requeued(self):
+        d = self.dispatcher
+        event = types.SimpleNamespace(data={"entity_id": "input_number.test"})
+        async def send(action, payload):
+            if payload["slot"] == 1:
+                d._state_changed(event)
+        d._call.side_effect = send
+        with patch.object(self.mod, "async_call_later", return_value=lambda: None) as timer:
+            d._state_changed(event)
+            await d._flush_events(None)
+            self.assertEqual(d._pending_slots, {1, 2})
+            self.assertEqual(timer.call_count, 2)
+            await d.stop()
+            self.assertFalse(d._pending_slots)
+            d._state_changed(event)
+            self.assertEqual(timer.call_count, 2)
+
+    async def test_unavailable_state_stops_refreshing(self):
+        d = self.dispatcher
+        await d._refresh(slots={1}, query_history=False, force=False)
+        self.state.state = "unavailable"
+        await d._refresh(slots={1}, query_history=False, force=False)
+        self.assertNotIn(1, d._sent)
+        self.state.state = "10"
+        await d._refresh(slots={1}, query_history=False, force=False)
+        self.assertEqual(d._call.await_count, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

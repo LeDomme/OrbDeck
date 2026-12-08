@@ -10,6 +10,7 @@ REQUIRED_ACTIONS = (
     "set_scene_override", "clear_scene_override",
 )
 POLL_SECONDS = 15
+EVENT_BATCH_SECONDS = 0.5
 TTL_SECONDS = 60
 
 GRAPH_PERIODS = (15, 30, 60, 180, 360, 720, 1440)

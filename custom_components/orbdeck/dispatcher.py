@@ -6,10 +6,13 @@ from datetime import timedelta
 import logging
 import time
 
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import (
+    async_call_later, async_track_state_change_event, async_track_time_interval,
+)
 
-from .const import CONF_PREFIX, CONF_SLOTS, POLL_SECONDS, REQUIRED_ACTIONS, TTL_SECONDS, DEFAULT_GRAPH_MINUTES
+from .const import CONF_PREFIX, CONF_SLOTS, POLL_SECONDS, REQUIRED_ACTIONS, TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
 from .history import async_graph_history
 from .styles import resolve_style
@@ -18,7 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 class OrbDeckDispatcher:
-    """Own one device's periodic updates and serialize API writes."""
+    """Coalesce state changes and serialize all device writes."""
 
     def __init__(self, hass, entry):
         self.hass = hass
@@ -27,6 +30,14 @@ class OrbDeckDispatcher:
         self._lock = asyncio.Lock()
         self._stopped = False
         self._unsubscribe = None
+        self._unsubscribe_states = None
+        self._cancel_batch = None
+        self._flushing_events = False
+        self._pending_slots = set()
+        self._sent = {}
+        self._entity_slots = {}
+        for slot, config in self.slots.items():
+            self._entity_slots.setdefault(config["entity_id"], set()).add(int(slot))
         self._cleared = set()
         self._history = {i: deque(maxlen=32) for i in range(1, 6)}
         self._had_error = False
@@ -42,17 +53,88 @@ class OrbDeckDispatcher:
             "esphome", f"{self.prefix}_{action}", data, blocking=True
         )
 
+    async def _send_widget(self, action, payload, force):
+        """Suppress unchanged event payloads; periodic sends always renew TTL."""
+        slot = payload["slot"]
+        signature = (action, payload)
+        if not force and self._sent.get(slot) == signature:
+            return
+        await self._call(action, payload)
+        self._sent[slot] = signature
+
+    @callback
     def start(self):
-        # Wait for native ESPHome services on HA startup; no direct connection.
         self._unsubscribe = async_track_time_interval(
             self.hass, self._tick, timedelta(seconds=POLL_SECONDS)
         )
+        if self._entity_slots:
+            self._unsubscribe_states = async_track_state_change_event(
+                self.hass, list(self._entity_slots), self._state_changed
+            )
+            # Prime current values without waiting for the first periodic tick.
+            self._pending_slots.update(range(1, 6))
+            self._schedule_batch()
+
+    @callback
+    def _state_changed(self, event):
+        if self._stopped:
+            return
+        self._pending_slots.update(self._entity_slots.get(event.data["entity_id"], ()))
+        self._schedule_batch()
+
+    @callback
+    def _schedule_batch(self):
+        # Fixed leading window, not a trailing debounce: continuous changes
+        # cannot postpone delivery indefinitely.
+        if (not self._stopped and self._pending_slots
+            and self._cancel_batch is None and not self._flushing_events):
+            self._cancel_batch = async_call_later(
+                self.hass, EVENT_BATCH_SECONDS, self._flush_events
+            )
+
+    async def _flush_events(self, now):
+        self._cancel_batch = None
+        if self._stopped:
+            return
+        self._flushing_events = True
+        try:
+            async with self._lock:
+                if self._stopped:
+                    return
+                slots = self._pending_slots
+                self._pending_slots = set()
+                if not self.available():
+                    self._cleared.clear()
+                    self._sent.clear()
+                    return
+                await self._refresh(slots=slots, query_history=False, force=False)
+                self._had_error = False
+        except HomeAssistantError as err:
+            self._report_error(err)
+        finally:
+            self._flushing_events = False
+            # Changes during an in-flight batch must not be lost.
+            self._schedule_batch()
+
+    def _report_error(self, err):
+        self._cleared.clear()
+        self._sent.clear()
+        if not self._had_error:
+            _LOGGER.warning("OrbDeck %s update failed: %s", self.prefix, err)
+        self._had_error = True
 
     async def stop(self):
         self._stopped = True
         if self._unsubscribe is not None:
             self._unsubscribe()
             self._unsubscribe = None
+        if self._unsubscribe_states is not None:
+            self._unsubscribe_states()
+            self._unsubscribe_states = None
+        if self._cancel_batch is not None:
+            self._cancel_batch()
+            self._cancel_batch = None
+        self._pending_slots.clear()
         async with self._lock:
             pass
 
@@ -65,22 +147,21 @@ class OrbDeckDispatcher:
                     return
                 if not self.available():
                     self._cleared.clear()
+                    self._sent.clear()
                     return
                 await self._refresh(sample_history=True)
             self._had_error = False
         except HomeAssistantError as err:
-            self._cleared.clear()
-            if not self._had_error:
-                _LOGGER.warning("OrbDeck %s update failed: %s", self.prefix, err)
-            self._had_error = True
+            self._report_error(err)
 
-    async def _refresh(self, sample_history=False):
-        for slot in range(1, 6):
+    async def _refresh(self, sample_history=False, slots=None, query_history=True, force=True):
+        for slot in (range(1, 6) if slots is None else sorted(slots)):
             cfg = self.slots.get(str(slot))
             if not cfg:
                 if slot not in self._cleared:
                     await self._call("clear_widget", {"slot": slot})
                     self._cleared.add(slot)
+                    self._sent.pop(slot, None)
                 continue
             state = self.hass.states.get(cfg["entity_id"])
             kind = cfg["kind"]
@@ -90,6 +171,7 @@ class OrbDeckDispatcher:
                 # Do not keep refreshing the previous value's TTL.
                 self._history[slot].clear()
                 self._recorder_cache.pop(slot, None)
+                self._sent.pop(slot, None)
                 continue
             label = pixel_text(cfg.get("label") or state.name, 10, "SENSOR")
             unit = pixel_text(cfg.get("unit") or state.attributes.get("unit_of_measurement") or "", 7)
@@ -109,14 +191,14 @@ class OrbDeckDispatcher:
                 # At most one query per minute for short windows, five minutes
                 # for longer windows; the current value still refreshes every tick.
                 interval = 60 if minutes <= 60 else 300
-                if time.monotonic() - cached_at >= interval:
+                if query_history and time.monotonic() - cached_at >= interval:
                     recorded = await async_graph_history(
                         self.hass, cfg["entity_id"], minutes
                     )
                     self._recorder_cache[slot] = (time.monotonic(), recorded)
                 source = "recorder" if recorded else "live RAM fallback"
                 raw = recorded or list(history)
-                if self._graph_sources.get(slot) != source:
+                if (recorded or slot in self._recorder_cache) and self._graph_sources.get(slot) != source:
                     self._graph_sources[slot] = source
                     if recorded:
                         _LOGGER.info("OrbDeck %s slot %s (%s): Recorder history, %s min, %s samples, range %s to %s",
@@ -131,13 +213,13 @@ class OrbDeckDispatcher:
                 if len(samples) >= 2:
                     _LOGGER.debug("OrbDeck %s slot %s: source=%s raw range=%s..%s normalized=%s",
                                   self.prefix, slot, source, min(raw), max(raw), samples)
-                    await self._call("set_graph_widget", {**payload, "samples": samples})
+                    await self._send_widget("set_graph_widget", {**payload, "samples": samples}, force)
                     continue
                 # A single observation is not a history; show a normal value first.
                 kind = "sensor"
             progress = (percent(number, cfg["minimum"], cfg["maximum"])
                         if kind in ("gauge", "progress") else -1)
-            await self._call("set_widget_style", {**payload, "kind": kind, "progress": progress})
+            await self._send_widget("set_widget_style", {**payload, "kind": kind, "progress": progress}, force)
 
     async def show(self, timeout_s):
         async with self._lock:
