@@ -13,7 +13,7 @@ from .editor_data import options_revision, save_layout
 from .options import slot_form_values
 from .scenes import load_scenes
 
-VERSION = "0.3.0-beta.5"
+VERSION = "0.3.0-beta.6"
 
 
 def _entry(hass, entry_id):

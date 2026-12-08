@@ -3,6 +3,43 @@ const COLORS = {teal:"#35d6ca",green:"#67e878",amber:"#ffb030",red:"#ff5252",blu
 const colorHex = value => COLORS[value] || (/^#[0-9a-f]{6}$/i.test(value||"")?value:COLORS.teal);
 const colorArray = value => [1,3,5].map(i=>parseInt(colorHex(value).slice(i,i+2),16));
 const rgbHex = rgb => "#"+rgb.map(v=>v.toString(16).padStart(2,"0")).join("").toUpperCase();
+// The HA light wheel uses hue in degrees, saturation 0..1, value 0..255.
+function rgbToHsv(rgb) {
+  const [r,g,b]=rgb.map(v=>v/255), max=Math.max(r,g,b), min=Math.min(r,g,b), delta=max-min;
+  let h=0;
+  if(delta) {
+    if(max===r) h=((g-b)/delta)%6;
+    else if(max===g) h=(b-r)/delta+2;
+    else h=(r-g)/delta+4;
+    h=(h*60+360)%360;
+  }
+  return [h,max?delta/max:0,max*255];
+}
+function hsvToRgb([h,s,v]) {
+  h=((h%360)+360)%360;
+  s=Math.max(0,Math.min(1,s));v=Math.max(0,Math.min(255,v));
+  const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;
+  const rgb=h<60?[c,x,0]:h<120?[x,c,0]:h<180?[0,c,x]:h<240?[0,x,c]:h<300?[x,0,c]:[c,0,x];
+  return rgb.map(n=>Math.round(n+m));
+}
+let wheelLoad;
+async function ensureColorWheel(){
+  if(customElements.get("ha-hs-color-picker"))return;
+  if(!wheelLoad)wheelLoad=(async()=>{
+    // Load the same lazy module HA uses for its light more-info dialog.
+    const helpers=await window.loadCardHelpers?.();
+    if(typeof helpers?.importMoreInfoControl!=="function")throw Error("HA light control loader unavailable");
+    helpers.importMoreInfoControl("light");
+    let timer;
+    try{
+      await Promise.race([
+        customElements.whenDefined("ha-hs-color-picker"),
+        new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error("HA color wheel not loaded")),5000);})
+      ]);
+    }finally{clearTimeout(timer);}
+  })().catch(err=>{wheelLoad=null;throw err;});
+  await wheelLoad;
+}
 const EMPTY_LABELS = {no_data:"NO DATA",blank:"",disabled:"DISABLED"};
 const KINDS = ["disabled","sensor","gauge","progress","status","graph"];
 const PERIODS = [15,30,60,180,360,720,1440];
@@ -145,9 +182,24 @@ class OrbDeckEditor extends HTMLElement {
       .scene-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
       .scene-heading h2{margin:0}
       .color-control{min-width:0;display:flex;align-items:center;gap:8px;min-height:42px}
-      .color-control ha-selector{flex:1}
-      .color-control .color-code{font-variant-numeric:tabular-nums;font-family:monospace;font-size:12px;min-width:70px}
-      .color-control input[type=color]{height:42px;width:100%;padding:4px;cursor:pointer}
+      .color-button{display:flex;align-items:center;gap:12px;width:100%;min-width:0;text-align:left;min-height:42px;background:var(--secondary-background-color)}
+      .color-swatch{display:block;width:26px;height:26px;flex:none;border-radius:50%;border:1px solid var(--divider-color,#888)}
+      .color-code{font-variant-numeric:tabular-nums;font-family:monospace;font-size:13px}
+      .color-button .color-edit{margin-left:auto;color:var(--secondary-text-color);font-size:12px}
+      .color-dialog{color:var(--primary-text-color);background:var(--card-background-color,#202020);border:1px solid var(--divider-color,#444);border-radius:20px;padding:24px;width:min(350px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto;box-shadow:0 12px 40px #0006}
+      .color-dialog::backdrop{background:#0008}
+      .color-dialog h2{margin:0 0 20px}
+      .wheel-host{display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 20px;width:min(100%,264px)}
+      .wheel-host ha-hs-color-picker{width:100%;aspect-ratio:1;touch-action:none}
+      .color-dialog .color-value{display:flex;align-items:center;gap:12px}
+      .color-dialog .color-value input{flex:1;min-width:0;font-family:monospace}
+      .color-dialog input[type=range]{padding:0;border:0;accent-color:var(--primary-color)}
+      .color-dialog .color-brightness{margin:16px 0}
+      .color-dialog .swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0 20px}
+      .color-dialog .swatches button{width:100%;aspect-ratio:1;border-radius:50%;padding:0;border:1px solid var(--divider-color,#888)}
+      .color-dialog .swatches button[aria-pressed=true]{outline:2px solid var(--primary-text-color);outline-offset:3px}
+      .color-dialog .dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+      .color-dialog input[aria-invalid=true]{border-color:var(--error-color,#f44)}
       .check-row input{width:auto;margin:0}
       .unit-stack{display:flex;flex-direction:column;gap:8px}
       .actions{position:sticky;bottom:0;background:var(--primary-background-color);padding:12px 0;z-index:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -235,19 +287,101 @@ class OrbDeckEditor extends HTMLElement {
   }
   colorControl(value,onChange){
     const wrap=el("div",undefined,"color-control");
+    const swatch=el("span",undefined,"color-swatch");
     const code=el("span",colorHex(value).toUpperCase(),"color-code");
-    const host=el("div");host.style.flex="1";host.style.minWidth="0";wrap.append(host,code);
-    const update=hex=>{code.textContent=hex.toUpperCase();onChange(hex);};
-    const fallback=()=>{if(!host.isConnected)return;host.replaceChildren();
-      host.append(this.input(colorHex(value),update,"color"));};
-    const mount=()=>{if(!host.isConnected)return;host.replaceChildren();
-      const picker=el("ha-selector");picker.hass=this._hass;picker.selector={color_rgb:{}};picker.value=colorArray(value);
-      picker.addEventListener("value-changed",e=>{e.stopPropagation();const rgb=e.detail?.value;
-        if(Array.isArray(rgb)&&rgb.length===3&&rgb.every(v=>Number.isInteger(v)&&v>=0&&v<=255)){picker.value=rgb;update(rgbHex(rgb));}});
-      host.append(picker);};
-    host.textContent="Loading color picker…";
-    if(customElements.get("ha-selector"))queueMicrotask(mount);else ensureSelector().then(mount).catch(fallback);
+    swatch.style.backgroundColor=colorHex(value);
+    let current=value;
+    const update=hex=>{current=hex;swatch.style.backgroundColor=colorHex(hex);code.textContent=colorHex(hex).toUpperCase();onChange(hex);};
+    const button=this.button("",()=>this.openColorDialog(current,update,button));
+    button.className="color-button";button.setAttribute("aria-haspopup","dialog");
+    button.append(swatch,code,el("span","Edit","color-edit"));wrap.append(button);
     return wrap;
+  }
+  openColorDialog(original,onChange,trigger){
+    if(this.busy||this.shadowRoot.querySelector("dialog[open]"))return;
+    const priorDirty=this.dirty;
+    let committed=colorHex(original).toUpperCase(), hsv=rgbToHsv(colorArray(committed));
+    let wheel, accepted=false, previewed=false;
+    const dialog=el("dialog",undefined,"color-dialog");
+    dialog.setAttribute("aria-label","Choose accent color");
+    dialog.append(el("h2","Choose color"));
+    const host=el("div","Loading Home Assistant color wheel…","wheel-host");
+    dialog.append(host);
+    const swatch=el("span",undefined,"color-swatch");
+    const field=el("div",undefined,"color-value");
+    const hex=el("input");hex.type="text";hex.maxLength=7;hex.spellcheck=false;hex.setAttribute("aria-label","HEX color (#RRGGBB)");
+    field.append(swatch,hex);dialog.append(field);
+    const brightnessLabel=el("label",undefined,"color-brightness");
+    const brightnessText=el("span");const brightness=el("input");brightness.type="range";brightness.min="0";brightness.max="255";brightness.step="1";
+    brightnessLabel.append(brightnessText,brightness);dialog.append(brightnessLabel);
+    const swatches=el("div",undefined,"swatches");
+    const quick=[...Object.values(COLORS),"#FF8C00","#FFFF00","#00CCFF","#A855F7","#FF80C0","#000000"];
+    const choices=[];
+    for(const color of quick){
+      const b=this.button("",()=>setHex(color));b.style.backgroundColor=color;
+      b.setAttribute("aria-label","Choose "+color.toUpperCase());b.title=color.toUpperCase();
+      choices.push([b,color.toUpperCase()]);swatches.append(b);
+    }
+    dialog.append(swatches);
+    const actions=el("div",undefined,"dialog-actions");
+    const cancel=this.button("Cancel",()=>dialog.close());
+    const apply=this.button("Apply",()=>{accepted=true;dialog.close();},true);
+    actions.append(cancel,apply);dialog.append(actions);
+    const preview=value=>{previewed=true;onChange(value);};
+    function syncHex(value,updateWheel=true){
+      committed=value.toUpperCase();swatch.style.backgroundColor=committed;
+      hex.value=committed;hex.setAttribute("aria-invalid","false");apply.disabled=false;
+      brightness.value=String(Math.round(hsv[2]));
+      brightnessText.textContent="Color brightness · "+Math.round(hsv[2]/255*100)+"%";
+      for(const [b,c] of choices)b.setAttribute("aria-pressed",String(c===committed));
+      if(wheel&&updateWheel){wheel.value=hsv.slice(0,2);wheel.colorBrightness=hsv[2];}
+    }
+    function setHex(value){
+      hsv=rgbToHsv(colorArray(value));syncHex(value);preview(committed);
+    }
+    function setHsv(updateWheel=true){
+      syncHex(rgbHex(hsvToRgb(hsv)),updateWheel);preview(committed);
+    }
+    hex.addEventListener("input",()=>{
+      const v=hex.value.trim();
+      const valid=/^#[0-9a-f]{6}$/i.test(v);
+      hex.setAttribute("aria-invalid",String(!valid));apply.disabled=!valid;
+      if(valid)setHex(v);
+    });
+    brightness.addEventListener("input",()=>{hsv[2]=Number(brightness.value);setHsv();});
+    dialog.addEventListener("close",()=>{
+      if(!accepted&&previewed){onChange(original);this.dirty=priorDirty;if(this.saveButton)this.saveButton.disabled=this.busy||!priorDirty;}
+      dialog.remove();if(trigger.isConnected)trigger.focus();
+    },{once:true});
+    this.shadowRoot.append(dialog);
+    syncHex(committed);
+    dialog.showModal();
+    ensureColorWheel().then(()=>{
+      if(!dialog.isConnected||!dialog.open)return;
+      host.replaceChildren();
+      wheel=el("ha-hs-color-picker");wheel.value=hsv.slice(0,2);wheel.colorBrightness=hsv[2];
+      wheel.renderSize=264;
+      wheel.addEventListener("cursor-moved",e=>{
+        e.stopPropagation();
+        const hs=e.detail?.value;
+        // Intermediate drag values affect only the unsaved scene preview.
+        if(Array.isArray(hs)&&hs.length===2&&hs.every(Number.isFinite)){
+          const value=rgbHex(hsvToRgb([hs[0],hs[1],hsv[2]]));
+          swatch.style.backgroundColor=value;hex.value=value;preview(value);
+        }else{
+          syncHex(committed,false);
+          if(previewed)preview(committed);
+        }
+      });
+      wheel.addEventListener("value-changed",e=>{
+        e.stopPropagation();const hs=e.detail?.value;
+        if(!Array.isArray(hs)||hs.length!==2||!hs.every(Number.isFinite))return;
+        hsv=[hs[0],hs[1],hsv[2]];setHsv();
+      });
+      host.append(wheel);
+    }).catch(()=>{
+      if(dialog.isConnected&&dialog.open)host.textContent="HA color wheel unavailable. Use HEX, brightness or a preset.";
+    });
   }
   decimalField(parent,s){
     const wrap=el("div",undefined,"field");

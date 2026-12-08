@@ -72,3 +72,7 @@ Initial companion setup, configuration, live state delivery, return to clock and
 ## RGB and disabled displays (beta 5)
 
 The native forms and visual editor use HA RGB selectors for base and rule colors. Existing named colors are preserved; the dispatcher sends hex RGB strings to extended firmware, falling back to the closest original named color otherwise. The new `set_empty_widget` action is the capability marker. Disabled slots may be blank, NO DATA, DISABLED or custom text up to eight glyphs. Default NO DATA remains compatible with old scenes. Nondefault modes are persisted per disabled slot, do not subscribe to a source entity, and are refreshed with the normal heartbeat. Older firmware uses NO DATA. Expired empty-display state falls back to NO DATA. Black means software blanking only. Beta 5 UI/firmware validation is pending.
+
+## In-editor color wheel (beta 6)
+
+The visual editor opens a local modal for base and rule colors. It loads HA's own `ha-hs-color-picker` through the lazy light more-info module, without creating or controlling a light entity. Hue/saturation, color brightness, exact HEX and quick presets edit the unsaved scene preview; Apply retains the draft and Cancel restores the original value. Saving the scene remains a separate action. If the HA internal component cannot load, HEX and presets remain available. Native configuration forms retain the standard color_rgb selector. No firmware or persistent schema changes. Browser testing pending.

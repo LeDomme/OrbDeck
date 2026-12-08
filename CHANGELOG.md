@@ -1,5 +1,13 @@
 # OrbDeck changelog
 
+## 0.3.0 beta 6 — In-editor color wheel
+
+- Replace the operating-system RGB dialog in the visual editor with HA's native light hue/saturation wheel in a local modal.
+- Add brightness adjustment, exact HEX, quick colors and live draft preview with Apply/Cancel.
+- Apply to base, threshold and status colors; no light entity or device service calls.
+- Fall back to HEX and presets if HA's lazy wheel module is unavailable. Native options retain their standard selector.
+- No firmware or scene-schema changes. Practical validation pending.
+
 ## 0.3.0 beta 5 — RGB colors and empty displays
 
 - Align scene actions and the numeric-only toggle in the editor.
