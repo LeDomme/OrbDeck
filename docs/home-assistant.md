@@ -16,7 +16,7 @@ The repository must be public. The root `hacs.json` is the metadata format retai
 2. Restart Home Assistant (not the ESP32).
 3. In Settings > Devices & services > Add integration, select OrbDeck. The ESPHome device must already be connected and its current user-defined actions registered.
 4. Select the detected action prefix (for the test firmware: `orbdeck_test`).
-5. Open Configure, select an orb (1–5 from left to right), and choose type, entity, label, unit, color, decimals and range. Repeat for other orbs. Choose disabled to clear a slot.
+5. Open Configure to see all five orbs in native expandable sections. Expand the desired orb and choose its widget type, entity and applicable settings. Save the layout once. Choose disabled to clear a slot.
 6. Press the new Show widgets (60 s) button or Show widgets until cleared button. Return to clock clears the override, not notifications. These buttons may also be used from automations.
 
 Configuration is stored in HA config entries. The periodic dispatcher reads states every 15 seconds and refreshes the 60-second firmware TTL. The saved clock is never automatically overridden at startup. Sensor, gauge, progress, status and graph types use the current firmware's action contract. Numeric range is normalized on HA. A blank label uses the entity's name, a blank unit its unit attribute. Unsupported glyphs are replaced with question marks; text is limited to the firmware's capacities. Unavailable data stops refreshing, so an existing value becomes stale. Unconfigured slots are cleared once per dispatcher session. One config entry per action prefix; the prefix must remain stable.
@@ -25,7 +25,7 @@ Graphs use Recorder state history over the selected 15, 30, 60, 180, 360, 720 or
 
 ## Dynamic colors and status mappings
 
-The initial widget form includes a rule count (0–10). Zero saves directly, using the base accent color. For a nonzero count, a second form contains exactly that many rules; for a status widget these are state mappings, for all other widgets these are numeric color thresholds. No rule form is shown unexpectedly. Existing 0.1.3 threshold and status settings are automatically adapted when displayed and when edited; no reconfiguration required.
+The single-page options form exposes a native editable list of zero to ten rules inside each orb section. Add, edit or remove rules directly; the count is implicit. Status widgets show state mappings; numeric widgets show color thresholds. Existing 0.1.3 and 0.1.4 settings are automatically adapted when displayed and saved; no reconfiguration required. Home Assistant's native object selector opens a small item editor for adding/editing a rule, rather than a separate flow step.
 
 For numeric widgets the accent color is the fallback below the first threshold. Each threshold applies inclusively; the highest matching threshold wins. Thresholds must be finite and unique, and may be entered in any order. For example, base green, 1000 ppm amber, 1500 ppm red. Use one threshold for a simple warning or up to ten for finer bands. Rules use the raw unrounded value, not normalized graph/gauge percentage. Graphs use the current value for the entire curve. Non-numeric values keep the base accent color.
 
@@ -39,4 +39,4 @@ Status widgets support up to ten unique raw-state matches (case-insensitive), e.
 - A disconnected device may report a stale value until its TTL expires. Reconfiguring or disabling a slot does not dismiss a currently active notification.
 - Only a HA restart is needed to install this initial companion; later firmware changes may extend the protocol.
 
-Initial companion setup, configuration, live state delivery, return to clock and HA restart were verified on one installation. The circle-aware layout, graph display with automatic scaling and progress widget using a HA number helper were also confirmed. Recorder source logs have not been independently checked. Initial dynamic styles were confirmed; variable-count rules still need HA validation. Test before using in critical automations.
+Initial companion setup, configuration, live state delivery, return to clock and HA restart were verified on one installation. The circle-aware layout, graph display with automatic scaling and progress widget using a HA number helper were also confirmed. Recorder source logs have not been independently checked. Initial dynamic styles and variable-count rules were confirmed; the new single-page form still needs HA validation. Test before using in critical automations.

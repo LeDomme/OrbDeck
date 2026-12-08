@@ -1,0 +1,53 @@
+"""Pure tests for the one-page options adapter, without importing HA."""
+import importlib.util
+from pathlib import Path
+import sys
+import types
+import unittest
+
+root = Path(__file__).resolve().parents[1] / "custom_components/orbdeck"
+package = types.ModuleType("orbdeck_options_test")
+package.__path__ = [str(root)]
+sys.modules[package.__name__] = package
+from orbdeck_options_test.options import normalize_slot, slot_form_values
+
+
+class OptionsTest(unittest.TestCase):
+    def test_roundtrip(self):
+        old = {"kind": "gauge", "entity_id": "sensor.co2", "color": "teal",
+               "minimum": 0, "maximum": 2000, "style_rules": [
+                   {"threshold": 1000, "color": "amber"}, {"threshold": 1500, "color": "red"}
+               ]}
+        config, error = normalize_slot(slot_form_values(old))
+        self.assertIsNone(error)
+        for key in old:
+            self.assertEqual(config[key], old[key])
+
+    def test_legacy(self):
+        old = {"kind": "sensor", "entity_id": "sensor.temp", "color": "teal",
+               "thresholds_enabled": True, "threshold_low": 20, "threshold_high": 25,
+               "threshold_low_color": "green", "threshold_mid_color": "amber", "threshold_high_color": "red"}
+        config, error = normalize_slot(slot_form_values(old))
+        self.assertIsNone(error)
+        self.assertEqual(config["color"], "green")
+        self.assertEqual(len(config["style_rules"]), 2)
+
+    def test_validation(self):
+        data = {"kind": "gauge", "entity_id": "sensor.co2", "minimum": 0, "maximum": 2000}
+        self.assertEqual(normalize_slot({"kind": "disabled"}), (None, None))
+        self.assertEqual(normalize_slot({"kind": "sensor"})[1], "entity_required")
+        self.assertEqual(normalize_slot({**data, "maximum": 0})[1], "invalid_range")
+        self.assertEqual(normalize_slot({**data, "threshold_rules": [{"threshold": i, "color": "green"} for i in range(11)]})[1], "too_many_rules")
+        self.assertEqual(normalize_slot({**data, "threshold_rules": [{"threshold": 10, "color": "green"}]*2})[1], "duplicate_threshold")
+
+    def test_status(self):
+        data = {"kind": "status", "entity_id": "binary_sensor.test", "color": "blue",
+                "status_rules": [{"state": "on", "text": "ONLINE", "color": "green"}]}
+        config, error = normalize_slot(data)
+        self.assertIsNone(error)
+        self.assertEqual(config["style_rules"], data["status_rules"])
+        self.assertEqual(normalize_slot({**data, "status_rules": [{"state": "unknown", "color": "red"}]})[1], "reserved_status")
+
+
+if __name__ == "__main__":
+    unittest.main()

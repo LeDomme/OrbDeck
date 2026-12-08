@@ -20,88 +20,114 @@
   "options": {
     "step": {
       "init": {
-        "title": "Select orb",
-        "data": {
-          "slot": "Orb position (left to right)"
-        }
-      },
-      "widget": {
-        "title": "Configure orb {slot}",
-        "description": "Choose Disabled to clear the orb. Empty label and unit use entity attributes. Minimum and maximum apply to gauge, progress and graphs with automatic scaling disabled. Graphs use Recorder history when available. Choose the number of color thresholds (numeric) or state mappings (status). Zero saves immediately; otherwise a rule form follows. Accent color is the default color.",
-        "data": {
-          "kind": "Widget type",
-          "entity_id": "Home Assistant entity",
-          "label": "Label (max 10 characters)",
-          "unit": "Unit override (max 7 characters)",
-          "color": "Accent color",
-          "decimals": "Decimal places",
-          "minimum": "Minimum",
-          "maximum": "Maximum",
-          "graph_minutes": "Graph history (minutes)",
-          "graph_auto_scale": "Automatically scale graph",
-          "rule_count": "Number of color thresholds / state mappings (0–10)"
-        }
-      },
-      "thresholds": {
-        "title": "Dynamic colors",
-        "description": "The accent color applies below all thresholds. Each rule applies at or above its threshold; the highest matching threshold wins. Rules may be entered in any order.",
-        "data": {
-          "threshold_1": "Threshold 1 (at or above)",
-          "color_1": "Color 1",
-          "threshold_2": "Threshold 2 (at or above)",
-          "color_2": "Color 2",
-          "threshold_3": "Threshold 3 (at or above)",
-          "color_3": "Color 3",
-          "threshold_4": "Threshold 4 (at or above)",
-          "color_4": "Color 4",
-          "threshold_5": "Threshold 5 (at or above)",
-          "color_5": "Color 5",
-          "threshold_6": "Threshold 6 (at or above)",
-          "color_6": "Color 6",
-          "threshold_7": "Threshold 7 (at or above)",
-          "color_7": "Color 7",
-          "threshold_8": "Threshold 8 (at or above)",
-          "color_8": "Color 8",
-          "threshold_9": "Threshold 9 (at or above)",
-          "color_9": "Color 9",
-          "threshold_10": "Threshold 10 (at or above)",
-          "color_10": "Color 10"
-        }
-      },
-      "status_style": {
-        "title": "Customize status display",
-        "description": "Map each raw HA state to text and color. Unmatched states use the base accent color and normal value. Missing data retains existing handling.",
-        "data": {
-          "state_1": "Raw HA state 1",
-          "text_1": "Display text 1 (max 8 characters)",
-          "color_1": "Color 1",
-          "state_2": "Raw HA state 2",
-          "text_2": "Display text 2 (max 8 characters)",
-          "color_2": "Color 2",
-          "state_3": "Raw HA state 3",
-          "text_3": "Display text 3 (max 8 characters)",
-          "color_3": "Color 3",
-          "state_4": "Raw HA state 4",
-          "text_4": "Display text 4 (max 8 characters)",
-          "color_4": "Color 4",
-          "state_5": "Raw HA state 5",
-          "text_5": "Display text 5 (max 8 characters)",
-          "color_5": "Color 5",
-          "state_6": "Raw HA state 6",
-          "text_6": "Display text 6 (max 8 characters)",
-          "color_6": "Color 6",
-          "state_7": "Raw HA state 7",
-          "text_7": "Display text 7 (max 8 characters)",
-          "color_7": "Color 7",
-          "state_8": "Raw HA state 8",
-          "text_8": "Display text 8 (max 8 characters)",
-          "color_8": "Color 8",
-          "state_9": "Raw HA state 9",
-          "text_9": "Display text 9 (max 8 characters)",
-          "color_9": "Color 9",
-          "state_10": "Raw HA state 10",
-          "text_10": "Display text 10 (max 8 characters)",
-          "color_10": "Color 10"
+        "title": "Configure OrbDeck",
+        "description": "Expand the orbs you want to edit. Only settings relevant to the selected widget type appear. Save all five orbs together.",
+        "sections": {
+          "orb_1": {
+            "name": "Orb 1",
+            "data": {
+              "kind": "Widget type",
+              "entity_id": "Home Assistant entity",
+              "label": "Label (max 10 characters)",
+              "unit": "Unit override (max 7 characters)",
+              "color": "Accent color",
+              "decimals": "Decimal places",
+              "minimum": "Minimum",
+              "maximum": "Maximum",
+              "graph_minutes": "Graph history (minutes)",
+              "graph_auto_scale": "Automatically scale graph",
+              "threshold_rules": "Color thresholds (up to 10)",
+              "status_rules": "State mappings (up to 10)"
+            },
+            "data_description": {
+              "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
+              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
+            }
+          },
+          "orb_2": {
+            "name": "Orb 2",
+            "data": {
+              "kind": "Widget type",
+              "entity_id": "Home Assistant entity",
+              "label": "Label (max 10 characters)",
+              "unit": "Unit override (max 7 characters)",
+              "color": "Accent color",
+              "decimals": "Decimal places",
+              "minimum": "Minimum",
+              "maximum": "Maximum",
+              "graph_minutes": "Graph history (minutes)",
+              "graph_auto_scale": "Automatically scale graph",
+              "threshold_rules": "Color thresholds (up to 10)",
+              "status_rules": "State mappings (up to 10)"
+            },
+            "data_description": {
+              "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
+              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
+            }
+          },
+          "orb_3": {
+            "name": "Orb 3",
+            "data": {
+              "kind": "Widget type",
+              "entity_id": "Home Assistant entity",
+              "label": "Label (max 10 characters)",
+              "unit": "Unit override (max 7 characters)",
+              "color": "Accent color",
+              "decimals": "Decimal places",
+              "minimum": "Minimum",
+              "maximum": "Maximum",
+              "graph_minutes": "Graph history (minutes)",
+              "graph_auto_scale": "Automatically scale graph",
+              "threshold_rules": "Color thresholds (up to 10)",
+              "status_rules": "State mappings (up to 10)"
+            },
+            "data_description": {
+              "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
+              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
+            }
+          },
+          "orb_4": {
+            "name": "Orb 4",
+            "data": {
+              "kind": "Widget type",
+              "entity_id": "Home Assistant entity",
+              "label": "Label (max 10 characters)",
+              "unit": "Unit override (max 7 characters)",
+              "color": "Accent color",
+              "decimals": "Decimal places",
+              "minimum": "Minimum",
+              "maximum": "Maximum",
+              "graph_minutes": "Graph history (minutes)",
+              "graph_auto_scale": "Automatically scale graph",
+              "threshold_rules": "Color thresholds (up to 10)",
+              "status_rules": "State mappings (up to 10)"
+            },
+            "data_description": {
+              "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
+              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
+            }
+          },
+          "orb_5": {
+            "name": "Orb 5",
+            "data": {
+              "kind": "Widget type",
+              "entity_id": "Home Assistant entity",
+              "label": "Label (max 10 characters)",
+              "unit": "Unit override (max 7 characters)",
+              "color": "Accent color",
+              "decimals": "Decimal places",
+              "minimum": "Minimum",
+              "maximum": "Maximum",
+              "graph_minutes": "Graph history (minutes)",
+              "graph_auto_scale": "Automatically scale graph",
+              "threshold_rules": "Color thresholds (up to 10)",
+              "status_rules": "State mappings (up to 10)"
+            },
+            "data_description": {
+              "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
+              "status_rules": "Map raw HA states to text and color. Other states use the normal value and accent color."
+            }
+          }
         }
       }
     },
@@ -111,7 +137,54 @@
       "invalid_thresholds": "Threshold must be finite.",
       "invalid_status_states": "States must be distinct and non-empty.",
       "reserved_status": "unknown and unavailable are reserved for missing data handling.",
-      "duplicate_threshold": "Each threshold must be unique."
+      "duplicate_threshold": "Each threshold must be unique.",
+      "too_many_rules": "At most ten rules per orb.",
+      "invalid_rule": "Invalid rule or color."
+    }
+  },
+  "selector": {
+    "kind": {
+      "options": {
+        "disabled": "Disabled",
+        "sensor": "Sensor",
+        "gauge": "Gauge",
+        "progress": "Progress",
+        "status": "Status",
+        "graph": "Graph"
+      }
+    },
+    "color": {
+      "options": {
+        "teal": "Teal",
+        "green": "Green",
+        "amber": "Amber",
+        "red": "Red",
+        "blue": "Blue",
+        "white": "White"
+      }
+    },
+    "threshold_rule": {
+      "fields": {
+        "threshold": {
+          "name": "Threshold (at or above)"
+        },
+        "color": {
+          "name": "Color"
+        }
+      }
+    },
+    "status_rule": {
+      "fields": {
+        "state": {
+          "name": "Raw HA state"
+        },
+        "text": {
+          "name": "Display text (max 8 characters)"
+        },
+        "color": {
+          "name": "Color"
+        }
+      }
     }
   }
 }
