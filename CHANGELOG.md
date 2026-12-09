@@ -3,9 +3,9 @@
 ## Unreleased — Automatic Nixie artwork build
 
 - Generate all 36 Nixie glyphs during ESPHome code generation using Pillow and a bundled dependency-free raw LZ4 encoder; retain the 160-to-240-pixel tiled renderer and face indices.
-- Fetch original Info Orbs images from pinned upstream blobs, verify hashes and cache locally. Track the two generated OrbDeck PNG source sets (maintainer asset commit pending). Do not redistribute original JPEGs or their generated arrays.
+- Fetch original Info Orbs images from pinned upstream blobs, verify hashes and cache locally. Track the two generated OrbDeck PNG source sets (committed in `ad4232e`). Do not redistribute original JPEGs or their generated arrays.
 - Default Device Builder core selects automatic artwork; the local CLI wrapper preserves procedural CI and custom-header overrides. No new runtime or manually installed Python dependencies.
-- Pure encoder tested against the native LZ4 decoder on synthetic blocks and all 24 generated PNGs: 537,966 packed bytes including palettes/offsets, versus 532,865 with the former high-compression encoder. Device Builder validation, full compilation and OTA remain pending.
+- Pure encoder tested against the native LZ4 decoder on synthetic blocks and all 24 generated PNGs: 537,966 packed bytes including palettes/offsets, versus 532,865 with the former high-compression encoder. Device Builder compilation and graphics on the physical device were confirmed with `ad4232e`. Exact flash usage, explicit OTA transport and individual face checks remain unreported.
 - Shared scene creation, color wheel and persistence through HA restart confirmed on beta 1; legacy import not tested because the old entry had already been deleted.
 
 ## 0.4.0 beta 2 — Scene header layout

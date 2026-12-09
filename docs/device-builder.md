@@ -2,7 +2,7 @@
 
 The primary installation target is a **blank, compatible classic ESP32 with 4 MB flash**, connected to the original five-display Info Orbs hardware. No original firmware or previous OrbDeck installation is required. Device Builder downloads the firmware package, compiles the complete image and installs it over USB. Later updates use OTA. No local Linux, WSL or Python setup is necessary. A complete automatic-artwork package builds all three Nixie faces using ESPHome's own Python environment.
 
-ESPHome 2026.11.0 or later is required. The package uses the original wiring and native ESP-IDF. The core-package build and flash were confirmed on one existing ESP32 using new local credentials. A truly blank device and subsequent OTA updates still require verification.
+ESPHome 2026.11.0 or later is required. The package uses the original wiring and native ESP-IDF. The core-package build and flash were confirmed on one existing ESP32 using new local credentials. Artwork-enabled firmware was subsequently built and displayed successfully on the same device. A truly blank device, exact partition usage and explicit OTA confirmation remain outstanding.
 
 ## Fresh installation
 
@@ -37,6 +37,6 @@ Change the package `ref` to an explicitly tested revision or future release that
 
 ## Validation status
 
-Remote package include resolution was checked against ESPHome 2026.11 source. The original secret-dependent remote example failed validation in the tester's setup; the exact validation error was not supplied. The package now separates credentials from shared configuration. The tester successfully built and reflashed an existing ESP32 using Device Builder with the new core package, changed device name, and local secret references. The procedural clock build does not contain the photographic assets. A genuinely blank-device install, OTA update, and migration with the local artwork header remain to be verified. The local build remains the fallback.
+Remote package include resolution was checked against ESPHome 2026.11 source. The original secret-dependent remote example failed validation in the tester's setup; the exact validation error was not supplied. The package now separates credentials from shared configuration. The tester successfully built and reflashed an existing ESP32 using Device Builder with the new core package, changed device name, and local secret references. The procedural clock build does not contain the photographic assets. A genuinely blank-device install and migration with a custom local artwork header remain to be verified. The local build remains the fallback.
 
-The build-time artwork component is implemented but has not yet been validated or compiled in Device Builder. The two generated PNG sets still need their maintainer source commit. The original successful installation revision remains pinned in the examples until the automatic-artwork build is verified.
+The 24 generated PNGs were committed in `ad4232e575d4743dcd377b6bdc4ad74d35c8c747`. The tester confirmed successful Device Builder artwork-enabled installation and that the graphics are displayed. No manual local header was required. The exact compilation statistics and upload method were not reported. Both examples now pin this revision.

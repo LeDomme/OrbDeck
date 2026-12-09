@@ -2,7 +2,7 @@
 
 ## Browser-based alternative
 
-The experimental [ESPHome Device Builder guide](device-builder.md) describes a fresh-installation remote package for building and flashing a blank compatible ESP32 in the HA browser. No preliminary firmware or fixed IP is needed. The shared `firmware/orbdeck-core.yaml` contains no credential references; the Device Builder YAML retains its own network/API/OTA configuration. The CLI `firmware/orbdeck-test.yaml` wrapper includes the same core locally and preserves the existing secret names and command-line substitutions. The automatic artwork path is the new default, with custom generated headers still supported as an explicit override. The initial procedural Device Builder build and flash were confirmed; artwork-enabled compilation and OTA remain pending.
+The experimental [ESPHome Device Builder guide](device-builder.md) describes a fresh-installation remote package for building and flashing a blank compatible ESP32 in the HA browser. No preliminary firmware or fixed IP is needed. The shared `firmware/orbdeck-core.yaml` contains no credential references; the Device Builder YAML retains its own network/API/OTA configuration. The CLI `firmware/orbdeck-test.yaml` wrapper includes the same core locally and preserves the existing secret names and command-line substitutions. The automatic artwork path is the new default, with custom generated headers still supported as an explicit override. The initial procedural Device Builder build and flash were confirmed; artwork-enabled compilation and display were subsequently confirmed on one device; exact build statistics and upload method were not supplied.
 
 ## Toolchain
 
@@ -79,7 +79,7 @@ python tools/prepare_nixie_assets.py --asset-size 160
 esphome -s nixie_assets_header clock_assets_generated.h compile firmware/orbdeck-test.yaml
 ```
 
-The generated header and original JPEGs remain ignored by Git. Original, soft-glow and HD face indices and runtime rendering are unchanged. The two generated sets comprise 24 PNGs, each 240 × 240 pixels. Automatic build-time conversion has not yet been compiled in Device Builder; verify the new package after the PNG source commit.
+The generated header and original JPEGs remain ignored by Git. Original, soft-glow and HD face indices and runtime rendering are unchanged. The two generated sets comprise 24 PNGs, each 240 × 240 pixels. Automatic build-time conversion and graphics on the device were confirmed using the package at revision `ad4232e`; exact partition usage and individual face regression checks remain to be documented.
 
 Time is synchronized through SNTP (ESPHome default NTP servers) and the Home Assistant native API time platform. Both update the same system clock and use the explicit configured timezone (override with `-s clock_timezone Europe/Berlin`). The API requests time on authenticated connection; SNTP remains independent if HA is unavailable. Sync logs report the source and milliseconds since boot. Faster initial time display was confirmed on one physical installation. Before the first valid time, the clock shows dashes. Both time synchronization callbacks request a clock refresh in addition to the 250 ms polling check. The center colon blinks once per second; only changed orbs redraw. The local clock keeps running after sync during temporary WLAN or HA loss. The 12h digital view shows AM/PM; the original-style Nixie view matches the upstream behavior without AM/PM. Brightness scales pixel colors, not the physical backlight.
 

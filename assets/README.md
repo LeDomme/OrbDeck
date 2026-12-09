@@ -5,4 +5,4 @@
 
 Normal Device Builder firmware builds generate indexed, tiled LZ4 artwork locally, using Pillow already provided by ESPHome and the bundled pure Python raw LZ4 encoder. Internet access to upstream is needed on the first artwork build per device; the verified cache is reused. No separate image conversion utility, packages or secrets are required. The firmware runs without network access to the artwork source.
 
-Maintainers: the two PNG sets must be committed before this new package revision can be built with its default automatic artwork selection. Do not commit `nixie-local/` or `clock_assets_generated.h`. 
+Both PNG sets are tracked from revision `ad4232e`. Do not commit `nixie-local/` or `clock_assets_generated.h`. 
