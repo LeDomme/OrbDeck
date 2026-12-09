@@ -1,10 +1,16 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 4 — Recorder graph preview
+
+- Load bounded Recorder history for draft graph widgets using the device dispatcher’s existing query and sampling logic. Cache by entity and selected window, deduplicate queries, and fall back to live browser samples when unavailable.
+- Show the graph data source and align the Auto scale checkbox with its label and explanation.
+- Firmware-matched beta 3 preview confirmed against physical displays, except for the previously browser-only graph history. All 47 Python tests, JavaScript syntax, preview and color tests passed for beta 3. Beta 4 practical validation pending; no firmware or scene-schema changes.
+
 ## 0.4.0 beta 3 — Firmware-matched pixel preview
 
 - Render the firmware's 54-glyph 5×7 font, circle-safe text layout, gauge positions, integer lines, progress bars, and RGB565 colors on a 240 × 240 logical canvas. Pixelated round display scaling replaces browser font rendering.
 - Preview at full brightness; missing data displays NO DATA. Graphs use browser samples with the firmware's normalization and sensor fallback before enough samples exist. Recorder preview remains pending.
-- Add source-parity checks for glyphs, bands and gauge positions and unit tests for representative raster operations. No firmware or scene-schema changes. Practical browser/hardware comparison pending.
+- Add source-parity checks for glyphs, bands and gauge positions and unit tests for representative raster operations. No firmware or scene-schema changes. Practical browser/hardware comparison confirmed for layout, except for graph history.
 - Device Builder OTA with automatic Nixie assets confirmed on the physical device.
 
 ## Unreleased — Automatic Nixie artwork build

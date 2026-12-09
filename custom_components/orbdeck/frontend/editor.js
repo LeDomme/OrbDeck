@@ -258,8 +258,53 @@ function draw(canvas,slot,state,samples){
   drawWidgetRaster(canvas.getContext("2d"),display(slot,state),slot.kind,normalizedPreviewHistory(samples,slot));
 }
 
+// Share each entity/window query across the five draft slots. No database
+// query is triggered by individual HA state events; keep at most five in flight.
+class GraphPreviewHistory {
+  constructor(){this.entries=new Map();this.pending=0;}
+  clear(){this.entries.clear();}
+  update(slots,states,request,onUpdate,now=Date.now()){
+    const active=new Map();
+    for(const slot of Object.values(slots)){
+      if(slot.kind!=="graph"||!validEntityId(slot.entity_id))continue;
+      const minutes=Number(slot.graph_minutes);
+      if(!PERIODS.includes(minutes))continue;
+      const number=displayNumber(states[slot.entity_id]?.state);
+      if(number===null)continue;
+      active.set(slot.entity_id+"|"+minutes,{entity:slot.entity_id,minutes,number});
+    }
+    for(const key of this.entries.keys())if(!active.has(key))this.entries.delete(key);
+    for(const [key,{entity,minutes,number}] of active){
+      let entry=this.entries.get(key);
+      if(!entry){entry={raw:[],live:[],lastSample:-Infinity,nextQuery:0,pending:false};this.entries.set(key,entry);}
+      if(now-entry.lastSample>=15000){
+        entry.live.push(number);entry.live=entry.live.slice(-32);entry.lastSample=now;
+      }
+      if(entry.pending||now<entry.nextQuery||this.pending>=5)continue;
+      entry.pending=true;this.pending++;
+      const interval=minutes<=60?60000:300000;
+      Promise.resolve().then(()=>request(entity,minutes)).then(result=>{
+        const values=result?.samples;
+        entry.raw=Array.isArray(values)&&values.length>=2&&values.length<=32&&values.every(Number.isFinite)?values:[];
+      }).catch(()=>{entry.raw=[];}).finally(()=>{
+        entry.pending=false;entry.nextQuery=Date.now()+interval;this.pending--;
+        // Scene, source or window may have changed while the query was running.
+        if(this.entries.get(key)===entry)onUpdate();
+      });
+    }
+  }
+  values(slot){
+    const entry=this.entries.get(slot.entity_id+"|"+Number(slot.graph_minutes));
+    return entry?(entry.raw.length?entry.raw:entry.live):[];
+  }
+  source(slot){
+    const entry=this.entries.get(slot.entity_id+"|"+Number(slot.graph_minutes));
+    return entry?.raw.length?"Recorder":entry?.pending?"loading":"live fallback";
+  }
+}
+
 class OrbDeckEditor extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.samples=new Map();this.unitModes=new Map();this.numericOnly=new Map();}
+  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.previewHistory=new GraphPreviewHistory();this.unitModes=new Map();this.numericOnly=new Map();}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
     if(this.entitySelector)this.entitySelector.hass=value;
     for(const picker of this.shadowRoot.querySelectorAll("ha-selector"))picker.hass=value;
@@ -267,10 +312,11 @@ class OrbDeckEditor extends HTMLElement {
     this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
-  disconnectedCallback(){this.started=false;}
+  disconnectedCallback(){this.started=false;clearInterval(this.previewTimer);this.previewHistory.clear();}
   set narrow(value){this._narrow=value;if(this.menuButton)this.menuButton.narrow=value;}
   ws(type,data={}){return this._hass.callWS({type:"orbdeck/editor/"+type,...data});}
   build(){
+    clearInterval(this.previewTimer);this.previewTimer=setInterval(()=>this.redraw(),15000);
     this.shadowRoot.replaceChildren();
     const style=el("style");style.textContent=`
       :host{display:block;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif);height:100%;overflow:auto}
@@ -325,7 +371,8 @@ class OrbDeckEditor extends HTMLElement {
       .color-dialog .swatches button[aria-pressed=true]{outline:2px solid var(--primary-text-color);outline-offset:3px}
       .color-dialog .dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
       .color-dialog input[aria-invalid=true]{border-color:var(--error-color,#f44)}
-      .check-row input{width:auto;margin:0}
+      .check-row input{width:auto;margin:0;accent-color:var(--primary-color)}
+      .scale-row{min-height:42px}
       .unit-stack{display:flex;flex-direction:column;gap:8px}
       .actions{position:sticky;bottom:0;background:var(--primary-background-color);padding:12px 0;z-index:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
       .actions .helper{margin-left:auto}
@@ -343,7 +390,7 @@ class OrbDeckEditor extends HTMLElement {
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{await this.load();}catch(e){this.status(e.message||String(e),true);}}
   async load(preferred){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;this.open(this.scenes.find(s=>s.id===preferred)||this.scenes[0]);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
-  open(scene){this.draft=clone(scene);this.dirty=false;this.selectedSlot=1;this.samples.clear();this.unitModes.clear();this.numericOnly.clear();}
+  open(scene){this.draft=clone(scene);this.dirty=false;this.selectedSlot=1;this.previewHistory.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
   change(){this.dirty=true;this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
   selectControl(choices,value,fn){const s=el("select");for(const [v,label] of choices){const o=el("option",label);o.value=v;s.append(o);}s.value=value;s.addEventListener("change",()=>fn(s.value));return s;}
@@ -533,7 +580,7 @@ class OrbDeckEditor extends HTMLElement {
     const preview=el("section",undefined,"panel");preview.append(el("h2","Live preview"));
     const grid=el("div",undefined,"orbs");this.canvases=[];
     for(let i=1;i<=5;i++){const b=this.button("",()=>{this.selectedSlot=i;this.render();});b.className="orb"+(i===this.selectedSlot?" active":"");const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);b.setAttribute("aria-pressed",String(i===this.selectedSlot));b.append(c,el("span","Orb "+i),el("span",KIND_NAMES[this.draft.slots[String(i)].kind],"orb-meta"));grid.append(b);this.canvases.push(c);}
-    preview.append(grid,el("p","Firmware pixel layout · 100% brightness · graph preview uses browser live samples until Recorder history support is added.","hint"));this.content.append(preview);
+    this.historyHint=el("p","","hint");preview.append(grid,this.historyHint);this.content.append(preview);
     const form=el("section",undefined,"panel");form.append(el("h2","Orb "+this.selectedSlot+" settings"));
     const fields=el("div",undefined,"fields");form.append(fields);this.content.append(form);
     const s=this.draft.slots[String(this.selectedSlot)];
@@ -549,7 +596,13 @@ class OrbDeckEditor extends HTMLElement {
       this.field(fields,"Base accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Used when no color or status rule matches.");
       if(s.kind!=="status")this.decimalField(fields,s);
       if(["gauge","progress","graph"].includes(s.kind))for(const [key,title] of [["minimum","Minimum"],["maximum","Maximum"]])this.field(fields,title,this.input(s[key],v=>{s[key]=v;this.change();},"number",{step:"any"}));
-      if(s.kind==="graph"){this.field(fields,"Auto scale",this.input(s.graph_auto_scale,v=>{s.graph_auto_scale=v;this.change();},"checkbox"));this.field(fields,"Recorder window (min)",this.selectControl(PERIODS.map(p=>[p,p]),s.graph_minutes,v=>{s.graph_minutes=Number(v);this.change();}));}
+      if(s.kind==="graph"){
+        const scale=el("div",undefined,"field");scale.append(el("span","Graph scaling"));
+        const check=el("label",undefined,"check-row scale-row");
+        check.append(this.input(s.graph_auto_scale,v=>{s.graph_auto_scale=v;this.change();},"checkbox"),el("span","Auto scale"));
+        scale.append(check,el("span","Automatically fit the observed range. Turn off to use Minimum and Maximum.","helper"));fields.append(scale);
+        this.field(fields,"Recorder window (min)",this.selectControl(PERIODS.map(p=>[p,p]),s.graph_minutes,v=>{s.graph_minutes=Number(v);this.change();}),"History used for the graph preview and the device.");
+      }
       const status=s.kind==="status", rules=status?s.status_rules:s.threshold_rules;
       form.append(el("h3",status?"Status mappings":"Color thresholds","subheading"),el("p",status?"Match an exact HA state and optionally replace its displayed text.":"Choose a color when the raw sensor value reaches a threshold. The highest matching threshold wins.","helper"));
       rules.forEach((rule,i)=>{const row=el("div",undefined,"rule"+(status?" status-rule":""));this.field(row,status?"HA state":"From value",this.input(status?rule.state:rule.threshold,v=>{rule[status?"state":"threshold"]=v;this.change();},status?"text":"number",status?{maxLength:64}:{step:"any"}));if(status)this.field(row,"Display text",this.input(rule.text,v=>{rule.text=v;this.change();},"text",{maxLength:8}));this.field(row,"Color",this.colorControl(rule.color,v=>{rule.color=v;this.change();}));row.append(this.button("Remove",()=>{rules.splice(i,1);this.change();this.render();}));form.append(row);});
@@ -560,10 +613,15 @@ class OrbDeckEditor extends HTMLElement {
   redraw(){
     if(!this.draft||!this.canvases||!this._hass)return;
     if(this.autoUnitOption){const s=this.draft.slots[String(this.selectedSlot)];this.autoUnitOption.textContent="Auto from entity ("+(this._hass.states?.[s.entity_id]?.attributes?.unit_of_measurement||"no unit")+")";}
-    for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)],state=this._hass.states?.[s.entity_id];let samples=[];
-      if(s.kind==="graph"){let h=this.samples.get(s.entity_id)||{last:null,values:[]};const number=displayNumber(state?.state);if(number!==null&&state.last_updated!==h.last){h.last=state.last_updated;h.values.push(number);h.values=h.values.slice(-32);}if(number===null)h.values=[];this.samples.set(s.entity_id,h);samples=h.values;}
+    if(this.started)this.previewHistory.update(this.draft.slots,this._hass.states||{},
+      (entity_id,minutes)=>this.ws("history",{entity_id,minutes}),()=>{if(this.started)this.redraw();});
+    const sources=[];
+    for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)],state=this._hass.states?.[s.entity_id];
+      const samples=s.kind==="graph"?this.previewHistory.values(s):[];
+      if(s.kind==="graph"&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
       draw(this.canvases[i-1],s,state,samples);
     }
+    if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
   }
   async save(){
     if(this.busy||!this.dirty)return;

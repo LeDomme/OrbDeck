@@ -53,3 +53,45 @@ assert.ok(commands.some(c=>c[0]===55&&c[1]===190&&c[2]===65&&c[3]===12));
 assert.ok(commands.every(c=>c.slice(0,4).every(Number.isInteger)));
 assert.deepEqual(json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{blank:true},"disabled");return calls;})()`),[[0,0,240,240]]);
 console.log("Firmware preview geometry, font, RGB565 and widget raster tests passed.");
+
+
+// Verify Recorder precedence, deduplication, period changes, fallback and stale responses.
+(async()=>{
+  const History=run("GraphPreviewHistory");
+  const history=new History(), requests=[];
+  const request=(entity,minutes)=>new Promise(resolve=>requests.push({entity,minutes,resolve}));
+  let updates=0;
+  const changed=()=>updates++;
+  const state={"sensor.test":{state:"42"}};
+  const slot={kind:"graph",entity_id:"sensor.test",graph_minutes:60};
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  history.update({1:slot,2:slot},state,request,changed,1000);
+  history.update({1:slot,2:slot},state,request,changed,2000);
+  await flush();
+  assert.equal(requests.length,1);
+  assert.equal(history.source(slot),"loading");
+  requests[0].resolve({samples:[10,20,30]});
+  await flush();
+  assert.equal(history.source(slot),"Recorder");
+  assert.deepEqual(Array.from(history.values(slot)),[10,20,30]);
+  history.update({1:slot},state,request,changed,16000);
+  await flush();
+  assert.equal(requests.length,1);
+  const other={...slot,graph_minutes:180};
+  history.update({1:other},state,request,changed,17000);
+  await flush();
+  assert.equal(requests[1].minutes,180);
+  history.update({1:slot},state,request,changed,18000);
+  await flush();
+  requests[1].resolve({samples:[90,99]});
+  requests[2].resolve({samples:[]});
+  await flush();
+  assert.equal(history.source(slot),"live fallback");
+  assert.deepEqual(Array.from(history.values(slot)),[42]);
+  history.update({1:slot},{"sensor.test":{state:"43"}},request,changed,33000);
+  assert.deepEqual(Array.from(history.values(slot)),[42,43]);
+  history.update({1:slot},{"sensor.test":{state:"unavailable"}},request,changed,34000);
+  assert.equal(history.values(slot).length,0);
+  assert.equal(updates,2);
+  console.log("Recorder preview history cache and fallback tests passed.");
+})().catch(err=>{console.error(err);process.exitCode=1;});

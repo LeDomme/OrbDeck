@@ -1,6 +1,7 @@
 """Local, admin-only visual editor panel and WebSocket API."""
 
 from pathlib import Path
+import re
 import probatio as vol
 
 from homeassistant.components import frontend, websocket_api
@@ -9,12 +10,13 @@ from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 
-from .const import DOMAIN
+from .const import DOMAIN, GRAPH_PERIODS
+from .history import async_graph_history
 from .editor_data import save_layout
 from .options import slot_form_values
 from .catalog import get_catalog
 
-VERSION = "0.4.0-beta.3"
+VERSION = "0.4.0-beta.4"
 
 
 @websocket_api.websocket_command({"type": "orbdeck/editor/list"})
@@ -74,13 +76,30 @@ async def _save(hass, connection, msg):
     connection.send_result(msg["id"], {"scene_id": scene_id})
 
 
+@websocket_api.websocket_command({
+    "type": "orbdeck/editor/history",
+    vol.Required("entity_id"): str,
+    vol.Required("minutes"): vol.In(list(GRAPH_PERIODS)),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _history(hass, connection, msg):
+    """Read the same bounded raw history used by the device dispatcher."""
+    entity_id = msg["entity_id"]
+    if len(entity_id) > 255 or not re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", entity_id):
+        connection.send_error(msg["id"], "invalid_format", "Invalid entity ID")
+        return
+    samples = await async_graph_history(hass, entity_id, msg["minutes"])
+    connection.send_result(msg["id"], {"samples": samples})
+
+
 async def async_setup_editor(hass):
     """Register once per integration setup; never expose configuration files."""
     await hass.http.async_register_static_paths([
         StaticPathConfig("/orbdeck-editor-assets", str(Path(__file__).parent / "frontend"), False)
     ])
     frontend.add_extra_js_url(hass, f"/orbdeck-editor-assets/icons.js?v={VERSION}")
-    for command in (_list, _load, _save):
+    for command in (_list, _load, _save, _history):
         websocket_api.async_register_command(hass, command)
     await async_register_panel(
         hass, frontend_url_path="orbdeck-editor",
