@@ -2,7 +2,7 @@
 
 ## Browser-based alternative
 
-The experimental [ESPHome Device Builder guide](device-builder.md) describes a fresh-installation remote package for building and flashing a blank compatible ESP32 in the HA browser. No preliminary firmware or fixed IP is needed. The shared `firmware/orbdeck-core.yaml` contains no credential references; the Device Builder YAML retains its own network/API/OTA configuration. The CLI `firmware/orbdeck-test.yaml` wrapper includes the same core locally and preserves the existing secret names and command-line substitutions. The automatic artwork path is the new default, with custom generated headers still supported as an explicit override. The initial procedural Device Builder build and flash were confirmed; artwork-enabled compilation and display were subsequently confirmed on one device; exact build statistics and upload method were not supplied.
+The experimental [ESPHome Device Builder guide](device-builder.md) describes a fresh-installation remote package for building and flashing a blank compatible ESP32 in the HA browser. No preliminary firmware or fixed IP is needed. The shared `firmware/orbdeck-core.yaml` contains no credential references; the Device Builder YAML retains its own network/API/OTA configuration. The CLI `firmware/orbdeck-test.yaml` wrapper includes the same core locally and preserves the existing secret names and command-line substitutions. The automatic artwork path is the new default, with custom generated headers still supported as an explicit override. The initial procedural Device Builder build and flash were confirmed; artwork-enabled compilation and display were subsequently confirmed on one device; OTA was confirmed; exact build statistics were not supplied.
 
 ## Toolchain
 

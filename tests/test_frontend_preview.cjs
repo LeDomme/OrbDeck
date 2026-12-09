@@ -1,0 +1,55 @@
+// Run with node tests/test_frontend_preview.cjs
+// Test logical coordinates and RGB565 quantization without a real browser.
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const vm=require("node:vm");
+const root=path.join(__dirname,"..");
+const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+const ctx=vm.createContext({HTMLElement:class {}, customElements:{get:()=>true}});
+vm.runInContext(read("custom_components/orbdeck/frontend/editor.js"),ctx);
+const run=s=>vm.runInContext(s,ctx);
+const json=s=>JSON.parse(run("JSON.stringify("+s+")"));
+const cpp=read("firmware/clock_renderer.h"), layout=read("firmware/widget_layout.h");
+const font=Array.from(cpp.match(/static constexpr uint8_t font\[\]\[7\] = \{([\s\S]*?)\n  \};/)[1].matchAll(/\{([\d,]+)\}/g),m=>m[1].split(",").map(Number));
+const bands=Object.fromEntries(Array.from(layout.matchAll(/inline constexpr TextBand (\w+)\{([^}]+)\};/g),m=>[m[1],m[2].split(",").map(Number)]));
+const ring=Array.from(cpp.match(/static constexpr int16_t ring\[\]\[2\] = \{(.*?)\};/)[1].matchAll(/\{(\d+),(\d+)\}/g),m=>[+m[1],+m[2]]);
+assert.deepEqual(json("PIXEL_FONT"),font);
+assert.deepEqual(json("TEXT_BANDS"),bands);
+assert.deepEqual(json("GAUGE_RING"),ring);
+assert.equal(run("PIXEL_GLYPHS.length"),54);
+for(const [name,b] of Object.entries(bands)){
+  for(let n=1;n<=10;n++){
+    const actual=json("fitWidgetText("+n+",TEXT_BANDS."+name+")");
+    const [top,bottom,maxStep,maxWidth,r=105]=b;
+    let expected=null;
+    for(let step=Math.min(maxStep,Math.floor((bottom-top)/7),Math.floor(maxWidth/(6*n-1)));step>=1;step--){
+      const x=Math.floor((240-(6*n-1)*step)/2),y=top+Math.floor((bottom-top-7*step)/2),dot=Math.max(1,step-1);
+      const right=x+(6*n-2)*step+dot-1,last=y+6*step+dot-1;
+      if([[x,y],[right,y],[x,last],[right,last]].every(([a,b])=>(a-120)**2+(b-120)**2<=r*r)){expected={x,y,step,dot};break;}
+    }
+    assert.deepEqual(actual,expected,name+" length "+n);
+  }
+}
+assert.equal(run('rgb565Color("#FF0000")'),"#FF0000");
+assert.equal(run('rgb565Color("#35D6CA")'),"#31D7CE");
+assert.equal(run('valueText("2.5",0)'),"2");
+assert.equal(run('valueText("-2.5",0)'),"-2");
+assert.equal(run('valueText("3.5",0)'),"4");
+assert.equal(run('valueText("1.125",2)'),"1.12");
+assert.equal(run('valueText("1.135",2)'),"1.14");
+assert.equal(run('valueText("1e100",2)'),"1.00E+100".length<=8?"1.00E+100":"1.0E+100");
+assert.equal(run('percentValue(2.5,0,100)'),2);
+assert.deepEqual(json('normalizedPreviewHistory([0,5,10],{graph_auto_scale:true})'),[5,50,95]);
+assert.deepEqual(json('normalizedPreviewHistory([4,4],{graph_auto_scale:true})'),[50,50]);
+const commands=json(`(()=>{
+  const calls=[],c={fillStyle:"",fillRect(...args){calls.push([...args,this.fillStyle]);}};
+  drawWidgetRaster(c,{label:"CO₂",value:"23.5",unit:"°C",color:"#FFB030",percent:50},"progress");
+  return calls;
+})()`);
+assert.deepEqual(commands[0],[0,0,240,240,"#000000"]);
+assert.ok(commands.some(c=>c[0]===55&&c[1]===190&&c[2]===130&&c[3]===12));
+assert.ok(commands.some(c=>c[0]===55&&c[1]===190&&c[2]===65&&c[3]===12));
+assert.ok(commands.every(c=>c.slice(0,4).every(Number.isInteger)));
+assert.deepEqual(json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{blank:true},"disabled");return calls;})()`),[[0,0,240,240]]);
+console.log("Firmware preview geometry, font, RGB565 and widget raster tests passed.");

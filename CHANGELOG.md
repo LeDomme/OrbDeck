@@ -1,11 +1,18 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 3 — Firmware-matched pixel preview
+
+- Render the firmware's 54-glyph 5×7 font, circle-safe text layout, gauge positions, integer lines, progress bars, and RGB565 colors on a 240 × 240 logical canvas. Pixelated round display scaling replaces browser font rendering.
+- Preview at full brightness; missing data displays NO DATA. Graphs use browser samples with the firmware's normalization and sensor fallback before enough samples exist. Recorder preview remains pending.
+- Add source-parity checks for glyphs, bands and gauge positions and unit tests for representative raster operations. No firmware or scene-schema changes. Practical browser/hardware comparison pending.
+- Device Builder OTA with automatic Nixie assets confirmed on the physical device.
+
 ## Unreleased — Automatic Nixie artwork build
 
 - Generate all 36 Nixie glyphs during ESPHome code generation using Pillow and a bundled dependency-free raw LZ4 encoder; retain the 160-to-240-pixel tiled renderer and face indices.
 - Fetch original Info Orbs images from pinned upstream blobs, verify hashes and cache locally. Track the two generated OrbDeck PNG source sets (committed in `ad4232e`). Do not redistribute original JPEGs or their generated arrays.
 - Default Device Builder core selects automatic artwork; the local CLI wrapper preserves procedural CI and custom-header overrides. No new runtime or manually installed Python dependencies.
-- Pure encoder tested against the native LZ4 decoder on synthetic blocks and all 24 generated PNGs: 537,966 packed bytes including palettes/offsets, versus 532,865 with the former high-compression encoder. Device Builder compilation and graphics on the physical device were confirmed with `ad4232e`. Exact flash usage, explicit OTA transport and individual face checks remain unreported.
+- Pure encoder tested against the native LZ4 decoder on synthetic blocks and all 24 generated PNGs: 537,966 packed bytes including palettes/offsets, versus 532,865 with the former high-compression encoder. Device Builder compilation and graphics on the physical device were confirmed with `ad4232e`. OTA confirmed; exact flash usage and individual face checks remain unreported.
 - Shared scene creation, color wheel and persistence through HA restart confirmed on beta 1; legacy import not tested because the old entry had already been deleted.
 
 ## 0.4.0 beta 2 — Scene header layout

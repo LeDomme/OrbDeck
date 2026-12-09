@@ -20,10 +20,10 @@ The published companion v0.3.0 adds the visual scene editor and HA color wheel. 
 
 The next development focus (v0.4.0) is to simplify installation before expanding functionality:
 
-1. Device Builder core-package build and reflash on existing ESP32 confirmed. Verify a genuinely blank-device installation and subsequent OTA. Use Device Builder for future hardware testing and firmware updates.
-2. Automatic build-time artwork implemented, all 24 generated PNGs committed, and Device Builder compilation and graphics on the physical device confirmed at revision `ad4232e`. Record exact partition usage, explicitly confirm OTA transport and verify all three faces individually. Original artwork remains a pinned hash-verified build input rather than redistributed data. Verify per-device credentials for multiple units using the local device configuration rather than mandatory global API/OTA secrets.
+1. Device Builder core-package build and reflash on existing ESP32 confirmed. OTA via Device Builder confirmed on the existing ESP32. Verify a genuinely blank-device installation. Use Device Builder for future hardware testing and firmware updates.
+2. Automatic build-time artwork implemented, all 24 generated PNGs committed, and Device Builder compilation and graphics on the physical device confirmed at revision `ad4232e`. OTA transport confirmed; record exact partition usage and verify all three faces individually. Original artwork remains a pinned hash-verified build input rather than redistributed data. Verify per-device credentials for multiple units using the local device configuration rather than mandatory global API/OTA secrets.
 3. Shared catalog implemented in 0.4.0 beta 1; new scene creation, saving, color wheel and persistence across HA restart confirmed. Verify migration from surviving legacy entries and independent multi-device operation. Move scene definitions to a shared HA-side persistent catalog independent of device entries. Migrate existing entries losslessly, including legacy slots, scene IDs and per-device rotation references; resolve name/ID collisions without silently dropping layouts. Preserve individual device selection and rotation settings. Do not remove old entries before migration and backup. Support creating scenes independently of a connected ESP.
-4. Match preview text and geometry to firmware rendering; load bounded Recorder history for graph previews.
+4. Firmware-matched pixel preview implemented in 0.4.0 beta 3; verify side-by-side rendering. Next: load bounded Recorder history for graph previews.
 5. Extend the visual editor with scene deletion and rotation setup.
 6. Evaluate additional procedural clock faces (VFD, retro LED) against available flash and RAM.
 

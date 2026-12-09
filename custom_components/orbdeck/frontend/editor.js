@@ -80,59 +80,184 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const el = (tag, text, cls) => {const e=document.createElement(tag); if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const pixel = (v, n) => [...String(v??"").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂]/gu,"?").slice(0,n).trim();
 const finite = v => v!=="" && v!=null && Number.isFinite(Number(v));
+
+// Firmware-derived geometry. Keep in sync with clock_renderer.h and widget_layout.h.
+// tests/test_frontend_preview.cjs checks the tables directly against the C++ source.
+const PIXEL_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-?.,%/+:°ÄÖÜßµ²³₂";
+const PIXEL_FONT = [[14,17,17,31,17,17,17],[30,17,17,30,17,17,30],[14,17,16,16,16,17,14],[30,17,17,17,17,17,30],[31,16,16,30,16,16,31],[31,16,16,30,16,16,16],[14,17,16,23,17,17,15],[17,17,17,31,17,17,17],[14,4,4,4,4,4,14],[7,2,2,2,2,18,12],[17,18,20,24,20,18,17],[16,16,16,16,16,16,31],[17,27,21,21,17,17,17],[17,25,21,19,17,17,17],[14,17,17,17,17,17,14],[30,17,17,30,16,16,16],[14,17,17,17,21,18,13],[30,17,17,30,20,18,17],[15,16,16,14,1,1,30],[31,4,4,4,4,4,4],[17,17,17,17,17,17,14],[17,17,17,17,17,10,4],[17,17,17,21,21,27,17],[17,17,10,4,10,17,17],[17,17,10,4,4,4,4],[31,1,2,4,8,16,31],[14,17,19,21,25,17,14],[4,12,4,4,4,4,14],[14,17,1,2,4,8,31],[30,1,1,14,1,1,30],[2,6,10,18,31,2,2],[31,16,16,30,1,1,30],[14,16,16,30,17,17,14],[31,1,2,4,8,8,8],[14,17,17,14,17,17,14],[14,17,17,15,1,1,14],[4,4,4,4,4,0,4],[0,0,0,31,0,0,0],[14,17,1,2,4,0,4],[0,0,0,0,0,6,6],[0,0,0,0,6,6,4],[17,2,4,8,17,0,0],[1,1,2,4,8,16,16],[0,4,4,31,4,4,0],[0,6,6,0,6,6,0],[14,10,14,0,0,0,0],[10,0,14,17,31,17,17],[10,0,14,17,17,17,14],[10,0,17,17,17,17,14],[12,18,18,28,18,18,28],[0,0,17,17,17,30,16],[14,2,4,8,14,0,0],[14,2,6,2,14,0,0],[0,0,14,2,4,8,14]];
+const TEXT_BANDS = {"WIDGET_LABEL":[44,72,4,176],"WIDGET_VALUE":[78,148,9,176],"WIDGET_UNIT":[156,184,4,160],"WIDGET_VALUE_ONLY":[78,162,9,176],"GAUGE_LABEL":[65,86,4,144,90],"GAUGE_VALUE":[91,147,8,156,90],"GAUGE_UNIT":[155,183,4,144,90],"GAUGE_VALUE_ONLY":[91,161,9,156,90],"GRAPH_LABEL":[44,65,4,144],"GRAPH_VALUE":[70,119,7,164],"GRAPH_UNIT":[126,147,3,160],"GRAPH_VALUE_ONLY":[70,147,9,164],"EMPTY_VALUE":[106,134,4,176]};
+const GAUGE_RING = [[50,190],[42,181],[35,171],[30,161],[25,149],[23,138],[21,126],[21,114],[23,102],[25,91],[30,79],[35,69],[42,59],[50,50],[59,42],[69,35],[79,30],[91,25],[102,23],[114,21],[126,21],[138,23],[149,25],[161,30],[171,35],[181,42],[190,50],[198,59],[205,69],[210,79],[215,91],[217,102],[219,114],[219,126],[217,138],[215,149],[210,161],[205,171],[198,181],[190,190]];
+
+const idiv = (a,b) => Math.trunc(a/b);
+const roundEven = n => {const a=Math.floor(n),f=n-a;return f===.5?(a%2===0?a:a+1):Math.round(n);};
+function fixedEven(n,p) {
+  // Python's fixed formatting rounds exact binary ties to even. JS toFixed
+  // otherwise uses the same correctly rounded decimal representation.
+  const a=Math.abs(n);
+  if(a<1e15 && (a*2**p)%1===.5) {
+    const digits=String(roundEven(a*10**p)).padStart(p+1,"0");
+    return (n<0||Object.is(n,-0)?"-":"")+(p?digits.slice(0,-p)+"."+digits.slice(-p):digits);
+  }
+  return (Object.is(n,-0)?"-":"")+n.toFixed(p);
+}
+function displayNumber(raw) {
+  const s=String(raw??"").trim();
+  // HA state strings are decimal numbers, not JS hexadecimal or empty strings.
+  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(s.replace(/(?<=\d)_(?=\d)/g,"")))return null;
+  const n=Number(s.replaceAll("_",""));
+  return Number.isFinite(n)?n:null;
+}
 function valueText(value, decimals) {
-  if(!finite(value))return pixel(value,8)||"--";
-  const n=Number(value);
-  for(let p=decimals;p>=0;p--){const v=n.toFixed(p);if(v.length<=8)return v;}
-  for(let p=2;p>=0;p--){const v=n.toExponential(p).toUpperCase().replace(/E([+-])(\d)$/,"E$10$2");if(v.length<=8)return v;}
+  const n=displayNumber(value);
+  if(n===null)return pixel(value,8)||"--";
+  const places=Math.max(0,Math.min(4,Math.trunc(Number(decimals)||0)));
+  for(let p=places;p>=0;p--){const v=fixedEven(n,p);if(!/[eE]/.test(v)&&v.length<=8)return v;}
+  for(let p=2;p>=0;p--){
+    const v=n.toExponential(p).toUpperCase().replace(/E([+-])(\d+)$/,(_,sign,digits)=>"E"+sign+digits.padStart(2,"0"));
+    if(v.length<=8)return v;
+  }
   return "--";
+}
+function percentValue(n,min,max) {
+  if(!Number.isFinite(n)||!Number.isFinite(min)||!Number.isFinite(max)||max<=min)return 0;
+  if(n<=min)return 0;
+  if(n>=max)return 100;
+  return roundEven(100*((n-min)/(max-min)));
 }
 function display(slot, state) {
   if(slot.kind==="disabled"){
     const mode=slot.empty_mode||"no_data";
-    return {empty:mode==="custom"?pixel(slot.empty_text,8)||"CUSTOM":EMPTY_LABELS[mode]??"NO DATA",blank:mode==="blank"};
+    return {empty:mode==="custom"?pixel(slot.empty_text,8)||"NO DATA":EMPTY_LABELS[mode]??"NO DATA",blank:mode==="blank"};
   }
-  if(!validEntityId(slot.entity_id))return {empty:"NO ENTITY"};
-  if(!state)return {empty:"NO DATA"};
-  const raw=state?.state, number=finite(raw)?Number(raw):null;
-  const label=pixel(slot.label||state?.attributes?.friendly_name||slot.entity_id,10)||"SENSOR";
+  if(!validEntityId(slot.entity_id)||!state)return {empty:"NO DATA"};
+  const raw=state.state, number=displayNumber(raw);
+  const label=pixel(slot.label||state.attributes?.friendly_name||slot.entity_id,10)||"SENSOR";
   let color=slot.color;
+  // A fresh draft with unavailable input has never dispatched a value.
+  // Hardware can retain a previous value until TTL expires; the draft does not.
   if(raw==null||raw==="unknown"||raw==="unavailable"||(["gauge","progress","graph"].includes(slot.kind)&&number===null))
-    return {empty:false,stale:true,label,color:colorHex(color)};
+    return {empty:"NO DATA"};
   let val=valueText(raw,slot.decimals);
   if(slot.kind==="status") {
-    const rule=slot.status_rules.find(r=>String(r.state).toLowerCase()===String(raw).toLowerCase());
-    if(rule){color=rule.color;val=pixel(rule.text||raw,8);}
+    const fold=s=>String(s).toLowerCase().replaceAll("ß","ss").replaceAll("ς","σ");
+    const rule=(slot.status_rules||[]).find(r=>fold(String(r.state).trim())===fold(raw));
+    if(rule){color=rule.color;const text=String(rule.text||"").trim();if(text)val=pixel(text,8)||"--";}
   } else if(number!==null) {
-    for(const rule of [...slot.threshold_rules].sort((a,b)=>a.threshold-b.threshold))if(number>=Number(rule.threshold))color=rule.color;
+    for(const rule of [...(slot.threshold_rules||[])].sort((a,b)=>a.threshold-b.threshold))if(number>=Number(rule.threshold))color=rule.color;
   }
-  const span=Number(slot.maximum)-Number(slot.minimum);
-  return {label,value:val,unit:pixel(slot.unit||state?.attributes?.unit_of_measurement||"",7),color:colorHex(color),
-    percent:span>0&&number!==null?Math.max(0,Math.min(100,Math.round((number-Number(slot.minimum))*100/span))):0,number};
+  return {label,value:val,unit:pixel(slot.unit||state.attributes?.unit_of_measurement||"",7),color:colorHex(color),
+    percent:percentValue(number,Number(slot.minimum),Number(slot.maximum)),number};
 }
-function draw(canvas, slot, state, samples) {
-  const x=canvas.getContext("2d");x.clearRect(0,0,240,240);
-  x.fillStyle="#000";x.beginPath();x.arc(120,120,119,0,Math.PI*2);x.fill();
-  const v=display(slot,state);
+function fitWidgetText(length,band) {
+  if(length<=0||length>10)return null;
+  const [top,bottom,maxStep,maxWidth,radius=105]=band;
+  const limit=Math.min(maxStep,idiv(bottom-top,7),idiv(maxWidth,6*length-1));
+  const inside=(x,y)=>(x-120)**2+(y-120)**2<=radius**2;
+  for(let step=limit;step>0;--step){
+    const width=(6*length-1)*step,x=idiv(240-width,2),y=top+idiv(bottom-top-7*step,2);
+    const dot=Math.max(1,step-1),right=x+(6*length-2)*step+dot-1,last=y+6*step+dot-1;
+    if(inside(x,y)&&inside(right,y)&&inside(x,last)&&inside(right,last))return {x,y,step,dot};
+  }
+  return null;
+}
+function rgb565Color(value,brightness=100) {
+  const [r,g,b]=colorArray(value).map(v=>idiv(v*brightness,100));
+  const R=r>>3,G=g>>2,B=b>>3;
+  // Expand the actual 5/6/5 channel values for the browser display.
+  return rgbHex([(R<<3)|(R>>2),(G<<2)|(G>>4),(B<<3)|(B>>2)]);
+}
+function drawPixelText(painter,text,band,color) {
+  const pos=fitWidgetText(text.length,band);
+  if(!pos)return;
+  for(let i=0;i<text.length;i++){
+    const glyph=PIXEL_FONT[PIXEL_GLYPHS.indexOf(text[i])];
+    if(!glyph)continue;
+    for(let row=0;row<7;row++)for(let col=0;col<5;col++)
+      if(glyph[row]&(16>>col))painter.rect(pos.x+(i*6+col)*pos.step,pos.y+row*pos.step,pos.dot,pos.dot,color);
+  }
+}
+// Integer circle and Bresenham line rasterization match ESPHome Display
+// primitives (esphome/components/display/display.cpp, version 2026.11.0).
+function pixelPainter(ctx) {
+  function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+  const dot=(x,y,c)=>rect(x,y,1,1,c);
+  function circle(cx,cy,r,c,filled=false) {
+    let dx=-r,dy=0,err=2-2*r;
+    do{
+      dot(cx-dx,cy+dy,c);dot(cx+dx,cy+dy,c);dot(cx+dx,cy-dy,c);dot(cx-dx,cy-dy,c);
+      if(filled){rect(cx+dx,cy+dy,-2*dx+1,1,c);rect(cx+dx,cy-dy,-2*dx+1,1,c);}
+      let e2=err;
+      if(e2<dy){err+=++dy*2+1;if(-dx===dy&&e2<=dx)e2=0;}
+      if(e2>dx)err+=++dx*2+1;
+    }while(dx<=0);
+  }
+  function line(x1,y1,x2,y2,c) {
+    const dx=Math.abs(x2-x1),sx=x1<x2?1:-1,dy=-Math.abs(y2-y1),sy=y1<y2?1:-1;
+    let err=dx+dy;
+    while(true){
+      dot(x1,y1,c);if(x1===x2&&y1===y2)break;
+      const e2=2*err;if(e2>=dy){err+=dy;x1+=sx;}if(e2<=dx){err+=dx;y1+=sy;}
+    }
+  }
+  return {rect,circle,line};
+}
+function normalizedPreviewHistory(samples,slot) {
+  if(samples.length<2)return [];
+  let lo=Number(slot.minimum),hi=Number(slot.maximum);
+  if(slot.graph_auto_scale){
+    lo=Math.min(...samples);hi=Math.max(...samples);
+    if(hi===lo)return samples.map(()=>50);
+    if(Number.isFinite(hi-lo))return samples.map(v=>5+roundEven(90*((v-lo)/(hi-lo))));
+    lo=Number(slot.minimum);hi=Number(slot.maximum);
+  }
+  return samples.map(v=>percentValue(v,lo,hi));
+}
+// Draw an unscaled logical 240x240 display. CSS clips it to the round panel.
+function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100) {
+  const p=pixelPainter(ctx),color=c=>rgb565Color(c,brightness);
+  const muted=color("#82919b"),accent=color(v.color),white=color("#f0f0f0"),track=color("#1e282f");
+  p.rect(0,0,240,240,"#000000");
   if(v.blank)return;
-  x.strokeStyle="#18232a";x.lineWidth=1;x.beginPath();x.arc(120,120,112,0,Math.PI*2);x.stroke();
-  function text(s,y,size,color,max=170){x.fillStyle=color;x.textAlign="center";x.textBaseline="middle";x.font="bold "+size+"px monospace";while(x.measureText(s).width>max&&size>8)x.font="bold "+(--size)+"px monospace";x.fillText(s,120,y);}
-  if(v.empty){text(v.empty,120,22,"#82919b");return;}
-  if(v.stale){text(v.label,65,21,v.color);text("--",120,40,"#82919b");text("STALE",164,19,"#82919b");return;}
-  if(slot.kind==="gauge") {
-    for(let i=0;i<40;i++){const a=(135+i*270/39)*Math.PI/180;x.fillStyle=i<Math.round(v.percent*40/100)?v.color:"#1e282f";x.beginPath();x.arc(120+99*Math.cos(a),120+99*Math.sin(a),4,0,Math.PI*2);x.fill();}
+  p.circle(120,120,112,color("#18232a"));
+  const text=(s,band,c)=>drawPixelText(p,s||"",TEXT_BANDS[band],c);
+  if(v.empty){text(v.empty,"EMPTY_VALUE",muted);return;}
+  if(v.stale){text(v.label,"WIDGET_LABEL",accent);text("--","WIDGET_VALUE",muted);text("STALE","WIDGET_UNIT",muted);return;}
+  if(kind==="graph"&&normalizedSamples.length<2)kind="sensor";
+  const hasUnit=!!v.unit;
+  if(kind==="gauge") {
+    const active=idiv(v.percent*40+50,100);
+    GAUGE_RING.forEach(([x,y],i)=>p.circle(x,y,4,i<active?accent:track,true));
+    text(v.label,"GAUGE_LABEL",accent);
+    text(v.value,hasUnit?"GAUGE_VALUE":"GAUGE_VALUE_ONLY",white);
+    text(v.unit,"GAUGE_UNIT",muted);
+    return;
   }
-  const graph=slot.kind==="graph",gauge=slot.kind==="gauge";
-  text(v.label,graph?47:gauge?76:65,20,v.color,gauge?130:170);
-  text(v.value,graph?95:118,40,slot.kind==="status"?v.color:"#f0f0f0",gauge?138:176);
-  text(v.unit,graph?132:158,18,"#82919b",140);
-  if(slot.kind==="status"){x.fillStyle=v.color;x.beginPath();x.arc(120,196,8,0,Math.PI*2);x.fill();}
-  if(slot.kind==="progress"){x.fillStyle="#1e282f";x.fillRect(55,190,130,12);x.fillStyle=v.color;x.fillRect(55,190,130*v.percent/100,12);}
-  if(graph){x.strokeStyle="#1e282f";x.beginPath();x.moveTo(55,154);x.lineTo(55,192);x.lineTo(185,192);x.stroke();
-    if(samples.length>1){let lo=slot.graph_auto_scale?Math.min(...samples):Number(slot.minimum),hi=slot.graph_auto_scale?Math.max(...samples):Number(slot.maximum);x.strokeStyle=v.color;x.lineWidth=2;x.beginPath();samples.forEach((s,i)=>{const p=hi>lo?Math.max(0,Math.min(1,(s-lo)/(hi-lo))):.5;const px=55+130*i/(samples.length-1),py=191-37*p;i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();}
-    else text("LIVE",173,12,"#82919b",110);
+  if(kind==="graph"){
+    text(v.label,"GRAPH_LABEL",accent);
+    text(v.value,hasUnit?"GRAPH_VALUE":"GRAPH_VALUE_ONLY",white);
+    text(v.unit,"GRAPH_UNIT",muted);
+    p.line(55,192,185,192,track);p.line(55,154,55,192,track);
+    for(let i=1;i<normalizedSamples.length;i++){
+      const n=normalizedSamples.length-1;
+      const x0=55+idiv(130*(i-1),n),x1=55+idiv(130*i,n);
+      const y0=191-idiv(37*normalizedSamples[i-1],100),y1=191-idiv(37*normalizedSamples[i],100);
+      p.line(x0,y0,x1,y1,accent);p.line(x0,y0+1,x1,y1+1,accent);
+    }
+    return;
+  }
+  text(v.label,"WIDGET_LABEL",accent);
+  text(v.value,hasUnit?"WIDGET_VALUE":"WIDGET_VALUE_ONLY",kind==="status"?accent:white);
+  text(v.unit,"WIDGET_UNIT",muted);
+  if(kind==="status")p.circle(120,196,8,accent,true);
+  else if(kind==="progress"){
+    p.rect(55,190,130,12,track);
+    const width=idiv(130*v.percent,100);if(width>0)p.rect(55,190,width,12,accent);
   }
 }
+function draw(canvas,slot,state,samples){
+  drawWidgetRaster(canvas.getContext("2d"),display(slot,state),slot.kind,normalizedPreviewHistory(samples,slot));
+}
+
 class OrbDeckEditor extends HTMLElement {
   constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.samples=new Map();this.unitModes=new Map();this.numericOnly=new Map();}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
@@ -155,7 +280,7 @@ class OrbDeckEditor extends HTMLElement {
       .panel{border:1px solid var(--divider-color,#444);border-radius:14px;padding:18px;background:var(--card-background-color);margin-bottom:16px}
       .orbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
       .orb{background:transparent!important;border:2px solid transparent;padding:4px;min-width:0;cursor:pointer;color:inherit}
-      .orb.active{border-color:var(--primary-color);border-radius:12px}.orb canvas{display:block;width:100%;aspect-ratio:1}.orb span{display:block;margin-top:8px;font-size:12px}
+      .orb.active{border-color:var(--primary-color);border-radius:12px}.orb canvas{display:block;width:100%;aspect-ratio:1;border-radius:50%;image-rendering:pixelated}.orb span{display:block;margin-top:8px;font-size:12px}
       label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;min-width:0}
       input,select,button{font:inherit;color:inherit;box-sizing:border-box}
       input:not([type=checkbox]),select{background:var(--secondary-background-color);border:1px solid var(--divider-color,#888);border-radius:6px;padding:10px;width:100%;min-width:0}
@@ -408,7 +533,7 @@ class OrbDeckEditor extends HTMLElement {
     const preview=el("section",undefined,"panel");preview.append(el("h2","Live preview"));
     const grid=el("div",undefined,"orbs");this.canvases=[];
     for(let i=1;i<=5;i++){const b=this.button("",()=>{this.selectedSlot=i;this.render();});b.className="orb"+(i===this.selectedSlot?" active":"");const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);b.setAttribute("aria-pressed",String(i===this.selectedSlot));b.append(c,el("span","Orb "+i),el("span",KIND_NAMES[this.draft.slots[String(i)].kind],"orb-meta"));grid.append(b);this.canvases.push(c);}
-    preview.append(grid,el("p","Approximate display rendering · graph preview uses live samples collected in this browser, not Recorder history.","hint"));this.content.append(preview);
+    preview.append(grid,el("p","Firmware pixel layout · 100% brightness · graph preview uses browser live samples until Recorder history support is added.","hint"));this.content.append(preview);
     const form=el("section",undefined,"panel");form.append(el("h2","Orb "+this.selectedSlot+" settings"));
     const fields=el("div",undefined,"fields");form.append(fields);this.content.append(form);
     const s=this.draft.slots[String(this.selectedSlot)];
@@ -436,7 +561,7 @@ class OrbDeckEditor extends HTMLElement {
     if(!this.draft||!this.canvases||!this._hass)return;
     if(this.autoUnitOption){const s=this.draft.slots[String(this.selectedSlot)];this.autoUnitOption.textContent="Auto from entity ("+(this._hass.states?.[s.entity_id]?.attributes?.unit_of_measurement||"no unit")+")";}
     for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)],state=this._hass.states?.[s.entity_id];let samples=[];
-      if(s.kind==="graph"){let h=this.samples.get(s.entity_id)||{last:null,values:[]};if(finite(state?.state)&&state.last_updated!==h.last){h.last=state.last_updated;h.values.push(Number(state.state));h.values=h.values.slice(-32);}if(!finite(state?.state))h.values=[];this.samples.set(s.entity_id,h);samples=h.values;}
+      if(s.kind==="graph"){let h=this.samples.get(s.entity_id)||{last:null,values:[]};const number=displayNumber(state?.state);if(number!==null&&state.last_updated!==h.last){h.last=state.last_updated;h.values.push(number);h.values=h.values.slice(-32);}if(number===null)h.values=[];this.samples.set(s.entity_id,h);samples=h.values;}
       draw(this.canvases[i-1],s,state,samples);
     }
   }
