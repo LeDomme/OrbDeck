@@ -30,4 +30,4 @@ async def to_code(config):
     _LOGGER.info("OrbDeck artwork: 36 glyphs, %d packed bytes (160x160)", total)
     # This firmware's rendering lambdas call draw_nixie_group in setup().
     # The generated declarations must follow user includes but precede setup.
-    cg.add_global_after_includes(cg.RawStatement(header.removeprefix("#pragma once\n")))
+    CORE.add_global_after_includes(cg.RawStatement(header.removeprefix("#pragma once\n")))
