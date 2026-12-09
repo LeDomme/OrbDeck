@@ -3,7 +3,16 @@ substitutions:
   # Override with esphome -s display_data_rate 10MHz ... if needed.
   display_data_rate: 40MHz
   clock_timezone: Europe/Berlin
-  nixie_assets_header: clock_assets_stub.h
+  nixie_assets_header: clock_assets_auto.h
+
+external_components:
+  - source:
+      type: local
+      path: orbdeck_components
+    components: [orbdeck_nixie_assets]
+
+orbdeck_nixie_assets:
+  header: ${nixie_assets_header}
 
 esphome:
   min_version: 2026.11.0

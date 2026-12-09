@@ -2,7 +2,7 @@
 
 ## Browser-based alternative
 
-The experimental [ESPHome Device Builder guide](device-builder.md) describes a fresh-installation remote package for building and flashing a blank compatible ESP32 in the HA browser. No preliminary firmware or fixed IP is needed. The shared `firmware/orbdeck-core.yaml` contains no credential references; the Device Builder YAML retains its own network/API/OTA configuration. The CLI `firmware/orbdeck-test.yaml` wrapper includes the same core locally and preserves the existing secret names and command-line substitutions. An existing generated photographic header can be copied into the Device Builder configuration directory and reused through the nixie_assets_header substitution. Validate and compile before flashing; the browser-based path is not yet tested.
+The experimental [ESPHome Device Builder guide](device-builder.md) describes a fresh-installation remote package for building and flashing a blank compatible ESP32 in the HA browser. No preliminary firmware or fixed IP is needed. The shared `firmware/orbdeck-core.yaml` contains no credential references; the Device Builder YAML retains its own network/API/OTA configuration. The CLI `firmware/orbdeck-test.yaml` wrapper includes the same core locally and preserves the existing secret names and command-line substitutions. The automatic artwork path is the new default, with custom generated headers still supported as an explicit override. The initial procedural Device Builder build and flash were confirmed; artwork-enabled compilation and OTA remain pending.
 
 ## Toolchain
 
@@ -64,18 +64,22 @@ To compare SPI speeds, use the same substitution with 20MHz or 40MHz. Compare th
 
 ## Clock preview
 
-The default configuration displays a procedural Nixie-style face (no external image downloads required), a seven-segment digital clock or the hardware test pattern. The original photographs are optional local build inputs, not redistributed in this repository. The upstream project license is AGPL-3.0, but separate artwork provenance has not been established. The generator downloads the pinned, hash-verified no-holes JPEG set directly from Info Orbs for local use, and converts each into a 256-color indexed image. With the new Nixie artwork present, the default stored size is 160x160, bilinearly interpolated to 240x240 on the display. Without it, the previous 240x240 stored size remains the default. Override with `--asset-size 160` or `--asset-size 240`; the latter may not fit with three sets. Each source tile is compressed with high-compression raw LZ4 or stored uncompressed if smaller. A bounded local decoder expands tiles on demand. The generator reports packed artwork size; verify actual application partition usage after compilation. RGB565 tiles are expanded once and streamed directly through the native MIPI SPI block API, interleaved across dirty panels in 12-line strips. The shared RGB565 tile, indexed tile and five palette tables use 9,760 bytes of static RAM in 160-pixel mode; no full-screen RGB565 cache is needed. The procedural fallback continues to use the normal display buffers. The local generated header and JPEGs are ignored by Git.
+The Device Builder core package defaults to automatic artwork preparation. The local external build component `firmware/orbdeck_components/orbdeck_nixie_assets` uses ESPHome's bundled Pillow dependency and a dependency-free raw LZ4 encoder. It downloads the original Info Orbs JPEGs directly from the pinned upstream revision, verifies Git blob hashes and caches the files in the local ESPHome internal directory. The two project-generated PNG sets must be present in the package checkout; see [artwork sources](../assets/README.md). No runtime artwork download or manual Python installation is needed. The build component generates C++ declarations after the user headers and before setup. All 36 glyphs store 160 × 160 indexed pixels with 256-color palettes; 12-line tiles are expanded and bilinearly interpolated to 240 × 240 RGB565 on demand, retaining the existing renderer and shared 9,760-byte static tile storage. The encoder stores a raw tile when compression would not help. It reports packed bytes; check actual image/partition size after compilation.
+
+The standalone CLI wrapper defaults to the procedural baseline for existing CI. To use the same automatic artwork path as Device Builder:
 
 ```sh
-python -m pip install Pillow lz4
-python tools/prepare_nixie_assets.py
-esphome -s nixie_assets_header clock_assets_generated.h config firmware/orbdeck-test.yaml
-esphome -s nixie_assets_header clock_assets_generated.h run firmware/orbdeck-test.yaml --device DEVICE_IP
+esphome -s nixie_assets_header clock_assets_auto.h compile firmware/orbdeck-test.yaml
 ```
 
-If you have the optional locally supplied Nixie Styles package, extract it into the repository root. These additional artwork sets are not distributed in this repository. Both `assets/nixie/` (soft glow) and `assets/nixie-hd/` (detailed mesh) contain `0.png` through `9.png`, `colon_on.png` and `colon_off.png`. Re-run the generator before compiling. The three sets remain separate. The old Nixie option is renamed Nixie Info Orb at index 0; the new Nixie option is appended at index 4 and is the default for fresh installations. Digital, Test Pattern and Nixie HD retain their previous indices. Missing optional sets fall back to original artwork (or procedural fallback in the stub build). The generated images are local inputs and are not committed by this change.
+To deliberately build without photographs, set `nixie_assets_header: clock_assets_stub.h`. To preserve a custom local header, the standalone generator remains available:
 
-Use the same substitution for every subsequent clock build with photos. Without it, the procedural fallback is used. CI continues to validate the no-download build. The optional generator caches verified JPEGs; no network access is needed on subsequent runs with a complete cache.
+```sh
+python tools/prepare_nixie_assets.py --asset-size 160
+esphome -s nixie_assets_header clock_assets_generated.h compile firmware/orbdeck-test.yaml
+```
+
+The generated header and original JPEGs remain ignored by Git. Original, soft-glow and HD face indices and runtime rendering are unchanged. The two generated sets comprise 24 PNGs, each 240 × 240 pixels. Automatic build-time conversion has not yet been compiled in Device Builder; verify the new package after the PNG source commit.
 
 Time is synchronized through SNTP (ESPHome default NTP servers) and the Home Assistant native API time platform. Both update the same system clock and use the explicit configured timezone (override with `-s clock_timezone Europe/Berlin`). The API requests time on authenticated connection; SNTP remains independent if HA is unavailable. Sync logs report the source and milliseconds since boot. Faster initial time display was confirmed on one physical installation. Before the first valid time, the clock shows dashes. Both time synchronization callbacks request a clock refresh in addition to the 250 ms polling check. The center colon blinks once per second; only changed orbs redraw. The local clock keeps running after sync during temporary WLAN or HA loss. The 12h digital view shows AM/PM; the original-style Nixie view matches the upstream behavior without AM/PM. Brightness scales pixel colors, not the physical backlight.
 

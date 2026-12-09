@@ -24,8 +24,5 @@ assets/nixie-local/
 firmware/clock_assets_generated.h
 firmware/clock_assets_generated.tmp
 
-# Local Nixie HD asset package
-assets/nixie-hd/
-
-# Local soft-glow Nixie asset package
-assets/nixie/
+# The generated OrbDeck PNG source sets (assets/nixie and assets/nixie-hd)
+# are tracked. Original Info Orbs artwork and its generated header remain ignored.

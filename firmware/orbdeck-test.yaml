@@ -2,6 +2,8 @@
 substitutions:
   device_name: orbdeck-test
   friendly_name: OrbDeck Test
+  # Keep the no-network CLI/CI baseline. Override with clock_assets_auto.h or a local generated header.
+  nixie_assets_header: clock_assets_stub.h
 
 packages:
   orbdeck: !include orbdeck-core.yaml

@@ -1,6 +1,6 @@
 # ESPHome Device Builder (experimental)
 
-The primary installation target is a **blank, compatible classic ESP32 with 4 MB flash**, connected to the original five-display Info Orbs hardware. No original firmware or previous OrbDeck installation is required. Device Builder downloads the firmware package, compiles the complete image and installs it over USB. Later updates use OTA. No local Linux, WSL or Python setup is necessary for the procedural build.
+The primary installation target is a **blank, compatible classic ESP32 with 4 MB flash**, connected to the original five-display Info Orbs hardware. No original firmware or previous OrbDeck installation is required. Device Builder downloads the firmware package, compiles the complete image and installs it over USB. Later updates use OTA. No local Linux, WSL or Python setup is necessary. A complete automatic-artwork package builds all three Nixie faces using ESPHome's own Python environment.
 
 ESPHome 2026.11.0 or later is required. The package uses the original wiring and native ESP-IDF. The core-package build and flash were confirmed on one existing ESP32 using new local credentials. A truly blank device and subsequent OTA updates still require verification.
 
@@ -15,13 +15,13 @@ ESPHome 2026.11.0 or later is required. The package uses the original wiring and
 
 The common package provides the displays, GPIO configuration, buttons, clock and widget actions. The local device configuration supplies network credentials, API encryption and OTA authentication. No preliminary ESPHome flash or old installation is required. A board without the five connected displays can be used to test compilation, flashing and Wi-Fi, but it does not verify physical display rendering.
 
-The fresh package uses the built-in procedural clock artwork. The fully automatic installation of the three photographic Nixie styles on a new unit is not implemented yet; no previous generated header is required for the basic firmware. This remains a 0.4.0 acceptance goal.
+The development package defaults to automatic artwork. During code generation it downloads and verifies the 12 original Info Orbs JPEGs, reads both project PNG sets from the package checkout and converts all 36 glyphs to 160 × 160 indexed, tiled artwork. The original files are cached locally for later builds. No local header or manual dependency installation is required. The package must contain both generated PNG sets; incomplete revisions fail with an explicit error. First compile requires internet access to raw.githubusercontent.com. Confirm partition fit before OTA. For a deliberate procedural-only build set `nixie_assets_header: clock_assets_stub.h` under substitutions.
 
 ## Existing OrbDeck migration (optional)
 
 Use [device-builder.migration.example.yaml](../firmware/device-builder.migration.example.yaml) for a unit already running OrbDeck. Retain the existing name, API encryption key and OTA password. An optional `wifi.use_address` may point to the existing unit if mDNS fails. It is not required for fresh installations.
 
-To retain prepared photographic designs:
+Only if you want to preserve a custom, previously generated header rather than use the automatic default:
 
 1. Back up the existing device configuration. Copy `firmware/clock_assets_generated.h` from the existing local project using a file manager. Do not copy secrets or flash dumps.
 2. In the actual Device Builder configuration directory, place it at `orbdeck-assets/clock_assets_generated.h` beside the device YAML.
@@ -33,8 +33,10 @@ For a board containing original Info Orbs firmware, use a verified full backup a
 
 ## Future updates
 
-Change the package `ref` to an explicitly tested revision or future release that contains `firmware/orbdeck-core.yaml` and install from Device Builder. The published v0.3.0 tag contains only the previous standalone YAML; it cannot be used with the new core path. Retain the local artwork header when used. Companion-only Marketplace updates do not need a firmware flash.
+Change the package `ref` to an explicitly tested revision or future release that contains `firmware/orbdeck-core.yaml` and install from Device Builder. The published v0.3.0 tag contains only the previous standalone YAML; it cannot be used with the new core path. No manual artwork header is needed for complete automatic-artwork revisions; retain a custom override only when intended. Companion-only Marketplace updates do not need a firmware flash.
 
 ## Validation status
 
 Remote package include resolution was checked against ESPHome 2026.11 source. The original secret-dependent remote example failed validation in the tester's setup; the exact validation error was not supplied. The package now separates credentials from shared configuration. The tester successfully built and reflashed an existing ESP32 using Device Builder with the new core package, changed device name, and local secret references. The procedural clock build does not contain the photographic assets. A genuinely blank-device install, OTA update, and migration with the local artwork header remain to be verified. The local build remains the fallback.
+
+The build-time artwork component is implemented but has not yet been validated or compiled in Device Builder. The two generated PNG sets still need their maintainer source commit. The original successful installation revision remains pinned in the examples until the automatic-artwork build is verified.

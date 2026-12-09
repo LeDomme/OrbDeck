@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** [Version 0.3.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0) is published. It adds the visual scene editor, registered devices, RGB widget colors and configurable disabled displays to the tested v0.2.0 scenes and rotation release. The native HA color wheel was confirmed in the browser on one installation. The v0.4.0 beta adds shared scene storage; migration testing is pending. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions and [CHANGELOG.md](CHANGELOG.md) for validation details. The new Device Builder core-package build and installation were confirmed on an existing ESP32 with new local credentials. Automatic Nixie artwork packaging and OTA verification remain pending.
+**Release status:** [Version 0.3.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0) is published. It adds the visual scene editor, registered devices, RGB widget colors and configurable disabled displays to the tested v0.2.0 scenes and rotation release. The native HA color wheel was confirmed in the browser on one installation. The v0.4.0 beta adds shared scene storage; creating and saving a new scene, the color wheel, and persistence across HA restart were confirmed. Legacy-entry migration remains untested. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions and [CHANGELOG.md](CHANGELOG.md) for validation details. The new Device Builder core-package build and installation were confirmed on an existing ESP32 with new local credentials. Automatic build-time Nixie artwork conversion is implemented on main, pending the generated PNG source commit and Device Builder compilation/OTA verification.
 
 ## Contents
 
@@ -29,7 +29,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 | Feature | What you can do |
 | --- | --- |
-| Clock | Three Nixie styles (with optional local artwork), digital clock, 12/24-hour format and hardware test pattern |
+| Clock | Three Nixie styles (automatic artwork in the development package), digital clock, 12/24-hour format and hardware test pattern |
 | Local controls | Three physical buttons, persistent clock settings, software brightness from 10–100% |
 | Live widgets | Five independently configured sensor, gauge, progress, status or graph widgets |
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
@@ -54,7 +54,7 @@ The firmware can be used as a standalone clock without installing the companion.
 
 ## Quick start
 
-**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, generated artwork or local Linux/WSL environment is required for the procedural build. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. Automatic installation of photographic styles for new devices is still planned. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The example pins the core-package revision that was successfully built and flashed through Device Builder on one installation. The local build below remains the fallback; its wrapper continues using the same four local secrets.
+**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, manually generated artwork or local Linux/WSL environment is required. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. The development package prepares all three photographic styles automatically during code generation once its two generated PNG sets are present. It downloads the pinned original images once into the local build cache. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The example pins the core-package revision that was successfully built and flashed through Device Builder on one installation. The local build below remains the fallback; its wrapper continues using the same four local secrets.
 
 ### 1. Download and configure the firmware
 
@@ -104,12 +104,12 @@ The first installation must be over USB, not via the original Info Orbs OTA mech
 For photographic Nixie graphics, optionally prepare the original artwork locally:
 
 ```bash
-python -m pip install Pillow lz4
+python -m pip install Pillow
 python tools/prepare_nixie_assets.py
 esphome -s nixie_assets_header clock_assets_generated.h run firmware/orbdeck-test.yaml --device /dev/ttyUSB0
 ```
 
-The generator obtains the pinned original artwork and can also use locally supplied soft-glow and HD image sets. These additional sets are **not currently distributed in the repository**. Missing sets fall back to the original images; without a generated header, Nixie faces use the procedural fallback. See [clock artwork instructions](docs/development.md#clock-preview) for file names, compression and flash-space considerations. Preserve the generated-header substitution in future firmware builds if you want to retain the photographs.
+The standalone CLI wrapper retains the procedural baseline unless you opt into automatic artwork (`-s nixie_assets_header clock_assets_auto.h`) or use an existing generated header. Normal Device Builder builds automatically prepare all three styles when the package contains both generated PNG sets. The original photographs are fetched from pinned upstream blobs. See [clock artwork instructions](docs/development.md#clock-preview) and [artwork sources](assets/README.md).
 
 ### 4. Connect the ESPHome device to Home Assistant
 
@@ -137,9 +137,9 @@ The persistent base face is the view shown when no temporary override or notific
 
 | Clock Face | Appearance |
 | --- | --- |
-| Nixie | Soft-glow Nixie design when the corresponding local assets are available |
-| Nixie Info Orb | Original Info Orbs photographic design when locally prepared |
-| Nixie HD | Detailed mesh design when the corresponding local assets are available |
+| Nixie | Soft-glow Nixie design |
+| Nixie Info Orb | Original Info Orbs photographic design |
+| Nixie HD | Detailed mesh design |
 | Digital | Seven-segment clock |
 | Test Pattern | Colored panels and dots for hardware diagnostics |
 
@@ -308,7 +308,7 @@ Use Marketplace to install a newer version, then restart Home Assistant Core. Up
 
 ### Update the firmware
 
-If you have migrated to [Device Builder](docs/device-builder.md), change the package reference to the desired tested release and compile/install there. Retain the local artwork header. Otherwise use the local build below.
+If you have migrated to [Device Builder](docs/device-builder.md), change the package reference to the desired tested release and compile/install there. The new automatic artwork build needs no local header. Keep any deliberate custom header override only if you want to retain custom artwork. Otherwise use the local build below.
 
 From the repository in Linux/WSL, activate the virtual environment, pull the desired firmware revision, and use authenticated OTA after the first USB installation:
 
@@ -329,7 +329,7 @@ Replace `DEVICE_IP` with the actual address. Keep the same device name, secrets 
 | Widgets show NO DATA | Slot configuration, selected scene and entity availability |
 | Widgets show STALE | HA connection, entity state and data delivery; TTL is 60 seconds with the companion |
 | Graph has no curve | Recorder availability, selected window, numeric entity and enough known samples |
-| Nixie faces look identical | Optional local artwork and generated-header build substitution |
+| Nixie faces look identical | Check the package revision and remove any procedural stub override; compile a complete automatic-artwork package |
 | OTA fails | Device IP, credentials, Wi-Fi signal and ESPHome logs |
 | Display glitches | Original wiring, correct board, conservative SPI speed (10 MHz fallback) |
 | Editor missing or blank | Install beta 2 or later, restart HA Core, use an administrator account and hard-refresh the browser; the gear remains the native fallback |
