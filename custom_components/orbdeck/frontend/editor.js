@@ -166,7 +166,7 @@ class OrbDeckEditor extends HTMLElement {
       .field ha-selector{display:block;width:100%;min-width:0}
       .full{grid-column:1/-1}
       .scene-actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
-      .scene-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:end}
+      .scene-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
       .segments{display:flex;min-height:42px;border:1px solid var(--divider-color,#888);border-radius:8px;overflow:hidden}
       .segments button{flex:1;min-width:0;border:0;border-radius:0;padding:10px 4px;background:var(--secondary-background-color)}
       .segments button+button{border-left:1px solid var(--divider-color,#888)}
@@ -399,9 +399,9 @@ class OrbDeckEditor extends HTMLElement {
     this.content.replaceChildren();this.entitySelector=null;this.autoUnitOption=null;
     const scenePanel=el("section",undefined,"panel");const sceneHeading=el("div",undefined,"scene-heading");sceneHeading.append(el("h2","Scene"));scenePanel.append(sceneHeading);
     const bar=el("div",undefined,"scene-fields");scenePanel.append(bar);this.content.append(scenePanel);
-    bar.append(el("p","Shared scene library · available to every OrbDeck. Select scenes on individual devices using their Widget scene entity.","helper full"));
+    
     this.field(bar,"Scene",this.selectControl([...this.scenes.map(s=>[s.id,s.name]),...(this.draft.id===null?[["","New scene"]]:[])],this.draft.id??"",v=>{if(!this.busy&&this.allowDiscard()&&v){this.open(this.scenes.find(s=>s.id===v));}this.render();}));
-    this.field(bar,"Scene name",this.input(this.draft.name,v=>{this.draft.name=v;this.change();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Name of the entire five-orb layout.",true);
+    this.field(bar,"Scene name",this.input(this.draft.name,v=>{this.draft.name=v;this.change();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Name of the entire five-orb layout.");
     const sceneActions=el("div",undefined,"scene-actions");sceneHeading.append(sceneActions);
     sceneActions.append(this.button("New scene",()=>{if(this.busy||!this.allowDiscard())return;this.open({id:null,name:"",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,fresh()]))});this.dirty=true;this.render();}),
       this.button("Duplicate scene",()=>{if(this.busy)return;this.draft=clone(this.draft);this.draft.id=null;this.draft.name=(this.draft.name+" copy").slice(0,40);this.dirty=true;this.render();}));

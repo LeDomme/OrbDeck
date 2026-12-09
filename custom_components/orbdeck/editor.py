@@ -14,7 +14,7 @@ from .editor_data import save_layout
 from .options import slot_form_values
 from .catalog import get_catalog
 
-VERSION = "0.4.0-beta.1"
+VERSION = "0.4.0-beta.2"
 
 
 @websocket_api.websocket_command({"type": "orbdeck/editor/list"})

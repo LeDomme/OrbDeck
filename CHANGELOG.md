@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 2 — Scene header layout
+
+- Place scene selection and scene name in the same row, aligned at the top, with a single-column mobile layout.
+- Remove the redundant shared-library banner. No scene storage or firmware changes.
+- Browser validation pending.
+
 ## 0.4.0 beta 1 — Shared scene library
 
 - Store scenes globally in versioned HA storage instead of per device; editor no longer selects a device.

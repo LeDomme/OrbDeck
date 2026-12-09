@@ -212,7 +212,7 @@ Beta 0.4.0 introduces a shared HA scene catalog (up to 100 newly created scenes;
 
 After installing the beta and restarting HA, administrators should see **OrbDeck** in the sidebar. Beta 2 fixes an HTML element property collision that could prevent rendering. The integration gear opens native scene management instead of redirecting to the panel.
 
-1. Select an existing scene from the shared library, or choose **New scene** / **Duplicate scene**. No device selection is required.
+1. Select an existing scene from the shared library, or choose **New scene** / **Duplicate scene**. No device selection is required. Scene selection and scene name appear side by side on larger screens and stack on narrow screens (0.4.0 beta 2).
 2. Click one of the five live preview orbs.
 3. Edit the widget type and source using Home Assistant’s native entity selector (optionally filter to numeric sources). The scene name belongs to the separate Scene section. Choose a display label, accent color using the in-editor HA light color wheel, unit mode, precision, range, history or rules. Disabled slots have a separate empty display setting. Unit mode supports automatic entity metadata, grouped presets and custom text. Decimal places are selected using five adjacent buttons (0–4).
 4. Check the preview and click **Save scene**. Changes are validated and saved in the same scene configuration as the native forms.
