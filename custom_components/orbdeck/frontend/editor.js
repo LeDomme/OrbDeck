@@ -216,7 +216,7 @@ class OrbDeckEditor extends HTMLElement {
     this.status("Loading OrbDeck…");
   }
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
-  async loadEntries(){try{this.entries=await this.ws("list");await this.load();}catch(e){this.status(e.message||String(e),true);}}
+  async loadEntries(){try{await this.load();}catch(e){this.status(e.message||String(e),true);}}
   async load(preferred){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;this.open(this.scenes.find(s=>s.id===preferred)||this.scenes[0]);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
   open(scene){this.draft=clone(scene);this.dirty=false;this.selectedSlot=1;this.samples.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}

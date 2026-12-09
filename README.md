@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** [Version 0.3.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0) is published. It adds the visual scene editor, registered devices, RGB widget colors and configurable disabled displays to the tested v0.2.0 scenes and rotation release. The native HA color wheel was confirmed in the browser on one installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions and [CHANGELOG.md](CHANGELOG.md) for validation details. The new Device Builder core-package build and installation were confirmed on an existing ESP32 with new local credentials. Automatic Nixie artwork packaging and OTA verification remain pending.
+**Release status:** [Version 0.3.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0) is published. It adds the visual scene editor, registered devices, RGB widget colors and configurable disabled displays to the tested v0.2.0 scenes and rotation release. The native HA color wheel was confirmed in the browser on one installation. The v0.4.0 beta adds shared scene storage; migration testing is pending. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions and [CHANGELOG.md](CHANGELOG.md) for validation details. The new Device Builder core-package build and installation were confirmed on an existing ESP32 with new local credentials. Automatic Nixie artwork packaging and OTA verification remain pending.
 
 ## Contents
 
@@ -123,7 +123,7 @@ Use the actual device name if you changed the default. If mDNS is unavailable, u
 ### 5. Install the OrbDeck companion
 
 1. Open the Marketplace badge above, or go to **Settings → Marketplace → Add from link** and enter `https://github.com/LeDomme/OrbDeck`. Select Integration if prompted.
-2. Install a published release. Select the beta explicitly if you want to test the visual editor.
+2. Install a published release. Select v0.4.0-beta.1 or later if you want to test the shared scene library.
 3. Restart Home Assistant Core.
 4. Go to **Settings → Devices & services → Add integration → OrbDeck**.
 5. Select the detected ESPHome action prefix (normally `orbdeck_test`).
@@ -212,12 +212,12 @@ Beta 0.4.0 introduces a shared HA scene catalog (up to 100 newly created scenes;
 
 After installing the beta and restarting HA, administrators should see **OrbDeck** in the sidebar. Beta 2 fixes an HTML element property collision that could prevent rendering. The integration gear opens native scene management instead of redirecting to the panel.
 
-1. Select the OrbDeck device and an existing scene, or choose **New** / **Duplicate**.
+1. Select an existing scene from the shared library, or choose **New scene** / **Duplicate scene**. No device selection is required.
 2. Click one of the five live preview orbs.
 3. Edit the widget type and source using Home Assistant’s native entity selector (optionally filter to numeric sources). The scene name belongs to the separate Scene section. Choose a display label, accent color using the in-editor HA light color wheel, unit mode, precision, range, history or rules. Disabled slots have a separate empty display setting. Unit mode supports automatic entity metadata, grouped presets and custom text. Decimal places are selected using five adjacent buttons (0–4).
 4. Check the preview and click **Save scene**. Changes are validated and saved in the same scene configuration as the native forms.
 
-Disabled, missing-entity and no-data slots are distinguished in the editor preview. Preset/custom units change display text only, not the numeric value or its physical unit. Choose the correct unit in HA if conversion is required. The sidebar uses the locally registered monochrome OrbDeck mark. Click a color swatch to open the HA light-style color wheel, choose hue/saturation, adjust color brightness, type an exact HEX value or select a preset. Apply accepts the draft color; Cancel restores it. This works for base colors, thresholds and status mappings. If HA cannot load its wheel, HEX and presets still work without an operating-system picker. Native options forms retain HA's standard RGB selector. Preview changes remain in the browser until saving. Saving reloads the integration and stops rotation. A configuration revision check prevents overwriting a scene changed elsewhere. The current preview approximates the firmware font and uses live browser samples for graphs, not historical Recorder data. Scene deletion and rotation setup remain in the native configuration menu. The regular HA scene select is still used to activate a saved layout.
+Disabled, missing-entity and no-data slots are distinguished in the editor preview. Preset/custom units change display text only, not the numeric value or its physical unit. Choose the correct unit in HA if conversion is required. The sidebar uses the locally registered monochrome OrbDeck mark. Click a color swatch to open the HA light-style color wheel, choose hue/saturation, adjust color brightness, type an exact HEX value or select a preset. Apply accepts the draft color; Cancel restores it. This works for base colors, thresholds and status mappings. If HA cannot load its wheel, HEX and presets still work without an operating-system picker. Native options forms retain HA's standard RGB selector. Preview changes remain in the browser until saving. Saving refreshes the shared layouts on loaded devices without reloading their integrations. A changed rotation playlist stops the affected rotation. A configuration revision check prevents overwriting a scene changed elsewhere. The current preview approximates the firmware font and uses live browser samples for graphs, not historical Recorder data. Scene deletion and rotation setup remain in the native configuration menu. The regular HA scene select is still used to activate a saved layout.
 
 ## Scene rotation
 
@@ -304,7 +304,7 @@ Native action names use the `esphome.orbdeck_test_` prefix for the default devic
 
 ### Update the companion
 
-Use Marketplace to install a newer version, then restart Home Assistant Core. Updating the companion alone does not require flashing the ESP32. Configuration changes through the native forms or visual editor reload the integration automatically. Releases are listed on the [GitHub Releases page](https://github.com/LeDomme/OrbDeck/releases); see [CHANGELOG.md](CHANGELOG.md) for changes and beta status.
+Use Marketplace to install a newer version, then restart Home Assistant Core. Updating the companion alone does not require flashing the ESP32. Shared scene changes update loaded dispatchers; per-device rotation configuration changes reload the affected integration. Releases are listed on the [GitHub Releases page](https://github.com/LeDomme/OrbDeck/releases); see [CHANGELOG.md](CHANGELOG.md) for changes and beta status.
 
 ### Update the firmware
 

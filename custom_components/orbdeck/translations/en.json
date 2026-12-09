@@ -184,7 +184,7 @@
       },
       "confirm_delete": {
         "title": "Delete scene",
-        "description": "Permanently delete the scene {name}?",
+        "description": "Permanently delete the shared scene {name} for every OrbDeck? Rotation steps referring to it will be skipped.",
         "data": {
           "confirm": "Confirm deletion"
         }
@@ -216,7 +216,7 @@
       "invalid_color": "Invalid RGB color."
     },
     "abort": {
-      "scene_limit": "At most 20 scenes per OrbDeck.",
+      "scene_limit": "At most 100 scenes in the shared library.",
       "last_scene": "The last scene cannot be deleted.",
       "delete_cancelled": "Deletion cancelled.",
       "catalog_conflict": "The shared scene library changed. Reopen configuration before saving."

@@ -7,6 +7,7 @@ from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.panel_custom import async_register_panel
 from homeassistant.core import callback
+from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN
 from .editor_data import save_layout
@@ -64,6 +65,9 @@ async def _save(hass, connection, msg):
     try:
         options, scene_id = save_layout({"scenes": catalog.scenes}, msg["scene_id"], msg["name"], msg["slots"])
         await catalog.replace(options["scenes"], msg["revision"])
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "storage_error", str(err))
+        return
     except (ValueError, TypeError, OverflowError) as err:
         connection.send_error(msg["id"], "invalid_format", str(err))
         return

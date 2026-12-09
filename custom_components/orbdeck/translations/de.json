@@ -184,7 +184,7 @@
       },
       "confirm_delete": {
         "title": "Szene löschen",
-        "description": "Soll die Szene {name} endgültig gelöscht werden?",
+        "description": "Gemeinsame Szene {name} für alle OrbDecks endgültig löschen? Zugehörige Rotationsschritte werden übersprungen.",
         "data": {
           "confirm": "Löschen bestätigen"
         }
@@ -216,7 +216,7 @@
       "invalid_color": "Ungültige RGB-Farbe."
     },
     "abort": {
-      "scene_limit": "Maximal 20 Szenen pro OrbDeck.",
+      "scene_limit": "Maximal 100 Szenen in der gemeinsamen Bibliothek.",
       "last_scene": "Die letzte Szene kann nicht gelöscht werden.",
       "delete_cancelled": "Löschen abgebrochen.",
       "catalog_conflict": "Die gemeinsame Szenenbibliothek wurde geändert. Öffne die Konfiguration erneut."
