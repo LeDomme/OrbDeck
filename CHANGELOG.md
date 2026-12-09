@@ -5,7 +5,8 @@
 - Extract the common OrbDeck firmware into `firmware/orbdeck-core.yaml` without secret references; keep device-specific identity, Wi-Fi, API key and OTA password in the local YAML.
 - Device Builder retains its normal wizard-generated configuration and adds the common package. No mandatory extra global API/OTA secrets.
 - Keep the original CLI entry point as a local package wrapper, preserving existing secret names and artwork overrides.
-- No hardware or rendering changes. ESPHome config validation and compilation of both routes remain required. The released v0.3.0 tag is unchanged.
+- No hardware or rendering changes. Device Builder compilation and reflashing an existing ESP32 with new local credentials confirmed by the tester. A subsequent OTA update, artwork-enabled build and the refactored CLI route remain unverified. The released v0.3.0 tag is unchanged.
+- Document the per-entry scene storage limitation exposed by renaming the ESPHome device, and prioritize lossless migration to a shared HA-side catalog.
 
 ## Unreleased — Device Builder first-installation guide
 

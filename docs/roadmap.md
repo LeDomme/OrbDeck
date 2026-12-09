@@ -20,11 +20,12 @@ The published companion v0.3.0 adds the visual scene editor and HA color wheel. 
 
 The next development focus (v0.4.0) is to simplify installation before expanding functionality:
 
-1. Verify a fresh Device Builder installation on a blank compatible ESP32: validation, full factory compilation, USB flashing, DHCP connection, HA discovery and later OTA. Existing-device migration is a separate optional path.
+1. Device Builder core-package build and reflash on existing ESP32 confirmed. Verify a genuinely blank-device installation and subsequent OTA. Use Device Builder for future hardware testing and firmware updates.
 2. Include all supported Nixie designs in the fresh installation without local Python/WSL or pre-existing generated headers; respect asset provenance and flash limits. Verify per-device credentials for multiple units using the local device configuration rather than mandatory global API/OTA secrets.
-3. Match preview text and geometry to firmware rendering; load bounded Recorder history for graph previews.
-4. Extend the visual editor with scene deletion and rotation setup.
-5. Evaluate additional procedural clock faces (VFD, retro LED) against available flash and RAM.
+3. Move scene definitions to a shared HA-side persistent catalog independent of device entries. Migrate existing entries losslessly, including legacy slots, scene IDs and per-device rotation references; resolve name/ID collisions without silently dropping layouts. Preserve individual device selection and rotation settings. Do not remove old entries before migration and backup. Support creating scenes independently of a connected ESP.
+4. Match preview text and geometry to firmware rendering; load bounded Recorder history for graph previews.
+5. Extend the visual editor with scene deletion and rotation setup.
+6. Evaluate additional procedural clock faces (VFD, retro LED) against available flash and RAM.
 
 These are planned acceptance gates, not claims of completed work.
 

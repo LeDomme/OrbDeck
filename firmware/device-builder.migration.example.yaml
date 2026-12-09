@@ -32,8 +32,8 @@ substitutions:
 packages:
   orbdeck:
     url: https://github.com/LeDomme/OrbDeck
-    # Development branch until this package is validated and released.
-    ref: main
+    # Revision successfully built and flashed using Device Builder.
+    ref: f98816c1192f9e8e49c4517b4d461a41ea4bc622
     files:
       - firmware/orbdeck-core.yaml
-    refresh: 0s
+    refresh: 1d

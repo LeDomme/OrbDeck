@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** [Version 0.3.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0) is published. It adds the visual scene editor, registered devices, RGB widget colors and configurable disabled displays to the tested v0.2.0 scenes and rotation release. The native HA color wheel was confirmed in the browser on one installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions and [CHANGELOG.md](CHANGELOG.md) for validation details. Firmware and Device Builder installation remain development previews.
+**Release status:** [Version 0.3.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0) is published. It adds the visual scene editor, registered devices, RGB widget colors and configurable disabled displays to the tested v0.2.0 scenes and rotation release. The native HA color wheel was confirmed in the browser on one installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions and [CHANGELOG.md](CHANGELOG.md) for validation details. The new Device Builder core-package build and installation were confirmed on an existing ESP32 with new local credentials. Automatic Nixie artwork packaging and OTA verification remain pending.
 
 ## Contents
 
@@ -54,7 +54,7 @@ The firmware can be used as a standalone clock without installing the companion.
 
 ## Quick start
 
-**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, generated artwork or local Linux/WSL environment is required for the procedural build. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. Automatic installation of photographic styles for new devices is still planned. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The new core path is on the development branch pending validation. The local build below remains the fallback; its wrapper continues using the same four local secrets.
+**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, generated artwork or local Linux/WSL environment is required for the procedural build. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. Automatic installation of photographic styles for new devices is still planned. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The example pins the core-package revision that was successfully built and flashed through Device Builder on one installation. The local build below remains the fallback; its wrapper continues using the same four local secrets.
 
 ### 1. Download and configure the firmware
 
@@ -204,7 +204,7 @@ Use the companion's **Widget scene** select to show a named layout until cleared
 | Show widgets until cleared | Display the layout indefinitely |
 | Return to clock | Clear the widget override and stop rotation |
 
-Up to 20 scenes can be saved, each with its own five slots and rules. Scene names must be unique (case-insensitive), 1–40 characters. The last scene cannot be deleted. Existing single-layout settings are migrated to Default automatically. The selected layout is restored after HA restart, but it does not automatically override the clock.
+Up to 20 scenes can be saved per OrbDeck companion config entry, each with its own five slots and rules. They live in HA, not on the ESP32, but are not yet a shared catalog. A device renamed from `orbdeck-test` to `orbdeck` uses a different action prefix and may acquire a new companion entry with an empty default scene. Keep the old entry and back up HA before removing it; its layouts are needed for future migration to shared scenes. Scene names must be unique (case-insensitive), 1–40 characters. The last scene cannot be deleted. Existing single-layout settings are migrated to Default automatically. The selected layout is restored after HA restart, but it does not automatically override the clock.
 
 ## Visual scene editor
 
