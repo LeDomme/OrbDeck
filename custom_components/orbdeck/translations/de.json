@@ -218,7 +218,8 @@
     "abort": {
       "scene_limit": "Maximal 20 Szenen pro OrbDeck.",
       "last_scene": "Die letzte Szene kann nicht gelöscht werden.",
-      "delete_cancelled": "Löschen abgebrochen."
+      "delete_cancelled": "Löschen abgebrochen.",
+      "catalog_conflict": "Die gemeinsame Szenenbibliothek wurde geändert. Öffne die Konfiguration erneut."
     }
   },
   "selector": {

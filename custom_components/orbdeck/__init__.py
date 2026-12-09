@@ -5,17 +5,23 @@ from homeassistant.const import Platform
 from .dispatcher import OrbDeckDispatcher
 from .editor import async_setup_editor
 from .device import resolve_device_info
+from .catalog import CATALOG_KEY, SceneCatalog, get_catalog
 
 PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SWITCH]
 
 
 async def async_setup(hass, config):
+    catalog = SceneCatalog(hass)
+    await catalog.initialize()
+    hass.data[CATALOG_KEY] = catalog
     await async_setup_editor(hass)
     return True
 
 
 async def async_setup_entry(hass, entry):
-    dispatcher = OrbDeckDispatcher(hass, entry)
+    catalog = get_catalog(hass)
+    await catalog.import_entries()
+    dispatcher = OrbDeckDispatcher(hass, entry, catalog=catalog)
     dispatcher.device_info = resolve_device_info(hass, entry)
     entry.runtime_data = dispatcher
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

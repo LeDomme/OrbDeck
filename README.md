@@ -34,7 +34,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 | Live widgets | Five independently configured sensor, gauge, progress, status or graph widgets |
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
 | History | Recorder-backed graphs from 15 minutes to 24 hours, with automatic or fixed scaling |
-| Scenes | Create, rename, duplicate and delete up to 20 named five-orb layouts |
+| Scenes | Shared HA-side library (0.4.0 beta), up to 100 named five-orb layouts; per-device selection and rotation |
 | Rotation | Up to 40 ordered clock/widget steps with individual durations |
 | Notifications | Short, prioritized messages that automatically expire |
 | Visual editor | Five clickable live display previews, native entity picker, HA color wheel, scene editing and creation (0.3.0) |
@@ -204,7 +204,7 @@ Use the companion's **Widget scene** select to show a named layout until cleared
 | Show widgets until cleared | Display the layout indefinitely |
 | Return to clock | Clear the widget override and stop rotation |
 
-Up to 20 scenes can be saved per OrbDeck companion config entry, each with its own five slots and rules. They live in HA, not on the ESP32, but are not yet a shared catalog. A device renamed from `orbdeck-test` to `orbdeck` uses a different action prefix and may acquire a new companion entry with an empty default scene. Keep the old entry and back up HA before removing it; its layouts are needed for future migration to shared scenes. Scene names must be unique (case-insensitive), 1–40 characters. The last scene cannot be deleted. Existing single-layout settings are migrated to Default automatically. The selected layout is restored after HA restart, but it does not automatically override the clock.
+Beta 0.4.0 introduces a shared HA scene catalog (up to 100 newly created scenes; imports are never truncated). Existing layouts from all companion entries, including disabled entries, are imported once; identical layouts are reused and conflicting names receive a suffix. Legacy options are retained for recovery. Back up HA and keep old entries until you have verified the imported layouts and device rotations. If an old entry was deleted before migration, restore its data from a backup first. Every device selects scenes and configures its own rotation independently. Scene names must be unique (case-insensitive), 1–40 characters. The last scene cannot be deleted. Existing single-layout settings are migrated to Default automatically. The selected layout is restored after HA restart, but it does not automatically override the clock.
 
 ## Visual scene editor
 

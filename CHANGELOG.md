@@ -1,5 +1,13 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 1 — Shared scene library
+
+- Store scenes globally in versioned HA storage instead of per device; editor no longer selects a device.
+- Import legacy entries once, retaining original options, deduplicating identical layouts and preserving conflicting layouts with unique names/IDs.
+- Keep device selections and rotations independent, mapping legacy scene references; refresh loaded dispatchers after shared edits without recreating entities.
+- Native scene options and visual editor use one catalog and optimistic revision checks. No firmware changes.
+- Back up HA before migration. Migration, unit tests and practical validation pending; removed entries require backup recovery.
+
 ## Unreleased — Separate device credentials from shared firmware
 
 - Extract the common OrbDeck firmware into `firmware/orbdeck-core.yaml` without secret references; keep device-specific identity, Wi-Fi, API key and OTA password in the local YAML.

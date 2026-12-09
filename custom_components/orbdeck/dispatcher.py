@@ -26,11 +26,11 @@ _LOGGER = logging.getLogger(__name__)
 class OrbDeckDispatcher:
     """Coalesce state changes and serialize all device writes."""
 
-    def __init__(self, hass, entry):
+    def __init__(self, hass, entry, catalog=None):
         self.hass = hass
         self.prefix = entry.data[CONF_PREFIX]
-        self.scenes = load_scenes(entry.options)
-        self.rotation = load_rotation(entry.options, self.scenes)
+        self.scenes = catalog.scenes if catalog else load_scenes(entry.options)
+        self.rotation = catalog.rotation(entry) if catalog else load_rotation(entry.options, self.scenes)
         self.rotation_active = False
         self.rotation_index = None
         self._rotation_generation = 0
@@ -104,8 +104,8 @@ class OrbDeckDispatcher:
             )
 
     @callback
-    def _bind_scene(self, scene_id):
-        if scene_id == self.scene_id:
+    def _bind_scene(self, scene_id, force=False):
+        if scene_id == self.scene_id and not force:
             return
         self.scene_id = scene_id
         self.slots = dict(self.scenes[scene_id]["slots"])
@@ -118,6 +118,24 @@ class OrbDeckDispatcher:
         self._recorder_cache.clear()
         self._graph_sources.clear()
         self._subscribe_scene()
+
+    async def async_replace_catalog(self, scenes, rotation):
+        """Refresh shared definitions without recreating HA entities."""
+        async with self._lock:
+            if self._stopped:
+                return
+            selected = self.scene_id if self.scene_id in scenes else next(iter(scenes))
+            changed = selected != self.scene_id or self.scenes.get(selected) != scenes[selected]
+            if rotation != self.rotation:
+                self._stop_rotation()
+                self.rotation = rotation
+            self.scenes = scenes
+            if changed:
+                self._bind_scene(selected, force=True)
+                self._pending_slots.update(range(1, 6))
+                if self._unsubscribe is not None:
+                    self._schedule_batch()
+            self._notify_state()
 
     @property
     def scene_names(self):

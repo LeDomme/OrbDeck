@@ -216,8 +216,8 @@ class OrbDeckEditor extends HTMLElement {
     this.status("Loading OrbDeck…");
   }
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
-  async loadEntries(){try{this.entries=await this.ws("list");if(!this.entries.length){this.status("Add an OrbDeck integration in Settings first.");return;}this.entry=this.entries[0].id;await this.load();}catch(e){this.status(e.message||String(e),true);}}
-  async load(preferred){this.busy=true;try{const result=await this.ws("load",{entry_id:this.entry});this.revision=result.revision;this.extendedWidgets=result.extended_widgets;this.scenes=result.scenes;this.open(this.scenes.find(s=>s.id===preferred)||this.scenes[0]);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
+  async loadEntries(){try{this.entries=await this.ws("list");await this.load();}catch(e){this.status(e.message||String(e),true);}}
+  async load(preferred){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;this.open(this.scenes.find(s=>s.id===preferred)||this.scenes[0]);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
   open(scene){this.draft=clone(scene);this.dirty=false;this.selectedSlot=1;this.samples.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
   change(){this.dirty=true;this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
@@ -399,7 +399,7 @@ class OrbDeckEditor extends HTMLElement {
     this.content.replaceChildren();this.entitySelector=null;this.autoUnitOption=null;
     const scenePanel=el("section",undefined,"panel");const sceneHeading=el("div",undefined,"scene-heading");sceneHeading.append(el("h2","Scene"));scenePanel.append(sceneHeading);
     const bar=el("div",undefined,"scene-fields");scenePanel.append(bar);this.content.append(scenePanel);
-    this.field(bar,"Device",this.selectControl(this.entries.map(e=>[e.id,e.title]),this.entry,v=>{if(!this.busy&&this.allowDiscard()){this.entry=v;this.load();}else this.render();}));
+    bar.append(el("p","Shared scene library · available to every OrbDeck. Select scenes on individual devices using their Widget scene entity.","helper full"));
     this.field(bar,"Scene",this.selectControl([...this.scenes.map(s=>[s.id,s.name]),...(this.draft.id===null?[["","New scene"]]:[])],this.draft.id??"",v=>{if(!this.busy&&this.allowDiscard()&&v){this.open(this.scenes.find(s=>s.id===v));}this.render();}));
     this.field(bar,"Scene name",this.input(this.draft.name,v=>{this.draft.name=v;this.change();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Name of the entire five-orb layout.",true);
     const sceneActions=el("div",undefined,"scene-actions");sceneHeading.append(sceneActions);
@@ -413,7 +413,7 @@ class OrbDeckEditor extends HTMLElement {
     const fields=el("div",undefined,"fields");form.append(fields);this.content.append(form);
     const s=this.draft.slots[String(this.selectedSlot)];
     this.field(fields,"Widget type",this.selectControl(KINDS.map(k=>[k,KIND_NAMES[k]]),s.kind,v=>{s.kind=v;this.numericOnly.delete(this.selectedSlot);this.change();this.render();}),"Choose how this orb displays data.",true);
-    if(!this.extendedWidgets)form.append(el("p","Update OrbDeck firmware for exact RGB colors and configurable empty displays. Older firmware uses the nearest original color and NO DATA.","hint"));
+    // Capabilities are device-specific; the shared draft is not tied to hardware.
     if(s.kind==="disabled"){
       this.field(fields,"Empty display",this.selectControl([["no_data","NO DATA"],["blank","Black screen"],["disabled","DISABLED"],["custom","Custom text"]],s.empty_mode||"no_data",v=>{s.empty_mode=v;this.change();this.render();}),"Only applies to this disabled slot in this scene. Black is software blanking, not a backlight power-off.",true);
       if(s.empty_mode==="custom")this.field(fields,"Empty display text",this.input(s.empty_text||"",v=>{s.empty_text=v;this.change();},"text",{maxLength:8}),"Up to eight display glyphs.",true);
@@ -443,8 +443,8 @@ class OrbDeckEditor extends HTMLElement {
   async save(){
     if(this.busy||!this.dirty)return;
     for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&!validEntityId(s.entity_id)){this.status("Orb "+i+": select a valid source entity.",true);return;}}
-    this.busy=true;this.saveButton.disabled=true;this.status("Saving and reloading integration…");
-    try{const result=await this.ws("save",{entry_id:this.entry,revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;await this.load(result.scene_id);this.status(result.reloaded?"Scene saved.":"Scene saved, but integration reload failed. Check HA logs.",!result.reloaded);}
+    this.busy=true;this.saveButton.disabled=true;this.status("Saving shared scene…");
+    try{const result=await this.ws("save",{revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;await this.load(result.scene_id);this.status("Shared scene saved.");}
     catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;if(this.saveButton)this.saveButton.disabled=!this.dirty;}
   }
 }
