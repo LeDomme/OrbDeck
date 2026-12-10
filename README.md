@@ -35,7 +35,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
 | History | Recorder-backed graphs from 15 minutes to 24 hours, with automatic or fixed scaling |
 | Scenes | Shared HA-side library (0.4.0 beta), up to 100 named five-orb layouts; per-device selection and rotation |
-| Rotation | Up to 40 ordered clock/widget steps with individual durations |
+| Rotation | Up to 40 ordered clock/widget steps with individual durations and persistent enable state (0.4.0 beta 8) |
 | Notifications | Short, prioritized messages that automatically expire |
 | Visual editor | Five clickable live display previews, native entity picker, HA color wheel, scene editing and creation (0.3.0) |
 | Connectivity | Encrypted native ESPHome API, authenticated OTA, SNTP and HA time synchronization |
@@ -235,7 +235,7 @@ For example:
 
 Repeat entries as desired. Up to 40 steps are supported, each lasting 5–3600 seconds. Enable the companion's **Scene rotation** switch to start; the playlist repeats automatically. Its attributes report the current step, position and total steps.
 
-Turning the switch off returns to the base clock. Manually selecting a scene or pressing a companion show/return button stops rotation. The playlist survives HA restart, but the switch starts off. Beta 7 firmware supports committing all five widgets and the scene override in a single action; the configured playlist duration remains unchanged, with a five-second firmware fail-safe handoff margin. If HA stops, the finite widget override expires on the ESP32 and the clock returns independently. Update both the companion and firmware to use atomic rotation transitions; older firmware uses the sequential fallback. Notifications can temporarily cover any rotation step; the playlist timer continues.
+Turning the switch off returns to the base clock. Manually selecting a scene or pressing a companion show/return button stops rotation. From beta 8, the playlist and the switch's enabled state survive HA restart and integration reload. An enabled rotation starts again at its first step once ESPHome is ready (checked on the 15-second heartbeat); an off rotation stays off. The switch reports `rotation_pending` while waiting. Enable the switch once after upgrading from earlier versions, which did not persist its state. Manual cancellation or a changed playlist disables rotation persistently. An action failure during an already-running rotation stops it; startup restoration failures are retried. Beta 7 firmware supports committing all five widgets and the scene override in a single action; the configured playlist duration remains unchanged, with a five-second firmware fail-safe handoff margin. If HA stops, the finite widget override expires on the ESP32 and the clock returns independently. Update both the companion and firmware to use atomic rotation transitions; older firmware uses the sequential fallback. Notifications can temporarily cover any rotation step; the playlist timer continues.
 
 ## Home Assistant automations
 
@@ -336,7 +336,7 @@ Replace `DEVICE_IP` with the actual address. Keep the same device name, secrets 
 | RGB colors or empty displays not reflected on hardware | Update the firmware as well as the companion; older firmware uses the legacy palette and NO DATA |
 | Companion entities not attached to device | Install beta 3 or later and reload OrbDeck; the five entities share a stable OrbDeck device identifier. Connect ESPHome and reload to establish a missing native-device link. |
 | Save reports a conflict | Reload the editor and reapply your changes; configuration changed elsewhere |
-| Rotation stops after restart | Intentional: turn the rotation switch on again |
+| Rotation does not resume after restart | Install beta 8 or later, enable the switch once, verify at least two playlist steps and wait for ESPHome to connect; check the `rotation_pending` attribute and HA logs |
 
 Native diagnostic entities include **Free Internal Heap**, **Minimum Free Internal Heap**, **Largest Free Internal Block**, **Full Redraw Duration**, **WiFi Signal** and **Uptime**. The [development guide](docs/development.md) explains hardware diagnostics and recovery. The [companion guide](docs/home-assistant.md) contains implementation details, Recorder behavior and limitations.
 

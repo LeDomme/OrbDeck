@@ -1,11 +1,19 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 8 — Persistent rotation enable state
+
+- Remember the enabled/off state independently for each OrbDeck config entry; keep the runtime step and timer volatile.
+- Restore enabled rotations from the first step on the regular 15-second heartbeat, retrying if ESPHome is not ready. Preserve the user's state on HA shutdown or integration unload.
+- Persist explicit stops, manual scene overrides and changed playlists; expose `rotation_pending` while waiting to restore. Older installations start off until enabled once.
+- Add restart, retry, cancellation, invalid-playlist and persistence regression tests. No firmware update required. Beta 8 tests and practical validation pending.
+- Beta 7 navigation and glitch-free rotation transitions confirmed by the tester on physical hardware.
+
 ## 0.4.0 beta 7 — Navigation and rotation transitions
 
 - Separate Scenes and Rotation into top-level designer views, with independent saves, retained unsaved scene drafts and guarded rotation navigation.
 - Prepare all five widget payloads in HA and commit them with a single new firmware action, validated against a copy of the widget state. Older firmware falls back to sequential updates.
 - Add a five-second bounded firmware handoff margin while retaining the configured HA step timer, preventing premature expiry during normal transitions. Five physical panels still redraw serially.
-- Beta 6 rotation ran on hardware but exposed mixed-scene frames and a brief unintended clock flash. Beta 7 host tests, pinned firmware compilation and practical validation pending; update both companion and firmware.
+- Beta 6 rotation ran on hardware but exposed mixed-scene frames and a brief unintended clock flash. Beta 7 navigation and glitch-free transitions confirmed on physical hardware; both companion and firmware were updated.
 
 ## 0.4.0 beta 6 — Per-device rotation editor
 

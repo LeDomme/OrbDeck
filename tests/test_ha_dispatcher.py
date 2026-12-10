@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 import types
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1] / "custom_components/orbdeck"
 PACKAGE = "orbdeck_dispatch_test"
@@ -42,7 +42,11 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
             "slots": {"1": config, "2": {**config, "kind": "graph"}},
         })
         self.state = types.SimpleNamespace(state="10", name="Test", attributes={})
+        self.entry = entry
+        def update_entry(target, *, options):
+            target.options = options
         hass = types.SimpleNamespace(
+            config_entries=types.SimpleNamespace(async_update_entry=Mock(side_effect=update_entry)),
             services=types.SimpleNamespace(has_service=lambda *a: True, async_call=AsyncMock()),
             states=types.SimpleNamespace(get=lambda entity: self.state),
         )
@@ -172,6 +176,103 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         await d._advance_rotation(d._rotation_generation)
         self.assertFalse(d.rotation_active)
         self.assertIsNone(d.rotation_index)
+        self.assertFalse(d.rotation_enabled)
+
+    def restart_dispatcher(self):
+        old = self.dispatcher
+        d = self.mod.OrbDeckDispatcher(old.hass, self.entry)
+        d._call = AsyncMock()
+        self.dispatcher = d
+        return d
+
+    async def test_rotation_enable_survives_unload_and_restart(self):
+        d = self.dispatcher
+        steps = [{"scene_id": "__clock__", "duration": 10},
+                 {"scene_id": d.scene_id, "duration": 20}]
+        self.entry.options["rotation"] = steps
+        d.rotation = steps
+        await d.start_rotation()
+        self.assertTrue(d.rotation_enabled)
+        d.hass.config_entries.async_update_entry.assert_called_once()
+        await d._advance_rotation(d._rotation_generation)
+        await d.stop()
+        self.assertTrue(self.entry.options["rotation_enabled"])
+        d.hass.config_entries.async_update_entry.assert_called_once()
+        d = self.restart_dispatcher()
+        self.assertTrue(d.rotation_pending)
+        self.assertFalse(d.rotation_active)
+        d.available = lambda: False
+        await d._tick(None)
+        d._call.assert_not_awaited()
+        self.assertTrue(d.rotation_pending)
+        d.available = lambda: True
+        await d._tick(None)
+        self.assertTrue(d.rotation_active)
+        self.assertFalse(d.rotation_pending)
+        self.assertEqual(d.rotation_index, 0)
+        d._call.assert_awaited_once_with("clear_scene_override", {})
+        d.hass.config_entries.async_update_entry.assert_called_once()
+
+    async def test_rotation_restore_retries_failed_start(self):
+        self.entry.options.update(rotation_enabled=True, rotation=[
+            {"scene_id": "__clock__", "duration": 10},
+            {"scene_id": "default", "duration": 20},
+        ])
+        d = self.restart_dispatcher()
+        d._call.side_effect = self.mod.HomeAssistantError("Not ready")
+        await d._tick(None)
+        self.assertTrue(d.rotation_pending)
+        self.assertFalse(d.rotation_active)
+        d._call.side_effect = None
+        await d._tick(None)
+        self.assertTrue(d.rotation_active)
+        self.assertEqual(d.rotation_index, 0)
+        d.hass.config_entries.async_update_entry.assert_not_called()
+
+    async def test_rotation_off_cancels_pending_and_survives_restart(self):
+        self.entry.options.update(rotation_enabled=True, rotation=[
+            {"scene_id": "__clock__", "duration": 10},
+            {"scene_id": "default", "duration": 20},
+        ])
+        d = self.restart_dispatcher()
+        d.available = lambda: False
+        await d.stop_rotation()
+        self.assertFalse(d.rotation_enabled)
+        self.assertFalse(d.rotation_pending)
+        d._call.assert_not_awaited()
+        await d.stop()
+        d = self.restart_dispatcher()
+        await d._tick(None)
+        self.assertFalse(d.rotation_active)
+        self.assertFalse(d.rotation_pending)
+        self.assertFalse(any(call.args[0] == "set_widget_scene" for call in d._call.await_args_list))
+
+    async def test_rotation_manual_scene_selection_persists_off(self):
+        d = self.dispatcher
+        d.rotation = [{"scene_id": "__clock__", "duration": 10},
+                      {"scene_id": d.scene_id, "duration": 20}]
+        await d.start_rotation()
+        await d.select_scene(d.selected_scene)
+        self.assertFalse(d.rotation_enabled)
+        self.assertFalse(d.rotation_active)
+
+    async def test_rotation_changed_playlist_persists_off(self):
+        d = self.dispatcher
+        d.rotation = [{"scene_id": "__clock__", "duration": 10},
+                      {"scene_id": d.scene_id, "duration": 20}]
+        await d.start_rotation()
+        await d.async_replace_catalog(d.scenes, [])
+        self.assertFalse(d.rotation_enabled)
+        self.assertFalse(d.rotation_active)
+
+    async def test_rotation_restore_rejects_insufficient_steps(self):
+        self.entry.options.update(rotation_enabled=True, rotation=[
+            {"scene_id": "__clock__", "duration": 10},
+        ])
+        d = self.restart_dispatcher()
+        await d._tick(None)
+        self.assertFalse(d.rotation_enabled)
+        self.assertFalse(d.rotation_active)
 
     async def test_extended_and_legacy_widgets(self):
         d = self.dispatcher

@@ -12,7 +12,8 @@ from homeassistant.helpers.event import (
     async_call_later, async_track_state_change_event, async_track_time_interval,
 )
 
-from .const import CONF_PREFIX, POLL_SECONDS, REQUIRED_ACTIONS, TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS
+from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, POLL_SECONDS, REQUIRED_ACTIONS,
+                    TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS)
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
 from .history import async_graph_history
 from .styles import resolve_style
@@ -29,6 +30,7 @@ class OrbDeckDispatcher:
 
     def __init__(self, hass, entry, catalog=None):
         self.hass = hass
+        self._entry = entry
         self.prefix = entry.data[CONF_PREFIX]
         self.scenes = catalog.scenes if catalog else load_scenes(entry.options)
         self.rotation = catalog.rotation(entry) if catalog else load_rotation(entry.options, self.scenes)
@@ -178,14 +180,33 @@ class OrbDeckDispatcher:
         scene_id = step["scene_id"]
         return "Clock" if scene_id == CLOCK_STEP else self.scenes[scene_id]["name"]
 
+    @property
+    def rotation_enabled(self):
+        """Persistent user intent, independent of the current runtime step."""
+        return self._entry.options.get(CONF_ROTATION_ENABLED) is True
+
+    @property
+    def rotation_pending(self):
+        return self.rotation_enabled and not self.rotation_active and not self._stopped
+
     @callback
-    def _stop_rotation(self):
+    def _set_rotation_enabled(self, enabled):
+        # Only write on a change of intent, never on a rotation step or heartbeat.
+        if self.rotation_enabled != enabled:
+            self.hass.config_entries.async_update_entry(
+                self._entry, options={**self._entry.options, CONF_ROTATION_ENABLED: enabled}
+            )
+
+    @callback
+    def _stop_rotation(self, preserve_enabled=False):
         self._rotation_generation += 1
         if self._cancel_rotation is not None:
             self._cancel_rotation()
             self._cancel_rotation = None
         self.rotation_active = False
         self.rotation_index = None
+        if not preserve_enabled:
+            self._set_rotation_enabled(False)
         self._notify_state()
 
     async def start_rotation(self):
@@ -196,14 +217,21 @@ class OrbDeckDispatcher:
                 return
             if len(self.rotation) < 2:
                 raise HomeAssistantError("Configure at least two rotation steps")
-            self._rotation_generation += 1
-            self.rotation_active = True
-            self.rotation_index = 0
-            try:
-                await self._apply_rotation_step()
-            except Exception:
-                self._stop_rotation()
-                raise
+            await self._start_rotation_locked()
+
+    async def _start_rotation_locked(self, restoring=False):
+        """Start under the dispatcher lock; a failed restore remains pending."""
+        self._rotation_generation += 1
+        self.rotation_active = True
+        self.rotation_index = 0
+        try:
+            await self._apply_rotation_step()
+            if not self._stopped:
+                self._set_rotation_enabled(True)
+                self._notify_state()
+        except Exception:
+            self._stop_rotation(preserve_enabled=restoring or self._stopped)
+            raise
 
     async def stop_rotation(self):
         """Stop the playlist and return to the independent base clock."""
@@ -251,7 +279,7 @@ class OrbDeckDispatcher:
                 self.rotation_index = (self.rotation_index + 1) % len(self.rotation)
                 await self._apply_rotation_step()
             except Exception as err:
-                self._stop_rotation()
+                self._stop_rotation(preserve_enabled=self._stopped)
                 self._report_error(err)
 
     async def select_scene(self, name):
@@ -321,7 +349,8 @@ class OrbDeckDispatcher:
 
     async def stop(self):
         self._stopped = True
-        self._stop_rotation()
+        # Unloading/restarting HA is not a user request to turn rotation off.
+        self._stop_rotation(preserve_enabled=True)
         if self._unsubscribe is not None:
             self._unsubscribe()
             self._unsubscribe = None
@@ -346,6 +375,20 @@ class OrbDeckDispatcher:
                     self._cleared.clear()
                     self._sent.clear()
                     return
+                if self.rotation_pending:
+                    if len(self.rotation) < 2:
+                        self._stop_rotation()
+                        _LOGGER.warning("OrbDeck %s cannot restore rotation: fewer than two steps", self.prefix)
+                    else:
+                        try:
+                            await self._start_rotation_locked(restoring=True)
+                        except Exception as err:
+                            # ESPHome may have registered actions before it is
+                            # ready to accept calls. Retry on the next heartbeat.
+                            self._report_error(err)
+                            return
+                        self._had_error = False
+                        return
                 await self._refresh(sample_history=True)
             self._had_error = False
         except HomeAssistantError as err:

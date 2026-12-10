@@ -202,6 +202,8 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
                 if self._revision != self._catalog.revision:
                     return self.async_abort(reason="catalog_conflict")
                 options = dict(self.config_entry.options)
+                if normalized != self._catalog.rotation(self.config_entry):
+                    options["rotation_enabled"] = False
                 options["rotation"] = normalized
                 options["catalog_rotation"] = True
                 return self.async_create_entry(title="", data=options)

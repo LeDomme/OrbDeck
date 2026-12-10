@@ -1,4 +1,4 @@
-"""Runtime-only switch for the configured scene playlist."""
+"""Persistent enable switch for the configured scene playlist."""
 
 from homeassistant.components.switch import SwitchEntity
 
@@ -19,7 +19,7 @@ class OrbDeckRotationSwitch(SwitchEntity):
 
     @property
     def is_on(self):
-        return self._dispatcher.rotation_active
+        return self._dispatcher.rotation_enabled or self._dispatcher.rotation_active
 
     @property
     def extra_state_attributes(self):
@@ -28,6 +28,7 @@ class OrbDeckRotationSwitch(SwitchEntity):
             "step_number": (self._dispatcher.rotation_index + 1
                             if self._dispatcher.rotation_index is not None else None),
             "total_steps": len(self._dispatcher.rotation),
+            "rotation_pending": self._dispatcher.rotation_pending,
         }
 
     async def async_added_to_hass(self):

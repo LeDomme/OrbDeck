@@ -3,6 +3,7 @@
 DOMAIN = "orbdeck"
 CONF_PREFIX = "prefix"
 CONF_SLOTS = "slots"
+CONF_ROTATION_ENABLED = "rotation_enabled"
 KINDS = ("disabled", "sensor", "gauge", "progress", "status", "graph")
 COLORS = ("teal", "green", "amber", "red", "blue", "white")
 REQUIRED_ACTIONS = (
