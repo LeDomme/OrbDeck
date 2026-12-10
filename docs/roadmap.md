@@ -1,34 +1,85 @@
-# Roadmap
+# OrbDeck roadmap
 
-All feature milestones are planned, not implemented unless explicitly marked.
+Current baseline: 0.4.0 beta 16 (Retro LED). The original development milestones are retained below for context; the ordered plan in this document supersedes them for new work. This is the project's single source of truth for release scope and priority. The changelog records individual changes and validation evidence; GitHub issues track outstanding work and acceptance checks.
 
-| Version | Scope | Gate |
+## Development rules
+
+- Work through the current milestone in the order listed. Do not start a later milestone or add unrelated features unless the project owner explicitly agrees to change the roadmap.
+- Finish and test one focused change before moving to the next. Fix blocking regressions before adding features. Update this roadmap when scope or acceptance status changes.
+- Distinguish implemented features, automated tests, and physical validation. Close issues when their scoped work is complete; carry any remaining acceptance checks explicitly into the roadmap or an open issue.
+- Preserve the original hardware, 4 MB flash, existing OTA layout, local-first operation, and stable device/scene identities. No PSRAM requirement, mandatory cloud or automatic recurring builds. Keep new clock artwork out of the current scope.
+- For firmware changes, check actual application partition usage and runtime heap on hardware. Do not equate successful linking with a successful partition check. Release only after the relevant tests and owner approval.
+
+## Current milestone: 0.4.0 — Complete clock controls and stabilize
+
+### Delivered through beta 16
+
+- Original five-display ESP32 hardware, shared reset, native ESPHome/ESP-IDF, physical buttons, encrypted API, authenticated OTA and diagnostic entities. Initial bring-up and OTA confirmed on one unit.
+- Standalone clock with SNTP/HA time synchronization, timezone, 12/24-hour display, brightness and persistent selection. Native clock choices: Digital, Test Pattern, Nixie HD, Nixie, Digital Glow, VFD and Retro LED. The owner confirmed the beta 15 menu cleanup and beta 16 Retro LED appearance. Original upstream JPEGs and VFD Matrix remain removed. Current flash/heap figures and full preference migration/reboot checks are not yet documented.
+- Five independent sensor, gauge, progress, status and graph widgets; dynamic colors, unavailable/stale states and Recorder history. Print, server, energy and room-climate layouts can use these generic widgets.
+- Shared HA scene catalog, visual editor with firmware-matched preview, create/edit/delete, per-device selection and rotation. Creation, persistence across HA restart, graph preview, scene deletion, glitch-free rotation and enabled-state restoration confirmed on one installation. Legacy shared-catalog migration and multi-device operation remain unverified.
+- One temporary face/widget override and one higher-priority text notification, with cancellation, monotonic expiry and return to base. Host tests cover overlap and expiry; broader physical disconnect tests remain outstanding.
+- Device Builder package, automatic local artwork generation, manual CI, install/migration/recovery documentation. Build/reflash and OTA confirmed on an existing board; genuinely blank-device installation remains unverified.
+
+### Ordered remaining work
+
+1. **Beta 17 — Automatic night mode.** Configurable enable, schedule and night brightness. Preserve the normal brightness setting; define behavior for midnight crossing, unsynchronized time, manual changes and restart. Keep operation local after time sync; expose equivalent HA controls. Software dimming only, not physical backlight control.
+2. **Configurable buttons.** Define supported short/long press actions, retain usable defaults and remote equivalents; save configuration without frequent flash writes. Verify all three buttons on hardware.
+3. **Clock color settings.** Start with procedural faces where color can change without altering artwork. Define explicitly which faces support recoloring; do not promise arbitrary recoloring of fixed PNGs. Preserve brightness behavior.
+4. **Configurable colon.** Allow blinking or steady display; preserve existing default. Check time format, special glyphs and transitions.
+5. **Stabilization and acceptance.** No new feature expansion until the following are checked or an explicit owner-approved deferral is documented:
+   - [ ] Host regression suite and firmware validation/build using the supported ESPHome version; record exact app partition size, binary size, free margin, connected/minimum heap and redraw timing.
+   - [ ] Physical clock controls, all retained faces, preference migration/reboot, night schedule and Wi-Fi/HA outage/reconnect.
+   - [ ] Notification/override overlap, cancellation, expiry and recovery after HA disconnect; rotation with delayed ESPHome availability.
+   - [ ] Fresh install on a genuinely blank compatible ESP32, USB recovery procedure and OTA; independent credentials on multiple units.
+   - [ ] Two-device shared catalog, independent scene selection and rotation; lossless import from legacy entries (use a controlled test fixture or backup; do not delete live data).
+   - [ ] README, installation instructions and changelog reflect the tested revision; publish stable 0.4.0 only after owner approval.
+
+Related open issues: [#2](https://github.com/LeDomme/OrbDeck/issues/2) controls/connectivity/recovery, [#6](https://github.com/LeDomme/OrbDeck/issues/6) notification acceptance, [#7](https://github.com/LeDomme/OrbDeck/issues/7) configuration/release validation.
+
+## 0.5.0 — Widget extensions
+
+After 0.4.0 stabilization:
+
+1. Weather widget with local HA weather data, condition icons, temperature and bounded forecast data.
+2. Date/day-of-week widget; evaluate calendar event support with bounded text and explicit timezone handling.
+3. Reusable widget symbols/icons and additional useful display styles, with matching visual-editor previews.
+4. Designer usability and schema validation for the new widget types. Keep generic sensor/print/server/energy layouts working.
+
+Gate: firmware/preview parity, stale/unavailable behavior, memory budget and physical tests. Related issue: [#5](https://github.com/LeDomme/OrbDeck/issues/5).
+
+## 0.6.0 — Advanced scenes and automation
+
+1. Scene export/import with versioned format, validation, collision handling and recovery; never overwrite existing scenes silently.
+2. Coordinated display-spanning content, subject to physical gaps and the existing serial SPI pipeline.
+3. Richer notification presentation and automation controls; evaluate multiple identified overrides and explicit priorities only after defining expiry and cancellation semantics.
+4. Review remaining optional features such as an analog clock and additional calendar content. No extra clock artwork unless separately approved.
+
+Gate: backward-compatible scene storage, predictable priorities, safe imports, bounded memory and multi-device testing.
+
+## 1.0.0 — Stable public release
+
+- Complete and reproducible first installation, updates, rollback/recovery and migration documentation.
+- Hardware acceptance across multiple original-compatible devices, extended stability tests and regression coverage.
+- Review licensing/provenance, version compatibility and release artifacts. Evaluate public Marketplace catalog submission separately.
+- No unresolved blocking defects; owner-approved release.
+
+## Original milestones (historical)
+
+The first roadmap used firmware milestone numbers; these are not direct equivalents of subsequent companion/shared release tags.
+
+| Original milestone | Scope | Status at beta 16 |
 |---|---|---|
-| 0.0.1 | Repo, licenses, hardware sources, docs, experimental test firmware and manual CI | Config/build validation |
-| 0.0.2 | Five-panel bring-up, shared reset, RAM/SPI tests | Physical verification |
-| 0.0.3 | Buttons, native API, authenticated OTA, recovery | Reliable offline/online operation |
-| 0.1.0 | Original-style Nixie clock, digital clock, SNTP, remote clock selection, restore | Clock works independently after sync |
-| 0.2.0 | Scene and widget engine, local and remote controls | Coordinated and individual displays |
-| 0.3.0 | HA sensor, gauge, weather, print, server and energy scenes | Live HA data, unavailable/stale states |
-| 0.4.0 | Temporary notifications, priorities, automatic return | Overlap, cancellation and timeout tests |
-| 0.5.0 | Bounded runtime configuration/editor | Persistent schema, safe updates |
-| 1.0.0 | Install docs, public release and migration guide | Hardware and software acceptance |
+| 0.0.1 | Repository, licenses, hardware sources, docs and manual CI | Implemented |
+| 0.0.2 | Five-panel bring-up, reset, RAM/SPI tests | Initial physical bring-up verified; extended checks carried to 0.4.0 |
+| 0.0.3 | Buttons, API, OTA, recovery | Core verified; remaining checks in #2 |
+| 0.1.0 | Nixie/digital clock, SNTP, restore | Core implemented and exercised; full acceptance in 0.4.0 |
+| 0.2.0 | Scene and widget engine | Implemented and exercised |
+| 0.3.0 | HA sensor, gauge, weather, print, server and energy scenes | Generic widgets implemented; dedicated weather work in 0.5.0 |
+| 0.4.0 | Temporary notifications, priorities, automatic return | Core implemented; remaining acceptance in #6 |
+| 0.5.0 | Bounded runtime configuration/editor | Core editor delivered early; migration/release checks in #7 |
+| 1.0.0 | Public release, installation and migration | Planned |
 
-## Next companion milestones
+## Non-goals
 
-The published companion v0.3.0 adds the visual scene editor and HA color wheel. The earlier table describes firmware milestones; companion release numbers do not imply completion of all firmware milestones with the same number.
-
-The next development focus (v0.4.0) is to simplify installation before expanding functionality:
-
-1. Device Builder core-package build and reflash on existing ESP32 confirmed. OTA via Device Builder confirmed on the existing ESP32. Verify a genuinely blank-device installation. Use Device Builder for future hardware testing and firmware updates.
-2. Automatic build-time artwork implemented, all 24 generated PNGs committed, and Device Builder compilation and graphics on the physical device confirmed at revision `ad4232e`. OTA transport confirmed; record exact partition usage and verify all three faces individually. Original artwork was historically a pinned hash-verified build input; beta 13 removes it from the build. Verify per-device credentials for multiple units using the local device configuration rather than mandatory global API/OTA secrets.
-3. Shared catalog implemented in 0.4.0 beta 1; new scene creation, saving, color wheel and persistence across HA restart confirmed. Verify migration from surviving legacy entries and independent multi-device operation. Move scene definitions to a shared HA-side persistent catalog independent of device entries. Migrate existing entries losslessly, including legacy slots, scene IDs and per-device rotation references; resolve name/ID collisions without silently dropping layouts. Preserve individual device selection and rotation settings. Do not remove old entries before migration and backup. Support creating scenes independently of a connected ESP.
-4. Firmware-matched pixel preview implemented in 0.4.0 beta 3 and side-by-side layout confirmed except for graph history. Bounded Recorder history and improved Auto scale layout implemented in beta 4; graph curves and layout confirmed by the tester. Recorder-unavailable fallback remains an automated-test scenario.
-5. Shared scene deletion implemented in beta 5 and confirmed by the tester. Per-device rotation setup implemented in beta 6; hardware rotation showed mixed frames and premature clock flash. Beta 7 separates navigation and adds atomic scene updates with a finite handoff margin; the tester confirmed the revised UI and glitch-free transitions on hardware. Beta 8 persists rotation enable state and restores enabled playlists after restart; restart restoration and manual off persistence confirmed by the tester; verify delayed ESPHome availability and independent multi-device operation.
-6. Beta 9 clock appearance confirmed by the tester; retain as Digital Glow. Beta 10 adds a separate segmented glass VFD inspired by physical VFD modules. Beta 10 was tested on hardware and showed aliasing on electrode edges. Beta 11 adds borderless VFD artwork via the existing tile pipeline; verify source upload, firmware build, flash/heap usage, appearance, brightness, saved selections and scene transitions. Beta 11 appearance was confirmed on hardware. Beta 12 implements VFD Matrix; the 60-glyph build failed the application partition check (2,070,167-byte image estimate, 1,237,319 packed artwork bytes). Beta 13 removes twelve original glyphs; the tester subsequently viewed the matrix face on hardware and rejected its appearance. Beta 14 removes the matrix face and source PNGs while retaining the flash savings from beta 13. Beta 15 removes the legacy Nixie Info Orb menu entry and migrates saved clock indices to stable render IDs. The tester confirmed the cleaned-up beta 15 menu on hardware. Beta 16 adds Retro LED with twelve artwork files; verify the new application partition fit, appearance, preference restoration and scene transitions.
-
-These are planned acceptance gates, not claims of completed work.
-
-## Non-goals initially
-
-New PCB, mandatory external services, LVGL, arbitrary on-device scripting, auto daily builds and distribution of unverified third-party Nixie graphics. Preserve the original form factor and keep the original clock use case central.
+New PCB, mandatory external services, LVGL without measured justification, arbitrary on-device scripting, automatic daily builds, and distribution of unverified third-party artwork. Preserve the original form factor and the standalone clock use case.
