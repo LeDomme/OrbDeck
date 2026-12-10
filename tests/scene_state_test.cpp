@@ -45,7 +45,10 @@ int main() {
   for (int i = 0; i < 5; ++i) assert(base_face_from_index(i) == i);
   assert(base_face_from_index(5) == DIGITAL_GLOW_FACE);
   assert(base_face_from_index(6) == VFD_FACE);
-  assert(base_face_from_index(-1) == 4 && base_face_from_index(7) == 4);
+  assert(base_face_from_index(7) == VFD_MATRIX_FACE);
+  assert(base_face_index(VFD_MATRIX_FACE) == 7);
+  assert(std::string(scene_name(VFD_MATRIX_FACE)) == "VFD Matrix");
+  assert(base_face_from_index(-1) == 4 && base_face_from_index(8) == 4);
   assert(base_face_index(NOTIFICATION_FACE) == -1);
   assert(base_face_index(WIDGET_FACE) == -1);
   assert(base_face_index(DIGITAL_GLOW_FACE) == 5);
@@ -66,4 +69,7 @@ int main() {
   assert(s.resolve(VFD_FACE, 10001).face == NOTIFICATION_FACE);
   assert(s.resolve(VFD_FACE, 11000).face == WIDGET_FACE);
   assert(s.resolve(VFD_FACE, 15000).face == VFD_FACE);
+  assert(s.set_override(std::string("VFD Matrix"), 1, 16000));
+  assert(s.resolve(4, 16001).face == VFD_MATRIX_FACE);
+  assert(s.resolve(VFD_MATRIX_FACE, 17000).face == VFD_MATRIX_FACE);
 }

@@ -108,3 +108,8 @@ The companion prepares all five slot payloads before sending `set_widget_scene` 
 ## VFD clock (0.4.0 beta 9)
 
 Update the ESPHome package to beta 10 to access Digital Glow (the unchanged beta 9 VFD renderer) and the new VFD in the native Clock Face select. The procedural cyan-green clock supports the existing brightness, 12/24-hour format and base-clock rotation step. It can also be selected via the native set_scene_override action with `face_name: VFD`. Notification and widget priorities are unchanged. Existing saved clock select indices are preserved. No new companion behavior is required. Beta 11 uses twelve VFD artwork files on complete Device Builder builds. The procedural center panel retains AM/PM in 12-hour mode. The beta 9 appearance was tested on hardware; the revised beta 10 VFD was tested and exhibited staircase edges; beta 11 artwork rendering and build measurements remain pending. Automations explicitly selecting the old VFD by name must select Digital Glow to retain its appearance.
+
+
+## VFD Matrix (beta 12)
+
+Select VFD Matrix in the native Clock Face entity. It uses twelve separate source images through the tiled renderer; the procedural fallback handles special glyphs and the 12-hour center. Existing VFD and other faces retain their indices and artwork. Firmware update required; no new companion behavior. Build and hardware validation pending.

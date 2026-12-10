@@ -358,6 +358,41 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     }
     return;
   }
+  if (frame.face == VFD_MATRIX_FACE) {
+    // Low-memory fallback for missing artwork and special clock glyphs.
+    if (glyph == BLANK) return;
+    const auto off = dim(Color(4,22,20),bright);
+    const auto halo = dim(Color(0,70,62),bright);
+    const auto core = dim(Color(170,255,242),bright);
+    if (slot == 2) {
+      for (int y : {87,153}) {
+        if (glyph == COLON_ON) d.filled_circle(120,y,12,halo);
+        d.filled_rectangle(111,y-9,18,18,glyph == COLON_ON ? core : off);
+      }
+      draw_ampm(d,frame.ampm,core);
+    } else {
+      constexpr uint8_t rows[10][9] = {
+        {30,33,33,33,33,33,33,33,30},
+        {4,12,4,4,4,4,4,4,31},
+        {30,33,1,1,30,32,32,32,63},
+        {30,33,1,1,14,1,1,33,30},
+        {33,33,33,33,63,1,1,1,1},
+        {63,32,32,32,62,1,1,33,30},
+        {30,32,32,32,62,33,33,33,30},
+        {63,1,1,2,2,4,4,4,4},
+        {30,33,33,33,30,33,33,33,30},
+        {30,33,33,33,31,1,1,33,30}
+      };
+      for(int y=0;y<9;++y) for(int x=0;x<6;++x){
+        const bool on = glyph == DASH ? y == 4 :
+            glyph >= 0 && glyph <= 9 && (rows[glyph][y] & (32u >> x));
+        const int px=65+x*22,py=32+y*22;
+        if(on)d.filled_circle(px,py,10,halo);
+        d.filled_circle(px,py,7,on?core:off);
+      }
+    }
+    return;
+  }
   const bool nixie = is_nixie_face(frame.face);
   const Color lit = dim(nixie ? Color(255,132,22) : Color(245,245,245),bright);
   const Color unlit = dim(nixie ? Color(32,8,1) : Color(14,14,14),bright);

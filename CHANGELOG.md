@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 12 — VFD Matrix
+
+- Add a borderless cyan dot-matrix clock with twelve generated source PNGs, using the existing indexed LZ4 tile pipeline. Append the new select index without changing other faces.
+- Preserve the previous VFD artwork, Digital Glow, scene rotation, notifications, brightness and 12/24-hour settings. Use a procedural matrix fallback for special glyphs and the AM/PM center.
+- The user confirmed the beta 11 VFD appearance on hardware. Beta 12 artwork upload, host tests, firmware compilation, partition fit and hardware validation remain required. No companion behavior changes.
+
 ## 0.4.0 beta 11 — VFD artwork
 
 - Use twelve generated borderless VFD PNGs with soft cyan phosphor glow, subtle inactive electrodes and no glass reflections. Normalize to 240 × 240 source canvases and reuse the existing 160-pixel indexed LZ4 tile pipeline.

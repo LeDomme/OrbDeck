@@ -75,13 +75,13 @@ def build_header(root=ROOT, cache=None, source_size=None, require_all=False):
     root = Path(root)
     cache = Path(cache) if cache is not None else root / "assets" / "nixie-local"
     optional = {}
-    for style, directory in [("hd", root / "assets" / "nixie-hd"), ("glow", root / "assets" / "nixie"), ("vfd", root / "assets" / "vfd")]:
+    for style, directory in [("hd", root / "assets" / "nixie-hd"), ("glow", root / "assets" / "nixie"), ("vfd", root / "assets" / "vfd"), ("vfd_matrix", root / "assets" / "vfd-matrix")]:
         files = [directory / f"{name}.png" for name in FILES]
         if any(path.exists() for path in files):
             if not all(path.is_file() for path in files):
                 raise RuntimeError(f"Incomplete {style} set: extract all twelve PNG files")
             optional[style] = files
-    if require_all and not {"hd", "glow", "vfd"}.issubset(optional):
+    if require_all and not {"hd", "glow", "vfd", "vfd_matrix"}.issubset(optional):
         raise RuntimeError("The OrbDeck package is missing a generated Nixie or VFD PNG set. Use a complete package revision.")
     source_size = source_size or (160 if "glow" in optional else 240)
     print(f"Stored artwork: {source_size}x{source_size}; display output: 240x240")
@@ -127,6 +127,8 @@ def build_header(root=ROOT, cache=None, source_size=None, require_all=False):
             parts.append(f"inline constexpr auto &nixie_{style} = nixie_original;\n")
     if "vfd" in optional:
         parts.append("#define ORBDECK_HAS_VFD_ARTWORK 1\n")
+    if "vfd_matrix" in optional:
+        parts.append("#define ORBDECK_HAS_VFD_MATRIX_ARTWORK 1\n")
     parts.append(r"""
 // Decode a bounded raw LZ4 block, or an uncompressed source tile.
 inline bool decode_nixie_tile(const uint8_t *src, size_t size, uint8_t *dst, size_t N) {
@@ -196,8 +198,12 @@ inline void draw_nixie_group(esphome::display::Display *const panels[5],
   for (int slot = 0; slot < 5; ++slot) {
     if (!dirty[slot] || panels[slot]->is_failed()) continue;
     int glyph = glyphs[slot];
-    if (glyph == 13 && face != 8) glyph = 11;
+    if (glyph == 13 && face != 8 && face != 9) glyph = 11;
     if (glyph < 0 || glyph >= 12) continue;
+#ifdef ORBDECK_HAS_VFD_MATRIX_ARTWORK
+    if (face == 9) assets[slot] = &nixie_vfd_matrix[glyph];
+    else
+#endif
 #ifdef ORBDECK_HAS_VFD_ARTWORK
     if (face == 8) assets[slot] = &nixie_vfd[glyph];
     else
