@@ -10,13 +10,15 @@ inline constexpr int NOTIFICATION_FACE = 5;
 inline constexpr int WIDGET_FACE = 6;
 inline constexpr int DIGITAL_GLOW_FACE = 7;
 inline constexpr int VFD_FACE = 8;
+// Render ID 9 belonged to the removed VFD Matrix experiment; do not reuse it.
+inline constexpr int RETRO_LED_FACE = 10;
 inline constexpr const char *FACE_NAMES[] = {
-    "Digital", "Test Pattern", "Nixie HD", "Nixie", "Digital Glow", "VFD"
+    "Digital", "Test Pattern", "Nixie HD", "Nixie", "Digital Glow", "VFD", "Retro LED"
 };
 inline constexpr int FACE_COUNT = sizeof(FACE_NAMES) / sizeof(FACE_NAMES[0]);
 
 // The visible select index and the stable render face are distinct.
-inline constexpr int BASE_FACES[] = {1, 2, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE};
+inline constexpr int BASE_FACES[] = {1, 2, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE, RETRO_LED_FACE};
 // Versioned preference key: separate from the legacy ESPHome index preference.
 inline constexpr uint32_t CLOCK_FACE_PREF_VERSION = 0x4F524231u;
 inline constexpr int face_from_legacy_index(size_t index) {

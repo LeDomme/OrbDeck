@@ -64,7 +64,7 @@ To compare SPI speeds, use the same substitution with 20MHz or 40MHz. Compare th
 
 ## Clock preview
 
-The Device Builder core package defaults to automatic artwork preparation. The local external build component `firmware/orbdeck_components/orbdeck_nixie_assets` uses ESPHome's bundled Pillow dependency and a dependency-free raw LZ4 encoder. Beta 13 no longer downloads or embeds original Info Orbs JPEGs; beta 15 removes the legacy face option. The three remaining project-generated PNG sets must be present in the package checkout; see [artwork sources](../assets/README.md). No runtime artwork download or manual Python installation is needed. The build component generates C++ declarations after the user headers and before setup. All 36 glyphs store 160 × 160 indexed pixels with 256-color palettes; 12-line tiles are expanded and bilinearly interpolated to 240 × 240 RGB565 on demand, retaining the existing renderer and shared 9,760-byte static tile storage. The encoder stores a raw tile when compression would not help. It reports packed bytes; check actual image/partition size after compilation.
+The Device Builder core package defaults to automatic artwork preparation. The local external build component `firmware/orbdeck_components/orbdeck_nixie_assets` uses ESPHome's bundled Pillow dependency and a dependency-free raw LZ4 encoder. Beta 13 no longer downloads or embeds original Info Orbs JPEGs; beta 15 removes the legacy face option. The four project-generated PNG sets must be present in the package checkout; see [artwork sources](../assets/README.md). No runtime artwork download or manual Python installation is needed. The build component generates C++ declarations after the user headers and before setup. All 48 glyphs store 160 × 160 indexed pixels with 256-color palettes; 12-line tiles are expanded and bilinearly interpolated to 240 × 240 RGB565 on demand, retaining the existing renderer and shared 9,760-byte static tile storage. The encoder stores a raw tile when compression would not help. It reports packed bytes; check actual image/partition size after compilation.
 
 The standalone CLI wrapper defaults to the procedural baseline for existing CI. To use the same automatic artwork path as Device Builder:
 
@@ -79,11 +79,11 @@ python tools/prepare_nixie_assets.py --asset-size 160
 esphome -s nixie_assets_header clock_assets_generated.h compile firmware/orbdeck-test.yaml
 ```
 
-The generated header and any historical original JPEG cache remain ignored by Git. The two generated Nixie faces are unchanged. Beta 15 removes the legacy option and migrates saved select indices to stable render IDs. The three remaining generated sets comprise 36 PNGs, each 240 × 240 pixels. Automatic build-time conversion and graphics on the device were confirmed using the package at revision `ad4232e`; exact partition usage and individual face regression checks remain to be documented.
+The generated header and any historical original JPEG cache remain ignored by Git. The two generated Nixie faces are unchanged. Beta 15 removes the legacy option and migrates saved select indices to stable render IDs. The four generated sets comprise 48 PNGs, each 240 × 240 pixels. Automatic build-time conversion and graphics on the device were confirmed using the package at revision `ad4232e`; exact partition usage and individual face regression checks remain to be documented.
 
 Time is synchronized through SNTP (ESPHome default NTP servers) and the Home Assistant native API time platform. Both update the same system clock and use the explicit configured timezone (override with `-s clock_timezone Europe/Berlin`). The API requests time on authenticated connection; SNTP remains independent if HA is unavailable. Sync logs report the source and milliseconds since boot. Faster initial time display was confirmed on one physical installation. Before the first valid time, the clock shows dashes. Both time synchronization callbacks request a clock refresh in addition to the 250 ms polling check. The center colon blinks once per second; only changed orbs redraw. The local clock keeps running after sync during temporary WLAN or HA loss. The 12h digital view shows AM/PM; the original-style Nixie view matches the upstream behavior without AM/PM. Brightness scales pixel colors, not the physical backlight.
 
-Home Assistant: Clock Face (Digital / Test Pattern / Nixie HD / Nixie / Digital Glow / VFD in beta 15), Clock Format (24h / 12h), Clock Brightness (10–100%), Redraw Displays and the existing diagnostic sensors. The three persistent preferences are saved through ESPHome with a one-minute flash write interval. Left/right decrease/increase brightness; middle cycles faces. These preview button assignments may be revised as scene controls evolve.
+Home Assistant: Clock Face (Digital / Test Pattern / Nixie HD / Nixie / Digital Glow / VFD / Retro LED in beta 16), Clock Format (24h / 12h), Clock Brightness (10–100%), Redraw Displays and the existing diagnostic sensors. The three persistent preferences are saved through ESPHome with a one-minute flash write interval. Left/right decrease/increase brightness; middle cycles faces. These preview button assignments may be revised as scene controls evolve.
 
 Preview acceptance: check automatic first time display after power-on, time and DST, Nixie/digital/test switching, image orientation and colors, full redraw timing, connected heap, all button actions, preference restoration after at least one minute, and continued ticking after disconnecting Wi-Fi. Test both the procedural and locally generated asset build before release.
 
@@ -100,7 +100,7 @@ data:
   timeout_s: 30
 ```
 
-Allowed face names: Digital, Test Pattern, Nixie HD, Nixie, Digital Glow, VFD, Widgets (beta 15 firmware). Timeout range: 0–86400 seconds; 0 means until cleared or rebooted.
+Allowed face names: Digital, Test Pattern, Nixie HD, Nixie, Digital Glow, VFD, Retro LED, Widgets (beta 16 firmware). Timeout range: 0–86400 seconds; 0 means until cleared or rebooted.
 
 ```yaml
 action: esphome.orbdeck_test_show_notification
@@ -219,7 +219,7 @@ The original beta 9 renderer remains unchanged at select index 5 (Digital Glow, 
 
 ## VFD artwork (beta 11)
 
-The approved AI-generated artwork is normalized to twelve 240 × 240 PNGs in `assets/vfd/`. The same indexed LZ4 renderer prepares all 36 current clock glyphs at 160 × 160 for automatic builds. VFD uses render face 8 without changing select indices. The generated header defines `ORBDECK_HAS_VFD_ARTWORK` only when the complete set is available. The old stub and custom headers remain compatible; local builds lacking VFD assets use procedural rendering. Blank/dash glyphs and the AM/PM center display use procedural rendering. Automatic builds reject incomplete or missing VFD sources. Confirm the reported packed bytes, full application partition usage and physical appearance before release.
+The approved AI-generated artwork is normalized to twelve 240 × 240 PNGs in `assets/vfd/`. The same indexed LZ4 renderer prepares all 48 current clock glyphs at 160 × 160 for automatic builds. VFD uses render face 8 without changing select indices. The generated header defines `ORBDECK_HAS_VFD_ARTWORK` only when the complete set is available. The old stub and custom headers remain compatible; local builds lacking VFD assets use procedural rendering. Blank/dash glyphs and the AM/PM center display use procedural rendering. Automatic builds reject incomplete or missing VFD sources. Confirm the reported packed bytes, full application partition usage and physical appearance before release.
 
 
 ## VFD Matrix (beta 12)
@@ -240,3 +240,8 @@ Remove the twelve matrix PNGs, generated arrays, procedural matrix fallback and 
 ## Stable clock preference (beta 15)
 
 Remove the legacy Nixie Info Orb select option and reject its old override name. Use the existing entity name and a versioned ESPHome entity preference to save the stable render ID instead of the visible index. At boot, after select setup, load the new preference or migrate the old unversioned `size_t` index. Removed/invalid indices select Nixie. The preference write interval remains one minute. Host tests cover the index mapping; verify first OTA migration, selection persistence after reboot and the middle button on hardware. Older firmware still uses the old preference, so a rollback may restore its previous selection.
+
+
+## Retro LED (beta 16)
+
+Append Retro LED at visible index 6 with stable render ID 10; ID 9 remains reserved for the removed matrix experiment. The old index migration remains unchanged. Twelve aligned 240 × 240 source PNGs under `assets/retro-led/` use the existing 160-pixel LZ4 pipeline; automatic builds require the full set. The procedural red fallback handles special glyphs, AM/PM and custom headers without artwork. Confirm the application partition fit before OTA, then verify appearance, brightness, persistence and scene transitions on hardware.

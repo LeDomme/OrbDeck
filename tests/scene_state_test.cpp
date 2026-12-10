@@ -45,7 +45,10 @@ int main() {
   for (int i = 0; i < 4; ++i) assert(base_face_from_index(i) == i + 1);
   assert(base_face_from_index(4) == DIGITAL_GLOW_FACE);
   assert(base_face_from_index(5) == VFD_FACE);
-  assert(base_face_from_index(6) == 4);
+  assert(base_face_from_index(6) == RETRO_LED_FACE);
+  assert(base_face_index(RETRO_LED_FACE) == 6);
+  assert(base_face_from_index(7) == 4);
+  assert(std::string(scene_name(RETRO_LED_FACE)) == "Retro LED");
   assert(base_face_index(0) == -1);
   assert(face_from_legacy_index(0) == 4);
   for (size_t i = 1; i <= 6; ++i)
@@ -77,4 +80,7 @@ int main() {
   assert(s.resolve(VFD_FACE, 15000).face == VFD_FACE);
   assert(!s.set_override(std::string("VFD Matrix"), 1, 16000));
   assert(s.resolve(9, 17000).face == 4);
+  assert(s.set_override(std::string("Retro LED"), 1, 18000));
+  assert(s.resolve(4, 18001).face == RETRO_LED_FACE);
+  assert(s.resolve(RETRO_LED_FACE, 19000).face == RETRO_LED_FACE);
 }

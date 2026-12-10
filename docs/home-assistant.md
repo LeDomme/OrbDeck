@@ -123,3 +123,8 @@ The legacy Nixie Info Orb selection keeps its name and index but now uses the pr
 ## Remove legacy Nixie menu entry (beta 15)
 
 The native Clock Face now lists Digital, Test Pattern, Nixie HD, Nixie, Digital Glow and VFD. Saved selections migrate to stable render IDs on boot; the removed legacy face defaults to Nixie. Replace any explicit Nixie Info Orb automation value with Nixie. No companion behavior change is required.
+
+
+## Retro LED (beta 16)
+
+Choose Retro LED in the native Clock Face select or use `face_name: Retro LED` in the temporary scene override action. It retains the existing brightness, time format and base-clock rotation behavior. All previous face IDs remain unchanged; no companion migration is required. Firmware build and physical appearance validation are pending.

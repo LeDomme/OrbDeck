@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 16 — Retro LED
+
+- Add a red seven-segment clock face with twelve antialiased artwork files, dim inactive bars and subtle glow. Use the existing indexed LZ4 renderer and a procedural red fallback for special glyphs and AM/PM.
+- Append a new stable render ID without reusing the removed VFD Matrix ID or altering existing clock preferences. Preserve other faces, brightness, time format, notifications and rotation.
+- The beta 15 menu cleanup was confirmed by the tester on hardware. Beta 16 source asset upload, firmware compilation, partition fit and hardware appearance remain to be verified.
+
 ## 0.4.0 beta 15 — Remove legacy clock option
 
 - Remove Nixie Info Orb from the native Clock Face menu and override names; keep both approved Nixie styles and Test Pattern.

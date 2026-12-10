@@ -358,6 +358,29 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     }
     return;
   }
+  if (frame.face == RETRO_LED_FACE) {
+    // Match the red artwork in procedural-only builds and special glyphs.
+    if (glyph == BLANK) return;
+    const auto halo = dim(Color(44,0,0),bright);
+    const auto glow = dim(Color(150,0,0),bright);
+    const auto core = dim(Color(255,14,9),bright);
+    const auto off = dim(Color(28,2,2),bright);
+    if (slot == 2) {
+      for (int y : {81,159}) {
+        if (glyph == COLON_ON) {
+          d.filled_rectangle(101,y-19,38,38,halo);
+          d.filled_rectangle(105,y-15,30,30,glow);
+          d.filled_rectangle(107,y-13,26,26,core);
+        } else {
+          d.filled_rectangle(107,y-13,26,26,off);
+        }
+      }
+      draw_ampm(d,frame.ampm,core);
+    } else {
+      draw_vfd_segments(d, vfd_mask(glyph, glyph == DASH), halo, glow, core, off);
+    }
+    return;
+  }
   const bool nixie = is_nixie_face(frame.face);
   const Color lit = dim(nixie ? Color(255,132,22) : Color(245,245,245),bright);
   const Color unlit = dim(nixie ? Color(32,8,1) : Color(14,14,14),bright);
