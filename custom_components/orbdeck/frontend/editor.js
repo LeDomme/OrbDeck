@@ -331,6 +331,7 @@ class OrbDeckEditor extends HTMLElement {
       input,select,button{font:inherit;color:inherit;box-sizing:border-box}
       input:not([type=checkbox]),select{background:var(--secondary-background-color);border:1px solid var(--divider-color,#888);border-radius:6px;padding:10px;width:100%;min-width:0}
       button{border:1px solid var(--divider-color,#888);background:var(--card-background-color);border-radius:8px;padding:10px 14px;cursor:pointer}
+      button.danger{color:var(--error-color,#f44)}
       button.primary{background:var(--primary-color);color:var(--text-primary-color,#fff);border-color:transparent}button:disabled{opacity:.5;cursor:default}
       .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;align-items:start}
       .field{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:13px;font-weight:500}
@@ -389,7 +390,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{await this.load();}catch(e){this.status(e.message||String(e),true);}}
-  async load(preferred){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;this.open(this.scenes.find(s=>s.id===preferred)||this.scenes[0]);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
+  async load(preferred){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;this.open(this.scenes.find(s=>s.id===preferred)||this.scenes[0]);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");return true;}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
   open(scene){this.draft=clone(scene);this.dirty=false;this.selectedSlot=1;this.previewHistory.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
   change(){this.dirty=true;this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
@@ -577,6 +578,11 @@ class OrbDeckEditor extends HTMLElement {
     const sceneActions=el("div",undefined,"scene-actions");sceneHeading.append(sceneActions);
     sceneActions.append(this.button("New scene",()=>{if(this.busy||!this.allowDiscard())return;this.open({id:null,name:"",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,fresh()]))});this.dirty=true;this.render();}),
       this.button("Duplicate scene",()=>{if(this.busy)return;this.draft=clone(this.draft);this.draft.id=null;this.draft.name=(this.draft.name+" copy").slice(0,40);this.dirty=true;this.render();}));
+    const remove=this.button("Delete scene",()=>this.deleteScene());remove.className="danger";
+    remove.disabled=this.busy||this.draft.id===null||this.scenes.length<=1;
+    if(this.scenes.length<=1)remove.title="At least one scene must remain.";
+    else if(this.draft.id===null)remove.title="Save this scene before deleting.";
+    sceneActions.append(remove);
     const preview=el("section",undefined,"panel");preview.append(el("h2","Live preview"));
     const grid=el("div",undefined,"orbs");this.canvases=[];
     for(let i=1;i<=5;i++){const b=this.button("",()=>{this.selectedSlot=i;this.render();});b.className="orb"+(i===this.selectedSlot?" active":"");const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);b.setAttribute("aria-pressed",String(i===this.selectedSlot));b.append(c,el("span","Orb "+i),el("span",KIND_NAMES[this.draft.slots[String(i)].kind],"orb-meta"));grid.append(b);this.canvases.push(c);}
@@ -622,6 +628,19 @@ class OrbDeckEditor extends HTMLElement {
       draw(this.canvases[i-1],s,state,samples);
     }
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
+  }
+  async deleteScene(){
+    if(this.busy||!this.draft?.id||this.scenes.length<=1)return;
+    const scene=this.scenes.find(s=>s.id===this.draft.id);
+    if(!scene)return;
+    const warning='Delete "'+scene.name+'"? This removes the shared scene for all OrbDeck devices. Rotation steps using it will be skipped; devices using it will select a remaining scene.'+(this.dirty?" Unsaved changes to this scene will be lost.":"");
+    if(!window.confirm(warning))return;
+    this.busy=true;this.render();this.status("Deleting shared scene…");
+    try{
+      const result=await this.ws("delete",{revision:this.revision,scene_id:scene.id});
+      if(await this.load(result.scene_id))this.status("Shared scene deleted.");
+    }catch(e){this.status(e.message||String(e),true);}
+    finally{this.busy=false;this.render();}
   }
   async save(){
     if(this.busy||!this.dirty)return;

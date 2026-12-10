@@ -1,5 +1,6 @@
 """Validate browser editor input using the existing options contract."""
 
+from copy import deepcopy
 import hashlib
 import json
 import re
@@ -64,3 +65,14 @@ def save_layout(options, scene_id, name, slots):
             result[key] = config
     scenes[scene_id] = {"name": name, "slots": result}
     return scene_options(options, scenes), scene_id
+
+
+def delete_layout(scenes, scene_id):
+    """Remove a shared scene without mutating the catalog snapshot."""
+    if scene_id not in scenes:
+        raise ValueError("unknown_scene")
+    if len(scenes) <= 1:
+        raise ValueError("last_scene")
+    result = deepcopy(scenes)
+    del result[scene_id]
+    return result

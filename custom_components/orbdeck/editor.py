@@ -12,11 +12,11 @@ from homeassistant.exceptions import HomeAssistantError
 
 from .const import DOMAIN, GRAPH_PERIODS
 from .history import async_graph_history
-from .editor_data import save_layout
+from .editor_data import delete_layout, save_layout
 from .options import slot_form_values
 from .catalog import get_catalog
 
-VERSION = "0.4.0-beta.4"
+VERSION = "0.4.0-beta.5"
 
 
 @websocket_api.websocket_command({"type": "orbdeck/editor/list"})
@@ -77,6 +77,35 @@ async def _save(hass, connection, msg):
 
 
 @websocket_api.websocket_command({
+    "type": "orbdeck/editor/delete",
+    vol.Required("revision"): str,
+    vol.Required("scene_id"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _delete(hass, connection, msg):
+    catalog = get_catalog(hass)
+    if catalog.revision != msg["revision"]:
+        connection.send_error(msg["id"], "conflict", "Configuration changed. Reload the editor before deleting.")
+        return
+    try:
+        scenes = delete_layout(catalog.scenes, msg["scene_id"])
+        await catalog.replace(scenes, msg["revision"])
+    except HomeAssistantError as err:
+        connection.send_error(msg["id"], "storage_error", str(err))
+        return
+    except ValueError as err:
+        messages = {
+            "last_scene": "At least one scene must remain.",
+            "unknown_scene": "Scene no longer exists. Reload the editor.",
+            "catalog_conflict": "Configuration changed. Reload the editor before deleting.",
+        }
+        connection.send_error(msg["id"], str(err), messages.get(str(err), "Could not delete scene."))
+        return
+    connection.send_result(msg["id"], {"scene_id": next(iter(scenes))})
+
+
+@websocket_api.websocket_command({
     "type": "orbdeck/editor/history",
     vol.Required("entity_id"): str,
     vol.Required("minutes"): vol.In(list(GRAPH_PERIODS)),
@@ -99,7 +128,7 @@ async def async_setup_editor(hass):
         StaticPathConfig("/orbdeck-editor-assets", str(Path(__file__).parent / "frontend"), False)
     ])
     frontend.add_extra_js_url(hass, f"/orbdeck-editor-assets/icons.js?v={VERSION}")
-    for command in (_list, _load, _save, _history):
+    for command in (_list, _load, _save, _delete, _history):
         websocket_api.async_register_command(hass, command)
     await async_register_panel(
         hass, frontend_url_path="orbdeck-editor",

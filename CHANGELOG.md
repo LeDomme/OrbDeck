@@ -1,10 +1,15 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 5 — Shared scene deletion
+
+- Delete saved scenes directly in the designer with an explicit confirmation, stale-revision protection and last-scene protection. Reuse shared catalog persistence and existing device/rotation handling.
+- Beta 4 graph preview and Auto scale layout confirmed by the tester. Beta 5 deletion requires practical validation; no firmware or scene-schema changes.
+
 ## 0.4.0 beta 4 — Recorder graph preview
 
 - Load bounded Recorder history for draft graph widgets using the device dispatcher’s existing query and sampling logic. Cache by entity and selected window, deduplicate queries, and fall back to live browser samples when unavailable.
 - Show the graph data source and align the Auto scale checkbox with its label and explanation.
-- Firmware-matched beta 3 preview confirmed against physical displays, except for the previously browser-only graph history. All 47 Python tests, JavaScript syntax, preview and color tests passed for beta 3. Beta 4 practical validation pending; no firmware or scene-schema changes.
+- Firmware-matched beta 3 preview confirmed against physical displays, except for the previously browser-only graph history. All 47 Python tests, JavaScript syntax, preview and color tests passed for beta 3. Beta 4 practical validation confirmed by the tester; no firmware or scene-schema changes.
 
 ## 0.4.0 beta 3 — Firmware-matched pixel preview
 

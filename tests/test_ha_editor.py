@@ -49,3 +49,20 @@ class EditorTest(unittest.TestCase):
         slots["1"]["entity_id"] = "sensor.valid"
         options, key = editor.save_layout({}, "default", "Office", slots)
         self.assertEqual(options["scenes"][key]["slots"]["1"]["entity_id"], "sensor.valid")
+
+    def test_delete_shared_scene_without_mutating_snapshot(self):
+        scenes = {"default": {"name": "Default", "slots": {}},
+                  "office": {"name": "Office", "slots": {}}}
+        result = editor.delete_layout(scenes, "office")
+        self.assertEqual(list(result), ["default"])
+        self.assertIn("office", scenes)
+        result["default"]["name"] = "Changed"
+        self.assertEqual(scenes["default"]["name"], "Default")
+        self.assertNotEqual(editor.options_revision(scenes), editor.options_revision(result))
+
+    def test_delete_rejects_last_or_unknown_scene(self):
+        scenes = {"default": {"name": "Default", "slots": {}}}
+        with self.assertRaisesRegex(ValueError, "last_scene"):
+            editor.delete_layout(scenes, "default")
+        with self.assertRaisesRegex(ValueError, "unknown_scene"):
+            editor.delete_layout(scenes, "missing")
