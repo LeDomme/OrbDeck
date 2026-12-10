@@ -1,6 +1,6 @@
 # OrbDeck roadmap
 
-Current baseline: 0.4.0 beta 16 (Retro LED). The original development milestones are retained below for context; the ordered plan in this document supersedes them for new work. This is the project's single source of truth for release scope and priority. The changelog records individual changes and validation evidence; GitHub issues track outstanding work and acceptance checks.
+Current baseline: 0.4.0 beta 16 (Retro LED, confirmed appearance). Beta 17 night mode is implemented; firmware and physical acceptance are pending. The original development milestones are retained below for context; the ordered plan in this document supersedes them for new work. This is the project's single source of truth for release scope and priority. The changelog records individual changes and validation evidence; GitHub issues track outstanding work and acceptance checks.
 
 ## Development rules
 
@@ -23,7 +23,7 @@ Current baseline: 0.4.0 beta 16 (Retro LED). The original development milestones
 
 ### Ordered remaining work
 
-1. **Beta 17 — Automatic night mode.** Configurable enable, schedule and night brightness. Preserve the normal brightness setting; define behavior for midnight crossing, unsynchronized time, manual changes and restart. Keep operation local after time sync; expose equivalent HA controls. Software dimming only, not physical backlight control.
+1. **Beta 17 — Automatic night mode (implemented; validation pending).** Configurable enable, schedule and night brightness. Preserve the normal brightness setting; define behavior for midnight crossing, unsynchronized time, manual changes and restart. Keep operation local after time sync; expose equivalent HA controls. Software dimming only, not physical backlight control. Host schedule/brightness tests passed; verify the native controls, real time boundaries, restart, offline operation and flash/heap on hardware before advancing to buttons.
 2. **Configurable buttons.** Define supported short/long press actions, retain usable defaults and remote equivalents; save configuration without frequent flash writes. Verify all three buttons on hardware.
 3. **Clock color settings.** Start with procedural faces where color can change without altering artwork. Define explicitly which faces support recoloring; do not promise arbitrary recoloring of fixed PNGs. Preserve brightness behavior.
 4. **Configurable colon.** Allow blinking or steady display; preserve existing default. Check time format, special glyphs and transitions.

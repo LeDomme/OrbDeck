@@ -30,7 +30,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 | Feature | What you can do |
 | --- | --- |
 | Clock | Two Nixie artwork styles, digital clock, Digital Glow, VFD and Retro LED artwork clocks (beta 16), 12/24-hour format and hardware test pattern |
-| Local controls | Three physical buttons, persistent clock settings, software brightness from 10–100% |
+| Local controls | Three physical buttons, persistent clock settings, normal software brightness from 10–100% and scheduled night brightness from 1–100% (beta 17) |
 | Live widgets | Five independently configured sensor, gauge, progress, status or graph widgets |
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
 | History | Recorder-backed graphs from 15 minutes to 24 hours, with automatic or fixed scaling |
@@ -154,6 +154,21 @@ Choose a face through the native ESPHome **Clock Face** select. Use **Clock Form
 | Right | Increase brightness by 10% |
 
 Clock settings are persisted with a one-minute flash write interval. SNTP and the HA native API synchronize the same system clock. Dashes appear until the first valid time. **Redraw Displays** forces a redraw; **Effective Scene** and **Scene Layer** report the firmware's actual display state.
+
+### Automatic night mode (beta 17)
+
+Night mode is optional and runs on the ESP32 using its existing local time. No companion integration or HA automation is needed after time synchronization.
+
+| Native ESPHome entity | Purpose | Default |
+| --- | --- | --- |
+| Night Mode | Enable the schedule | Off |
+| Night Mode Start | Start time (inclusive) | 22:00 |
+| Night Mode End | End time (exclusive) | 07:00 |
+| Night Brightness | Maximum nighttime software brightness (1–100%) | 10% |
+| Night Mode Active | Read-only schedule status | Off |
+| Effective Display Brightness | Read-only brightness currently used by the renderer | Normal brightness |
+
+The schedule supports midnight crossing and follows the configured device timezone, including local daylight-saving time. Identical start/end times disable the schedule; if the clock has not synchronized, normal brightness is used. When active, the lower of Clock Brightness and Night Brightness applies to all five displays, including widgets, notifications and Test Pattern. The normal setting is never overwritten by the schedule. The brightness buttons and Clock Brightness continue to change the normal setting; increases above the night limit become visible after night mode ends. To brighten the display at night, adjust Night Brightness or disable Night Mode. Configuration survives restart; after time sync the current interval is evaluated again. No physical backlight control is available, so even 1% scales pixels rather than switching off the backlight.
 
 ## Create widget scenes
 

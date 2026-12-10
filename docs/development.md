@@ -245,3 +245,17 @@ Remove the legacy Nixie Info Orb select option and reject its old override name.
 ## Retro LED (beta 16)
 
 Append Retro LED at visible index 6 with stable render ID 10; ID 9 remains reserved for the removed matrix experiment. The old index migration remains unchanged. Twelve aligned 240 × 240 source PNGs under `assets/retro-led/` use the existing 160-pixel LZ4 pipeline; automatic builds require the full set. The procedural red fallback handles special glyphs, AM/PM and custom headers without artwork. Confirm the application partition fit before OTA, then verify appearance, brightness, persistence and scene transitions on hardware.
+
+
+## Automatic night mode (beta 17)
+
+The native template switch, time inputs and number restore their configuration using ESPHome preferences. The default is disabled, 22:00–07:00, 10% night limit (1–100%). Normal brightness keeps its existing 10–100% range. The pure helper in `firmware/night_mode.h` evaluates local seconds-of-day on each existing render pass; no transition writes or timers. An invalid wall clock or equal endpoints returns normal brightness. The effective value is shared by all faces and scene layers and uses existing dirty detection. Diagnostics publish only when their state changes.
+
+Host test (passed during development):
+
+```sh
+g++ -std=c++17 -Wall -Wextra -pedantic tests/night_mode_test.cpp -o /tmp/orbdeck-night-test
+/tmp/orbdeck-night-test
+```
+
+Physical acceptance: choose a window covering the current time, enable night mode, verify the active state and effective brightness, test all scene layers, then set the end time just ahead and observe restoration at the boundary. Test equal endpoints, overnight interval, disabled mode, manual normal/night setting changes, restart after the one-minute preference interval, and continued operation after Wi-Fi/HA disconnect. Record app partition size, actual binary size, connected/minimum heap and redraw timing. Firmware compilation and physical validation remain pending.

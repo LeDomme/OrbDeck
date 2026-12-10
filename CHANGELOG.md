@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 17 — Automatic night mode
+
+- Add persistent native ESPHome night-mode enable, start/end time and 1–100% brightness limit. Defaults: disabled, 22:00–07:00, 10%.
+- Evaluate local time on the existing render pass, including overnight intervals. Equal endpoints and invalid time disable the active interval. Apply the lower of normal and night brightness to all displays without changing the saved normal brightness.
+- Add read-only active/effective-brightness diagnostics with change-only publication. No new artwork, buffer or transition-triggered flash writes.
+- Host schedule and brightness tests passed. Pinned firmware validation, compilation, partition fit and physical acceptance remain pending. No companion behavior changes.
+
 ## 0.4.0 beta 16 — Retro LED
 
 - Add a red seven-segment clock face with twelve antialiased artwork files, dim inactive bars and subtle glow. Use the existing indexed LZ4 renderer and a procedural red fallback for special glyphs and AM/PM.

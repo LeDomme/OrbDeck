@@ -24,6 +24,7 @@ esphome:
     - widget_layout.h
     - clock_vfd.h
     - clock_vfd_segment.h
+    - night_mode.h
     - clock_renderer.h
     - ${nixie_assets_header}
   on_boot:
@@ -282,6 +283,33 @@ select:
     optimistic: true
     restore_value: true
 
+switch:
+  - platform: template
+    id: night_mode
+    name: "Night Mode"
+    icon: mdi:weather-night
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+
+datetime:
+  - platform: template
+    type: time
+    id: night_start
+    name: "Night Mode Start"
+    icon: mdi:weather-sunset-down
+    optimistic: true
+    restore_value: true
+    initial_value: "22:00:00"
+
+  - platform: template
+    type: time
+    id: night_end
+    name: "Night Mode End"
+    icon: mdi:weather-sunset-up
+    optimistic: true
+    restore_value: true
+    initial_value: "07:00:00"
+
 number:
   - platform: template
     id: clock_brightness
@@ -293,6 +321,18 @@ number:
     optimistic: true
     restore_value: true
     initial_value: 100
+
+  - platform: template
+    id: night_brightness
+    name: "Night Brightness"
+    icon: mdi:brightness-4
+    min_value: 1
+    max_value: 100
+    step: 1
+    unit_of_measurement: "%"
+    optimistic: true
+    restore_value: true
+    initial_value: 10
 
 interval:
   - interval: 250ms
@@ -408,6 +448,12 @@ display:
       orbdeck::draw_clock(it, frame, slot);
 
 binary_sensor:
+  - platform: template
+    id: night_mode_active
+    name: "Night Mode Active"
+    icon: mdi:weather-night
+    entity_category: diagnostic
+
   - platform: gpio
     id: button_left
     name: "Left Button"
@@ -467,6 +513,15 @@ text_sensor:
     update_interval: never
 
 sensor:
+  - platform: template
+    id: effective_display_brightness
+    name: "Effective Display Brightness"
+    icon: mdi:brightness-6
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: never
+
   - platform: wifi_signal
     name: "WiFi Signal"
     update_interval: 30s
@@ -543,7 +598,18 @@ script:
           const auto choice = orbdeck::scene_state().resolve(base, tick);
           const int face = choice.face;
           const bool twelve_hour = id(clock_format).active_index().value_or(0) == 1;
-          const float brightness = id(clock_brightness).state;
+          const bool night_active = orbdeck::night_mode_active(
+              id(night_mode).state, now.is_valid(),
+              orbdeck::seconds_of_day(now.hour, now.minute, now.second),
+              orbdeck::seconds_of_day(id(night_start).hour, id(night_start).minute, id(night_start).second),
+              orbdeck::seconds_of_day(id(night_end).hour, id(night_end).minute, id(night_end).second));
+          const int brightness = orbdeck::effective_brightness(
+              id(clock_brightness).state, id(night_brightness).state, night_active);
+          if (!id(night_mode_active).has_state() || id(night_mode_active).state != night_active)
+            id(night_mode_active).publish_state(night_active);
+          if (!id(effective_display_brightness).has_state() ||
+              id(effective_display_brightness).state != brightness)
+            id(effective_display_brightness).publish_state(brightness);
           auto next = orbdeck::make_frame(now, face, twelve_hour, brightness);
           if (choice.layer == orbdeck::SceneLayer::NOTIFICATION) {
             for (int i = 0; i < 5; ++i)

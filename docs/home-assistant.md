@@ -128,3 +128,8 @@ The native Clock Face now lists Digital, Test Pattern, Nixie HD, Nixie, Digital 
 ## Retro LED (beta 16)
 
 Choose Retro LED in the native Clock Face select or use `face_name: Retro LED` in the temporary scene override action. It retains the existing brightness, time format and base-clock rotation behavior. All previous face IDs remain unchanged; no companion migration is required. Firmware build and physical appearance validation are pending.
+
+
+## Automatic night mode (beta 17)
+
+Update firmware to expose Night Mode, Night Mode Start, Night Mode End and Night Brightness as native ESPHome entities. Set the time inputs in the device's configured local timezone. The default schedule is 22:00–07:00, 10% and disabled. Night brightness caps normal brightness for every scene, rather than replacing the saved Clock Brightness. Change either setting or turn off the switch to adjust nighttime behavior. Night Mode Active and Effective Display Brightness are read-only diagnostics. The schedule runs on the ESP32 without HA after time sync; equal endpoints and unsynchronized time disable the active interval. The companion requires no new behavior.

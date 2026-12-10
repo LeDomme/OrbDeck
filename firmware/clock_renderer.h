@@ -9,6 +9,7 @@
 #include "widget_layout.h"
 #include "clock_vfd.h"
 #include "clock_vfd_segment.h"
+#include "night_mode.h"
 
 namespace orbdeck {
 
@@ -44,8 +45,7 @@ template<typename Time>
 inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float brightness) {
   ClockFrame frame;
   frame.face = face;
-  frame.brightness = std::isfinite(brightness)
-      ? std::max(10, std::min(100, static_cast<int>(brightness))) : 100;
+  frame.brightness = clamp_brightness(brightness, 1, 100);
   if (face == NOTIFICATION_FACE || face == WIDGET_FACE || face == 2 || !now.is_valid())
     return frame;
   int hour = now.hour;
