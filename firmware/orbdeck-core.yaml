@@ -332,7 +332,7 @@ number:
     unit_of_measurement: "%"
     optimistic: true
     restore_value: true
-    initial_value: 10
+    initial_value: 30
 
 interval:
   - interval: 250ms

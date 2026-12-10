@@ -2,10 +2,10 @@
 
 ## 0.4.0 beta 17 — Automatic night mode
 
-- Add persistent native ESPHome night-mode enable, start/end time and 1–100% brightness limit. Defaults: disabled, 22:00–07:00, 10%.
+- Add persistent native ESPHome night-mode enable, start/end time and 1–100% brightness limit. Defaults: disabled, 22:00–07:00, 30% (raised from 10% following initial hardware feedback).
 - Evaluate local time on the existing render pass, including overnight intervals. Equal endpoints and invalid time disable the active interval. Apply the lower of normal and night brightness to all displays without changing the saved normal brightness.
 - Add read-only active/effective-brightness diagnostics with change-only publication. No new artwork, buffer or transition-triggered flash writes.
-- Host schedule and brightness tests passed. Pinned firmware validation, compilation, partition fit and physical acceptance remain pending. No companion behavior changes.
+- Host schedule and brightness tests passed, including the updated 30% fallback. Initial firmware ran on hardware; native controls, dimming, restoration and widget/notification dimming were confirmed. A night brightness restart persistence failure was reported; retest after the existing one-minute flash write interval. Exact partition fit margin, offline behavior and remaining acceptance checks are pending. No companion behavior changes.
 
 ## 0.4.0 beta 16 — Retro LED
 

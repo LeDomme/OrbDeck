@@ -26,7 +26,7 @@ inline int clamp_brightness(float value, int minimum, int fallback) {
 
 inline int effective_brightness(float normal, float night, bool active) {
   const int day = clamp_brightness(normal, 10, 100);
-  const int limit = clamp_brightness(night, 1, 10);
+  const int limit = clamp_brightness(night, 1, 30);
   return active && limit < day ? limit : day;
 }
 

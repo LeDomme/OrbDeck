@@ -164,11 +164,11 @@ Night mode is optional and runs on the ESP32 using its existing local time. No c
 | Night Mode | Enable the schedule | Off |
 | Night Mode Start | Start time (inclusive) | 22:00 |
 | Night Mode End | End time (exclusive) | 07:00 |
-| Night Brightness | Maximum nighttime software brightness (1–100%) | 10% |
+| Night Brightness | Maximum nighttime software brightness (1–100%) | 30% |
 | Night Mode Active | Read-only schedule status | Off |
 | Effective Display Brightness | Read-only brightness currently used by the renderer | Normal brightness |
 
-The schedule supports midnight crossing and follows the configured device timezone, including local daylight-saving time. Identical start/end times disable the schedule; if the clock has not synchronized, normal brightness is used. When active, the lower of Clock Brightness and Night Brightness applies to all five displays, including widgets, notifications and Test Pattern. The normal setting is never overwritten by the schedule. The brightness buttons and Clock Brightness continue to change the normal setting; increases above the night limit become visible after night mode ends. To brighten the display at night, adjust Night Brightness or disable Night Mode. Configuration survives restart; after time sync the current interval is evaluated again. No physical backlight control is available, so even 1% scales pixels rather than switching off the backlight.
+The schedule supports midnight crossing and follows the configured device timezone, including local daylight-saving time. Identical start/end times disable the schedule; if the clock has not synchronized, normal brightness is used. When active, the lower of Clock Brightness and Night Brightness applies to all five displays, including widgets, notifications and Test Pattern. The normal setting is never overwritten by the schedule. The brightness buttons and Clock Brightness continue to change the normal setting; increases above the night limit become visible after night mode ends. To brighten the display at night, adjust Night Brightness or disable Night Mode. Configuration is persisted with the existing one-minute flash write interval; allow up to a minute for a change to reach flash before restarting or removing power. The 30% initial value only applies when no saved preference exists. After time sync the current interval is evaluated again. No physical backlight control is available, so even 1% scales pixels rather than switching off the backlight.
 
 ## Create widget scenes
 

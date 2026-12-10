@@ -249,7 +249,7 @@ Append Retro LED at visible index 6 with stable render ID 10; ID 9 remains reser
 
 ## Automatic night mode (beta 17)
 
-The native template switch, time inputs and number restore their configuration using ESPHome preferences. The default is disabled, 22:00–07:00, 10% night limit (1–100%). Normal brightness keeps its existing 10–100% range. The pure helper in `firmware/night_mode.h` evaluates local seconds-of-day on each existing render pass; no transition writes or timers. An invalid wall clock or equal endpoints returns normal brightness. The effective value is shared by all faces and scene layers and uses existing dirty detection. Diagnostics publish only when their state changes.
+The native template switch, time inputs and number restore their configuration using ESPHome preferences. The default is disabled, 22:00–07:00, 30% night limit (1–100%). Normal brightness keeps its existing 10–100% range. The pure helper in `firmware/night_mode.h` evaluates local seconds-of-day on each existing render pass; no transition writes or timers. An invalid wall clock or equal endpoints returns normal brightness. The effective value is shared by all faces and scene layers and uses existing dirty detection. Diagnostics publish only when their state changes.
 
 Host test (passed during development):
 
@@ -259,3 +259,5 @@ g++ -std=c++17 -Wall -Wextra -pedantic tests/night_mode_test.cpp -o /tmp/orbdeck
 ```
 
 Physical acceptance: choose a window covering the current time, enable night mode, verify the active state and effective brightness, test all scene layers, then set the end time just ahead and observe restoration at the boundary. Test equal endpoints, overnight interval, disabled mode, manual normal/night setting changes, restart after the one-minute preference interval, and continued operation after Wi-Fi/HA disconnect. Record app partition size, actual binary size, connected/minimum heap and redraw timing. Firmware compilation and physical validation remain pending.
+
+Beta 17 initial hardware feedback: native entities, dimming, normal brightness restoration and dimmed widgets/notifications confirmed by the tester. The night brightness was reported to revert after restart; elapsed time between the change and restart is unknown. The native number uses ESPHome's persisted preference; pending saves are flushed at the existing one-minute interval. Retest a nondefault value after two minutes before changing the persistence mechanism. The initial 10% was too dark on hardware; the default and invalid-value fallback are now 30%, without overwriting existing saved preferences. Updated pure C++ schedule/brightness tests passed locally. The initial build ran on hardware; exact application partition usage and offline behavior remain unverified. Snapshot at uptime 125 s: free internal heap 105112 B, minimum free internal heap 91592 B, largest free block 90112 B, full redraw 305 ms, Wi-Fi -70 dBm. This is not a long-term stability measurement.

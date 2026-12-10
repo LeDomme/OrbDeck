@@ -38,5 +38,7 @@ int main() {
   assert(effective_brightness(200, 200, true) == 100);
   const float nan = std::numeric_limits<float>::quiet_NaN();
   assert(effective_brightness(nan, nan, false) == 100);
-  assert(effective_brightness(nan, nan, true) == 10);
+  assert(effective_brightness(nan, nan, true) == 30);
+  assert(effective_brightness(100, 30, true) == 30);
+  assert(effective_brightness(20, nan, true) == 20);
 }
