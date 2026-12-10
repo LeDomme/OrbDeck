@@ -21,6 +21,7 @@ from .scenes import load_scenes
 from .rotation import CLOCK_STEP, load_rotation
 
 _LOGGER = logging.getLogger(__name__)
+ROTATION_HANDOFF_SECONDS = 5
 
 
 class OrbDeckDispatcher:
@@ -64,6 +65,9 @@ class OrbDeckDispatcher:
 
     def supports_extended_widgets(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_empty_widget")
+
+    def supports_atomic_rotation(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_widget_scene")
 
     async def _call(self, action, data):
         await self.hass.services.async_call(
@@ -215,11 +219,17 @@ class OrbDeckDispatcher:
             await self._call("clear_scene_override", {})
         else:
             self._bind_scene(scene_id)
-            await self._refresh()
-            if self._stopped:
-                return
-            # A bounded firmware override returns to the clock even if HA dies.
-            await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": duration})
+            # Keep the old override alive during preparation of the next scene.
+            # The HA timer still uses the configured duration; the extra time
+            # is only a bounded fail-safe against clock flashes at handoff.
+            timeout = duration + ROTATION_HANDOFF_SECONDS
+            if self.supports_atomic_rotation():
+                await self._apply_widget_scene(timeout)
+            else:
+                await self._refresh()
+                if self._stopped:
+                    return
+                await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": timeout})
         if self._stopped:
             return
         generation = self._rotation_generation
@@ -341,19 +351,66 @@ class OrbDeckDispatcher:
         except HomeAssistantError as err:
             self._report_error(err)
 
-    async def _refresh(self, sample_history=False, slots=None, query_history=True, force=True):
+    async def _apply_widget_scene(self, timeout):
+        """Collect all five slots, then commit a single firmware scene action."""
+        batch = {}
+        await self._refresh(batch=batch)
+        if self._stopped:
+            return
+        data = {"widget_kinds": [], "widget_labels": [], "widget_values": [],
+                "widget_units": [], "widget_colors": [], "widget_progress": [],
+                "widget_counts": [], "widget_samples": [],
+                "ttl_s": TTL_SECONDS, "timeout_s": timeout}
+        for slot in range(1, 6):
+            action, payload = batch.get(slot, ("clear_widget", {}))
+            kind = ("clear" if action == "clear_widget" else
+                    "empty:" + payload["mode"] if action == "set_empty_widget" else
+                    "graph" if action == "set_graph_widget" else payload["kind"])
+            data["widget_kinds"].append(kind)
+            data["widget_labels"].append(payload.get("label", ""))
+            data["widget_values"].append(payload.get("empty_text", payload.get("value", "")))
+            data["widget_units"].append(payload.get("unit", ""))
+            data["widget_colors"].append(payload.get("color", "teal"))
+            data["widget_progress"].append(payload.get("progress", -1))
+            points = payload.get("samples", [])
+            data["widget_counts"].append(len(points))
+            data["widget_samples"].extend(points)
+        try:
+            await self._call("set_widget_scene", data)
+        except Exception:
+            self._sent.clear()
+            self._cleared.clear()
+            self._reset_slots = set(range(1, 6))
+            raise
+        self._sent = {slot: pair for slot, pair in batch.items() if pair[0] != "clear_widget"}
+        self._cleared = set(range(1, 6)) - self._sent.keys()
+        self._reset_slots.clear()
+
+    async def _refresh(self, sample_history=False, slots=None, query_history=True, force=True, batch=None):
+        async def send(action, payload):
+            if batch is not None:
+                batch[payload["slot"]] = (action, payload)
+            else:
+                await self._send_widget(action, payload, force)
+
+        async def clear(slot):
+            if batch is not None:
+                batch[slot] = ("clear_widget", {"slot": slot})
+            else:
+                await self._call("clear_widget", {"slot": slot})
+
         for slot in (range(1, 6) if slots is None else sorted(slots)):
             cfg = self.slots.get(str(slot))
             if cfg and cfg.get("kind") == "disabled" and self.supports_extended_widgets():
-                await self._send_widget("set_empty_widget", {
+                await send("set_empty_widget", {
                     "slot": slot, "mode": cfg.get("empty_mode", "no_data"),
                     "empty_text": cfg.get("empty_text", ""), "ttl_s": TTL_SECONDS,
-                }, force)
+                })
                 self._cleared.discard(slot)
                 continue
             if not cfg or cfg.get("kind") == "disabled":
                 if slot not in self._cleared:
-                    await self._call("clear_widget", {"slot": slot})
+                    await clear(slot)
                     self._cleared.add(slot)
                     self._sent.pop(slot, None)
                 self._reset_slots.discard(slot)
@@ -368,7 +425,7 @@ class OrbDeckDispatcher:
                 self._recorder_cache.pop(slot, None)
                 self._sent.pop(slot, None)
                 if slot in self._reset_slots:
-                    await self._call("clear_widget", {"slot": slot})
+                    await clear(slot)
                     self._reset_slots.discard(slot)
                 continue
             label = pixel_text(cfg.get("label") or state.name, 10, "SENSOR")
@@ -413,13 +470,13 @@ class OrbDeckDispatcher:
                 if len(samples) >= 2:
                     _LOGGER.debug("OrbDeck %s slot %s: source=%s raw range=%s..%s normalized=%s",
                                   self.prefix, slot, source, min(raw), max(raw), samples)
-                    await self._send_widget("set_graph_widget", {**payload, "samples": samples}, force)
+                    await send("set_graph_widget", {**payload, "samples": samples})
                     continue
                 # A single observation is not a history; show a normal value first.
                 kind = "sensor"
             progress = (percent(number, cfg["minimum"], cfg["maximum"])
                         if kind in ("gauge", "progress") else -1)
-            await self._send_widget("set_widget_style", {**payload, "kind": kind, "progress": progress}, force)
+            await send("set_widget_style", {**payload, "kind": kind, "progress": progress})
 
     async def show(self, timeout_s):
         async with self._lock:

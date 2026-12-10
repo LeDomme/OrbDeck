@@ -200,3 +200,8 @@ g++ -std=c++17 -Wall -Wextra -pedantic tests/widget_layout_test.cpp -o /tmp/orbd
 ## RGB and disabled-display firmware preview (beta 5)
 
 Existing color arguments accept the original names or `#RRGGBB` (case-insensitive hex). The renderer applies normal brightness scaling and RGB565 quantization. `set_empty_widget` accepts `slot` (1–5), `mode` (`blank`, `no_data`, `disabled`, `custom`), `empty_text` (custom up to eight supported glyphs; otherwise ignored), and `ttl_s` (1–86400). State is volatile; expiry displays NO DATA. Blank means black pixels, not backlight power-off. The new action also identifies firmware supporting RGB. Recompile with the existing generated Nixie header substitution to preserve local images. Initial host tests passed; the reserved ESPHome action parameter `text` was renamed to `empty_text`. Retesting and pinned firmware compilation/physical validation are pending.
+
+
+## Complete widget scene action (beta 7)
+
+`set_widget_scene` takes five entries in each of `widget_kinds`, `widget_labels`, `widget_values`, `widget_units`, `widget_colors`, `widget_progress`, and `widget_counts`, plus a flattened `widget_samples` array (up to 160 normalized points), `ttl_s` and a positive `timeout_s`. Kinds are sensor, gauge, progress, status, graph, clear, or empty:MODE. Empty values use the existing empty-text contract. Counts are zero outside graph slots. Validation uses a copy of the existing WidgetState; a malformed batch changes nothing. A successful batch replaces the five logical slots and sets the Widgets override before one render pass. Physical panels are still updated sequentially. Host tests and pinned firmware compilation are required before hardware validation.

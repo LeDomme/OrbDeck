@@ -127,7 +127,11 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
             generation = d._rotation_generation
             await d._advance_rotation(generation)
             self.assertEqual(d.rotation_index, 1)
-            d._call.assert_any_await("set_scene_override", {"face_name": "Widgets", "timeout_s": 20})
+            action, payload = d._call.await_args.args
+            self.assertEqual(action, "set_widget_scene")
+            self.assertEqual(payload["timeout_s"], 25)
+            self.assertEqual(payload["widget_kinds"], ["progress", "sensor", "clear", "clear", "clear"])
+            self.assertEqual(timer.call_args.args[1], 20)
             await d._advance_rotation(generation)
             self.assertEqual(d.rotation_index, 0)
             await d.return_to_clock()
@@ -135,6 +139,29 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
             calls = d._call.await_count
             await d._advance_rotation(generation)
             self.assertEqual(d._call.await_count, calls)
+
+    async def test_rotation_atomic_payload_and_legacy_fallback(self):
+        d = self.dispatcher
+        d.rotation = [{"scene_id": d.scene_id, "duration": 5},
+                      {"scene_id": "__clock__", "duration": 5}]
+        self.mod.async_graph_history.return_value = [10, 20, 30]
+        with patch.object(self.mod, "async_call_later", return_value=lambda: None) as timer:
+            await d.start_rotation()
+            d._call.assert_awaited_once()
+            action, payload = d._call.await_args.args
+            self.assertEqual(action, "set_widget_scene")
+            self.assertEqual(payload["widget_kinds"], ["progress", "graph", "clear", "clear", "clear"])
+            self.assertEqual(payload["widget_counts"], [0, 3, 0, 0, 0])
+            self.assertEqual(payload["widget_samples"], [5, 50, 95])
+            self.assertEqual(payload["timeout_s"], 10)
+            self.assertEqual(timer.call_args.args[1], 5)
+            await d.stop_rotation()
+            d._call.reset_mock()
+            d.supports_atomic_rotation = lambda: False
+            await d.start_rotation()
+            d._call.assert_any_await("set_scene_override", {"face_name": "Widgets", "timeout_s": 10})
+            self.assertGreater(d._call.await_count, 1)
+            await d.stop_rotation()
 
     async def test_rotation_disconnect_stops(self):
         d = self.dispatcher

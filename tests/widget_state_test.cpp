@@ -107,6 +107,28 @@ int main() {
   extended.expire(10004);
   assert(!extended.get(0).fresh);
   assert(rgb("#000000") && extended.get(0).kind == WidgetKind::SENSOR);
+  // A complete update keeps the old visible state on malformed input.
+  WidgetState batch;
+  std::vector<std::string> kinds{"sensor","empty:custom","graph","clear","progress"};
+  std::vector<std::string> labels{"TEMP","","POWER","","LOAD"};
+  std::vector<std::string> values{"20","WAIT","200","","75"};
+  std::vector<std::string> units{"C","","W","","%"};
+  std::vector<std::string> colors(5,"teal");
+  std::vector<int> progress{-1,-1,-1,-1,75}, counts{0,0,3,0,0}, samples{0,50,100};
+  assert(batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,10));
+  assert(batch.get(0).configured && std::string(batch.get(1).value) == "WAIT");
+  assert(batch.get(2).sample_count == 3 && !batch.get(3).configured);
+  assert(batch.get(4).progress == 75);
+  const auto original_revision = batch.get(0).revision;
+  values[0] = "21";
+  progress[4] = 101;
+  assert(!batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,20));
+  assert(std::string(batch.get(0).value) == "20" && batch.get(0).revision == original_revision);
+  progress[4] = 75;
+  assert(batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,30));
+  assert(std::string(batch.get(0).value) == "21" && batch.get(0).revision == original_revision + 1);
+  samples.push_back(20);
+  assert(!batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,40));
   SceneState scene;
   assert(scene.set_override(std::string("Widgets"),30,0));
   assert(scene.resolve(4,0).face == WIDGET_FACE);

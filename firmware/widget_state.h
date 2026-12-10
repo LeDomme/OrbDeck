@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 namespace orbdeck {
 
@@ -182,6 +183,42 @@ class WidgetState {
       old = WidgetSlot{};
       old.revision = revision;
     }
+    return true;
+  }
+  // A full layout is validated against a copy, then published all at once.
+  // Existing revisions are retained so unchanged panels need not redraw.
+  template<typename Strings, typename Ints>
+  bool set_scene(const Strings &kinds, const Strings &labels, const Strings &values,
+                 const Strings &units, const Strings &colors, const Ints &progress,
+                 const Ints &counts, const Ints &samples, int32_t ttl_s, uint32_t now) {
+    if (kinds.size() != 5 || labels.size() != 5 || values.size() != 5 ||
+        units.size() != 5 || colors.size() != 5 || progress.size() != 5 ||
+        counts.size() != 5 || samples.size() > 5 * MAX_GRAPH_SAMPLES ||
+        ttl_s < 1 || ttl_s > 86400) return false;
+    WidgetState next = *this;
+    size_t offset = 0;
+    for (size_t i = 0; i < 5; ++i) {
+      if (counts[i] < 0 || counts[i] > static_cast<int32_t>(MAX_GRAPH_SAMPLES)) return false;
+      const auto count = static_cast<size_t>(counts[i]);
+      if (offset + count > samples.size() || (kinds[i] != "graph" && count != 0)) return false;
+      const int slot = static_cast<int>(i + 1);
+      const auto &kind = kinds[i];
+      bool ok;
+      if (kind == "clear") ok = next.clear(slot);
+      else if (kind.compare(0, 6, "empty:") == 0)
+        ok = next.set_empty(slot, kind.substr(6), values[i], ttl_s, now);
+      else if (kind == "graph") {
+        std::vector<int32_t> points(samples.begin() + offset, samples.begin() + offset + count);
+        ok = next.set_graph(slot, labels[i], values[i], units[i], colors[i], ttl_s, points, now);
+      } else {
+        ok = next.set_styled(slot, kind, labels[i], values[i], units[i],
+                             progress[i], colors[i], ttl_s, now);
+      }
+      if (!ok) return false;
+      offset += count;
+    }
+    if (offset != samples.size()) return false;
+    *this = next;
     return true;
   }
   void expire(uint32_t now) {

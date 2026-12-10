@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 7 — Navigation and rotation transitions
+
+- Separate Scenes and Rotation into top-level designer views, with independent saves, retained unsaved scene drafts and guarded rotation navigation.
+- Prepare all five widget payloads in HA and commit them with a single new firmware action, validated against a copy of the widget state. Older firmware falls back to sequential updates.
+- Add a five-second bounded firmware handoff margin while retaining the configured HA step timer, preventing premature expiry during normal transitions. Five physical panels still redraw serially.
+- Beta 6 rotation ran on hardware but exposed mixed-scene frames and a brief unintended clock flash. Beta 7 host tests, pinned firmware compilation and practical validation pending; update both companion and firmware.
+
 ## 0.4.0 beta 6 — Per-device rotation editor
 
 - Configure individual device playlists from the designer: choose a device, add/remove/reorder clock or shared scene steps, set durations and save independently of scene drafts.

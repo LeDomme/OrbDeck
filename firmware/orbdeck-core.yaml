@@ -134,6 +134,32 @@ api:
         - script.execute:
             id: render_clock
             force: false
+    - action: set_widget_scene
+      variables:
+        widget_kinds: string[]
+        widget_labels: string[]
+        widget_values: string[]
+        widget_units: string[]
+        widget_colors: string[]
+        widget_progress: int[]
+        widget_counts: int[]
+        widget_samples: int[]
+        ttl_s: int
+        timeout_s: int
+      then:
+        - lambda: |-
+            const uint32_t now = millis();
+            if (timeout_s < 1 || timeout_s > 86400 ||
+                !orbdeck::widget_state().set_scene(widget_kinds, widget_labels, widget_values,
+                    widget_units, widget_colors, widget_progress, widget_counts,
+                    widget_samples, ttl_s, now)) {
+              ESP_LOGW("orbdeck", "Rejected complete widget scene");
+              return;
+            }
+            orbdeck::scene_state().set_override(std::string("Widgets"), timeout_s, now);
+        - script.execute:
+            id: render_clock
+            force: false
     - action: set_scene_override
       variables:
         face_name: string

@@ -328,6 +328,9 @@ class OrbDeckEditor extends HTMLElement {
       :host{display:block;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif);height:100%;overflow:auto}
       header{position:sticky;top:0;background:var(--app-header-background-color,var(--primary-color));color:var(--app-header-text-color,#fff);padding:16px;display:flex;align-items:center;gap:14px;z-index:2}
       header h1{font-size:20px;margin:0;font-weight:500} main{max-width:1120px;margin:auto;padding:20px;box-sizing:border-box}
+      .navigation{display:flex;gap:8px;align-items:center;margin-bottom:16px;border-bottom:1px solid var(--divider-color);padding-bottom:10px}
+      .navigation button{border-color:transparent;background:transparent}
+      .navigation button[aria-current=page]{color:var(--primary-color);border-color:var(--primary-color);background:var(--card-background-color)}
       .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:16px}.bar label{flex:1;min-width:145px}
       .panel{border:1px solid var(--divider-color,#444);border-radius:14px;padding:18px;background:var(--card-background-color);margin-bottom:16px}
       .orbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
@@ -365,16 +368,14 @@ class OrbDeckEditor extends HTMLElement {
       .color-code{font-variant-numeric:tabular-nums;font-family:monospace;font-size:13px}
       .color-button .color-edit{margin-left:auto;color:var(--secondary-text-color);font-size:12px}
       .color-dialog{color:var(--primary-text-color);background:var(--card-background-color,#202020);border:1px solid var(--divider-color,#444);border-radius:20px;padding:24px;width:min(350px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto;box-shadow:0 12px 40px #0006}
-      .color-dialog::backdrop,.rotation-dialog::backdrop{background:#0008}
-      .rotation-dialog{color:var(--primary-text-color);background:var(--card-background-color,#202020);border:1px solid var(--divider-color,#444);border-radius:16px;padding:22px;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:auto}
-      .rotation-dialog h2{margin:0 0 12px}
-      .rotation-dialog .rotation-row{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(80px,120px) auto;gap:8px;align-items:end;margin:12px 0}
+      .color-dialog::backdrop{background:#0008}
+      .rotation-page .rotation-row{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(80px,120px) auto;gap:8px;align-items:end;margin:12px 0}
       .rotation-row .step-number{align-self:center;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}
       .rotation-row .step-actions{display:flex;gap:4px;flex-wrap:wrap}
       .step-actions button{padding:9px 10px}
       .rotation-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:18px}
       .rotation-actions .helper{margin-right:auto}
-      @media(max-width:600px){.rotation-dialog{padding:14px}.rotation-dialog .rotation-row{grid-template-columns:20px minmax(0,1fr) 90px}.rotation-row .step-actions{grid-column:2/-1}}
+      @media(max-width:600px){.rotation-page .rotation-row{grid-template-columns:20px minmax(0,1fr) 90px}.rotation-row .step-actions{grid-column:2/-1}}
       .color-dialog h2{margin:0 0 20px}
       .wheel-host{display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 20px;width:min(100%,264px)}
       .wheel-host ha-hs-color-picker{width:100%;aspect-ratio:1;touch-action:none}
@@ -397,11 +398,30 @@ class OrbDeckEditor extends HTMLElement {
       @media(max-width:600px){main{padding:10px}.panel{padding:10px}.orbs{gap:2px}.fields,.scene-fields{grid-template-columns:1fr}.rule,.rule.status-rule{grid-template-columns:1fr 1fr}.orb{padding:1px}}
     `;
     this.shadowRoot.append(style);
-    const header=el("header");const menu=el("ha-menu-button");this.menuButton=menu;menu.hass=this._hass;menu.narrow=this._narrow;header.append(menu,el("h1","OrbDeck · Scene editor"));this.shadowRoot.append(header);
+    const header=el("header");const menu=el("ha-menu-button");this.menuButton=menu;menu.hass=this._hass;menu.narrow=this._narrow;header.append(menu,el("h1","OrbDeck"));this.shadowRoot.append(header);
     this.main=el("main");this.shadowRoot.append(this.main);
+    this.view="scenes";this.rotationLeave=null;
+    const nav=el("nav",undefined,"navigation");nav.setAttribute("aria-label","OrbDeck navigation");
+    this.sceneTab=this.button("Scenes",()=>this.switchView("scenes"));
+    this.rotationTab=this.button("Rotation",()=>this.switchView("rotation"));
+    nav.append(this.sceneTab,this.rotationTab);this.main.append(nav);this.updateNavigation();
     this.message=el("div","","hint");this.main.append(this.message);
     this.content=el("div");this.main.append(this.content);
     this.status("Loading OrbDeck…");
+  }
+  updateNavigation(){
+    this.sceneTab.setAttribute("aria-current",this.view==="scenes"?"page":"false");
+    this.rotationTab.setAttribute("aria-current",this.view==="rotation"?"page":"false");
+  }
+  switchView(view){
+    if(this.busy||view===this.view||this.shadowRoot.querySelector("dialog[open]"))return;
+    if(this.view==="rotation"&&this.rotationLeave&&!this.rotationLeave())return;
+    this.rotationLeave=null;this.view=view;this.updateNavigation();
+    this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;
+    this.previewHistory.clear();
+    if(view==="rotation"){this.status("Configure the playlist independently for each OrbDeck device.");this.openRotationView();}
+    else if(this.draft){this.status(this.dirty?"Unsaved scene changes retained.":"Edit a scene, then save. Changes in this preview are not sent to the orbs.");this.render();}
+    else this.load();
   }
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{await this.load();}catch(e){this.status(e.message||String(e),true);}}
@@ -583,7 +603,7 @@ class OrbDeckEditor extends HTMLElement {
   input(value,fn,type="text",attrs={}){const e=el("input");e.type=type;if(type==="checkbox")e.checked=!!value;else e.value=value??"";Object.assign(e,attrs);e.addEventListener("input",()=>fn(type==="checkbox"?e.checked:type==="number"?e.valueAsNumber:e.value));return e;}
   button(label,fn,primary=false){const b=el("button",label,primary?"primary":"");b.type="button";b.addEventListener("click",fn);return b;}
   render(){
-    if(!this.content||!this.draft)return;
+    if(this.view!=="scenes"||!this.content||!this.draft)return;
     this.content.replaceChildren();this.entitySelector=null;this.autoUnitOption=null;
     const scenePanel=el("section",undefined,"panel");const sceneHeading=el("div",undefined,"scene-heading");sceneHeading.append(el("h2","Scene"));scenePanel.append(sceneHeading);
     const bar=el("div",undefined,"scene-fields");scenePanel.append(bar);this.content.append(scenePanel);
@@ -629,16 +649,10 @@ class OrbDeckEditor extends HTMLElement {
       rules.forEach((rule,i)=>{const row=el("div",undefined,"rule"+(status?" status-rule":""));this.field(row,status?"HA state":"From value",this.input(status?rule.state:rule.threshold,v=>{rule[status?"state":"threshold"]=v;this.change();},status?"text":"number",status?{maxLength:64}:{step:"any"}));if(status)this.field(row,"Display text",this.input(rule.text,v=>{rule.text=v;this.change();},"text",{maxLength:8}));this.field(row,"Color",this.colorControl(rule.color,v=>{rule.color=v;this.change();}));row.append(this.button("Remove",()=>{rules.splice(i,1);this.change();this.render();}));form.append(row);});
       const add=this.button("Add rule",()=>{rules.push(status?{state:"",text:"",color:"amber"}:{threshold:0,color:"amber"});this.change();this.render();});add.disabled=rules.length>=10;form.append(add);
     }
-    const rotationPanel=el("section",undefined,"panel");
-    const rotationHeading=el("div",undefined,"scene-heading");rotationHeading.append(el("h2","Scene rotation"));
-    const rotationButton=this.button("Configure rotation",()=>this.openRotationDialog(rotationButton));
-    rotationButton.disabled=this.busy;rotationHeading.append(rotationButton);rotationPanel.append(rotationHeading);
-    rotationPanel.append(el("p","Configure an ordered playlist for each OrbDeck device independently of the shared scenes.","helper"));
-    this.content.append(rotationPanel);
     const actions=el("div",undefined,"actions");this.saveButton=this.button("Save scene",()=>this.save(),true);this.saveButton.disabled=this.busy||!this.dirty;actions.append(this.saveButton,this.button("Reload / discard",()=>{if(!this.busy&&this.allowDiscard())this.load(this.draft.id);}));actions.append(el("span","Changes are applied only after saving.","helper"));this.content.append(actions);this.redraw();
   }
   redraw(){
-    if(!this.draft||!this.canvases||!this._hass)return;
+    if(this.view!=="scenes"||!this.draft||!this.canvases||!this._hass)return;
     if(this.autoUnitOption){const s=this.draft.slots[String(this.selectedSlot)];this.autoUnitOption.textContent="Auto from entity ("+(this._hass.states?.[s.entity_id]?.attributes?.unit_of_measurement||"no unit")+")";}
     if(this.started)this.previewHistory.update(this.draft.slots,this._hass.states||{},
       (entity_id,minutes)=>this.ws("history",{entity_id,minutes}),()=>{if(this.started)this.redraw();});
@@ -650,29 +664,25 @@ class OrbDeckEditor extends HTMLElement {
     }
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
   }
-  async openRotationDialog(trigger){
-    if(this.busy||this.shadowRoot.querySelector("dialog[open]"))return;
-    const dialog=el("dialog",undefined,"rotation-dialog");
-    dialog.setAttribute("aria-label","Configure scene rotation");
-    dialog.append(el("h2","Scene rotation"));
+  async openRotationView(){
+    const panel=el("section",undefined,"panel rotation-page");
+    panel.append(el("h2","Scene rotation"));
     const message=el("p","Loading rotations…","hint"),body=el("div");
-    dialog.append(message,body);
+    panel.append(message,body);
     let data=null,device=null,steps=[],dirty=false,busy=false;
     const setMessage=(value,error=false)=>{message.textContent=value;message.className=error?"hint error":"hint";};
-    const close=()=>{if(!busy&&(!dirty||window.confirm("Discard unsaved rotation changes?")))dialog.close();};
-    dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
-    dialog.addEventListener("close",()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+    this.rotationLeave=()=>!busy&&(!dirty||window.confirm("Discard unsaved rotation changes?"));
     const choose=id=>{device=data.devices.find(d=>d.id===id)||null;steps=clone(device?.steps||[]);dirty=false;};
     const refresh=async preferred=>{
       busy=true;render();setMessage("Loading rotations…");
       try{
         const result=await this.ws("rotation/load");
-        if(!dialog.open)return;
+        if(!panel.isConnected)return;
         data=result;choose(preferred||data.devices[0]?.id);
         if(!device&&data.devices.length)choose(data.devices[0].id);
         setMessage(device?"Choose a device and arrange its playlist.":"No OrbDeck devices configured.");
       }catch(e){setMessage(e.message||String(e),true);}
-      finally{busy=false;if(dialog.open)render();}
+      finally{busy=false;if(panel.isConnected)render();}
     };
     const save=async()=>{
       if(busy||!dirty||!device)return;
@@ -685,7 +695,7 @@ class OrbDeckEditor extends HTMLElement {
         device.revision=result.rotation_revision;device.steps=clone(result.steps);steps=clone(result.steps);dirty=false;
         setMessage(result.warning||"Rotation saved. Use the Scene rotation switch to start.",!!result.warning);
       }catch(e){setMessage(e.message||String(e),true);}
-      finally{busy=false;if(dialog.open)render();}
+      finally{busy=false;if(panel.isConnected)render();}
     };
     let saveButton,summary;
     const changed=()=>{
@@ -726,11 +736,10 @@ class OrbDeckEditor extends HTMLElement {
       }
       const actions=el("div",undefined,"rotation-actions");
       const reload=this.button("Reload / discard",()=>{if(!dirty||window.confirm("Discard unsaved rotation changes?"))refresh(device?.id);});reload.disabled=busy;
-      const cancel=this.button("Close",close);cancel.disabled=busy;
       saveButton=this.button("Save rotation",save,true);saveButton.disabled=busy||!dirty||!device;
-      actions.append(reload,cancel,saveButton);body.append(actions);
+      actions.append(reload,saveButton);body.append(actions);
     };
-    this.shadowRoot.append(dialog);dialog.showModal();await refresh();
+    this.content.append(panel);await refresh();
   }
   async deleteScene(){
     if(this.busy||!this.draft?.id||this.scenes.length<=1)return;
