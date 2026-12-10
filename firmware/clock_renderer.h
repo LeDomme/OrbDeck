@@ -334,9 +334,9 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     return;
   }
   if (frame.face == VFD_FACE) {
-    // Smoked glass and the inactive electrodes of a 14-segment VFD.
-    d.fill(dim(Color(3,10,11),bright));
-    d.circle(120,120,110,dim(Color(12,26,27),bright));
+    // Procedural fallback for builds without artwork, unsynced digits,
+    // a blank leading digit or the 12-hour AM/PM center panel.
+    if (glyph == BLANK) return;
     const auto off = dim(Color(29,48,47),bright);
     const auto ghost = dim(Color(19,33,33),bright);
     const auto halo = dim(Color(8,48,45),bright);
@@ -345,11 +345,11 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     if (slot == 2) {
       for (int y : {87,153}) {
         if (glyph == COLON_ON) {
-          d.filled_circle(120,y,14,halo);
-          d.filled_circle(120,y,10,glow);
-          d.filled_circle(120,y,7,core);
+          d.filled_rectangle(107,y-13,26,26,halo);
+          d.filled_rectangle(109,y-11,22,22,glow);
+          d.filled_rectangle(111,y-9,18,18,core);
         } else {
-          d.filled_circle(120,y,9,off);
+          d.filled_rectangle(111,y-9,18,18,off);
         }
       }
       draw_ampm(d,frame.ampm,core);

@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 11 — VFD artwork
+
+- Use twelve generated borderless VFD PNGs with soft cyan phosphor glow, subtle inactive electrodes and no glass reflections. Normalize to 240 × 240 source canvases and reuse the existing 160-pixel indexed LZ4 tile pipeline.
+- Keep Digital Glow and saved face indices unchanged. Preserve procedural fallback for unsynced/blank glyphs, AM/PM center panels and optional local builds without VFD artwork.
+- Automatic Device Builder builds require the complete new VFD set alongside the two Nixie sets. Source PNG upload, firmware compilation, partition fit, performance and hardware validation remain required before release.
+- Beta 10 geometry was tested on hardware; visible stair-stepping motivated the artwork revision. No companion behavior changes.
+
 ## 0.4.0 beta 10 — Segmented glass VFD
 
 - Retain the beta 9 renderer unchanged as Digital Glow at select index 5. Append VFD at index 6 with a separate render ID.

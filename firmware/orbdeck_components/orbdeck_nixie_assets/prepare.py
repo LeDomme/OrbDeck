@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare three Nixie artwork styles at ESPHome code generation or for a local header."""
+"""Prepare clock artwork at ESPHome code generation or for a local header."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -75,14 +75,14 @@ def build_header(root=ROOT, cache=None, source_size=None, require_all=False):
     root = Path(root)
     cache = Path(cache) if cache is not None else root / "assets" / "nixie-local"
     optional = {}
-    for style, directory in [("hd", root / "assets" / "nixie-hd"), ("glow", root / "assets" / "nixie")]:
+    for style, directory in [("hd", root / "assets" / "nixie-hd"), ("glow", root / "assets" / "nixie"), ("vfd", root / "assets" / "vfd")]:
         files = [directory / f"{name}.png" for name in FILES]
         if any(path.exists() for path in files):
             if not all(path.is_file() for path in files):
                 raise RuntimeError(f"Incomplete {style} set: extract all twelve PNG files")
             optional[style] = files
-    if require_all and set(optional) != {"hd", "glow"}:
-        raise RuntimeError("The OrbDeck package is missing its two generated Nixie PNG sets. Use a complete package revision.")
+    if require_all and not {"hd", "glow", "vfd"}.issubset(optional):
+        raise RuntimeError("The OrbDeck package is missing a generated Nixie or VFD PNG set. Use a complete package revision.")
     source_size = source_size or (160 if "glow" in optional else 240)
     print(f"Stored artwork: {source_size}x{source_size}; display output: 240x240")
     cache.mkdir(parents=True, exist_ok=True)
@@ -125,6 +125,8 @@ def build_header(root=ROOT, cache=None, source_size=None, require_all=False):
         if style not in optional:
             print(f"No {style} assets; that face will use original graphics")
             parts.append(f"inline constexpr auto &nixie_{style} = nixie_original;\n")
+    if "vfd" in optional:
+        parts.append("#define ORBDECK_HAS_VFD_ARTWORK 1\n")
     parts.append(r"""
 // Decode a bounded raw LZ4 block, or an uncompressed source tile.
 inline bool decode_nixie_tile(const uint8_t *src, size_t size, uint8_t *dst, size_t N) {
@@ -194,8 +196,12 @@ inline void draw_nixie_group(esphome::display::Display *const panels[5],
   for (int slot = 0; slot < 5; ++slot) {
     if (!dirty[slot] || panels[slot]->is_failed()) continue;
     int glyph = glyphs[slot];
-    if (glyph == 13) glyph = 11;
+    if (glyph == 13 && face != 8) glyph = 11;
     if (glyph < 0 || glyph >= 12) continue;
+#ifdef ORBDECK_HAS_VFD_ARTWORK
+    if (face == 8) assets[slot] = &nixie_vfd[glyph];
+    else
+#endif
     assets[slot] = face == 4 ? &nixie_glow[glyph] : face == 3 ? &nixie_hd[glyph] : &nixie_original[glyph];
     const auto *palette = assets[slot]->palette;
     for (int i = 0; i < 256; ++i) {

@@ -553,6 +553,15 @@ script:
           bool handled[5] = {};
           if (orbdeck::is_nixie_face(next.face))
             orbdeck::draw_nixie_group(panels, next.glyph, dirty, next.brightness, next.face, handled);
+          #ifdef ORBDECK_HAS_VFD_ARTWORK
+          if (next.face == orbdeck::VFD_FACE) {
+            // In 12-hour mode the center panel needs the AM/PM overlay.
+            bool artwork_dirty[5];
+            for (int i = 0; i < 5; ++i)
+              artwork_dirty[i] = dirty[i] && !(i == 2 && next.ampm);
+            orbdeck::draw_nixie_group(panels, next.glyph, artwork_dirty, next.brightness, next.face, handled);
+          }
+          #endif
           for (int i = 0; i < 5; ++i) {
             if (dirty[i] && !handled[i] && !panels[i]->is_failed())
               panels[i]->update();
