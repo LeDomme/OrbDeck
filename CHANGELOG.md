@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 18 — Configurable physical buttons
+
+- Add six persistent native action selects for the short/long press of the three original GPIO buttons. Keep existing short defaults; long presses default to None.
+- Classify debounced presses at 800 ms and execute exactly once on release, with independent per-button state and rollover-safe timing.
+- Share a local dispatcher and validated native API action for remote execution. Support brightness, clock navigation, night mode, time format, scene/notification clearing and redraw. Keep original GPIO entities, existing OTA layout and 60-second preference flush interval.
+- Pure host gesture/action mapping tests passed. Full firmware validation, partition fit, runtime heap and physical acceptance remain pending. No companion behavior changes.
+
 ## 0.4.0 beta 17 — Automatic night mode
 
 - Add persistent native ESPHome night-mode enable, start/end time and 1–100% brightness limit. Defaults: disabled, 22:00–07:00, 30% (raised from 10% following initial hardware feedback).

@@ -265,3 +265,17 @@ Beta 17 initial hardware feedback: native entities, dimming, normal brightness r
 Additional beta 17 acceptance: the tester confirmed the night mode works with the OrbDeck Wi-Fi connection blocked. The successful build summary reported flash 1760391/1835008 B (95.9%, 74617 B reported margin before possible binary padding) and static DRAM 59804/180736 B (33.1%). The exact build revision was not shown in the screenshot. The owner agreed to retain the 60-second preference flush interval. The tester subsequently confirmed that night brightness persistence works. The initial persistence concern is resolved for feature acceptance; retain the existing interval. Keep the existing OTA partition layout and monitor flash usage on subsequent builds.
 
 Beta 17 feature acceptance completed on owner feedback. Remaining broad regression and installation checks stay in the stabilization milestone; the next planned feature is configurable buttons.
+
+
+## Configurable physical buttons (beta 18)
+
+The existing GPIOs and 35 ms debounce are unchanged. `firmware/button_controls.h` records a press only after render initialization, classifies release using unsigned elapsed milliseconds (long >= 800 ms), and disarms immediately. No repeating action or second short action follows a long press. Six native selects persist their indices; the `ButtonAction` ordering is append-only. A single dispatcher validates button numbers 1–3, reads the selected action and operates existing native entities or scene layers. The remote action `press_configured_button` uses that same dispatcher. Raw GPIO binary sensors are unchanged; remote execution does not toggle them. The 60-second preference flush interval remains unchanged.
+
+Host test (passed during development):
+
+```sh
+g++ -std=c++17 -Wall -Wextra -pedantic tests/button_controls_test.cpp -o /tmp/orbdeck-button-test
+/tmp/orbdeck-button-test
+```
+
+Physical acceptance: verify default short actions, independently remap all six bindings, check short/long boundary and one execution per release, test previous/next wrap, brightness limits and active night cap, format toggle, redraw, separate scene/notification clearing, persistence after waiting at least one minute, and local operation with Wi-Fi blocked. Exercise the remote action with both press types and invalid button numbers. Local clearing does not cancel HA rotation. Record flash/app partition size and runtime heap; beta 17 had only 74617 reported flash bytes of headroom. Full firmware compilation and physical acceptance remain pending.

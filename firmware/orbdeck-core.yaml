@@ -25,6 +25,7 @@ esphome:
     - clock_vfd.h
     - clock_vfd_segment.h
     - night_mode.h
+    - button_controls.h
     - clock_renderer.h
     - ${nixie_assets_header}
   on_boot:
@@ -212,6 +213,17 @@ api:
             id: render_clock
             force: false
 
+    - action: press_configured_button
+      variables:
+        button_number: int
+        long_press: bool
+      then:
+        - lambda: |-
+            if (orbdeck::valid_button_number(button_number))
+              id(run_configured_button).execute(button_number, long_press);
+            else
+              ESP_LOGW("orbdeck", "Rejected configured button: number must be 1..3");
+
 wifi:
   reboot_timeout: 0s
 
@@ -280,6 +292,133 @@ select:
       - "24h"
       - "12h"
     initial_option: "24h"
+    optimistic: true
+    restore_value: true
+
+  # Persisted action options are append-only and match ButtonAction in button_controls.h.
+  - platform: template
+    id: button_left_short_action
+    name: "Left Button Short Press"
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    options:
+      - "None"
+      - "Decrease Brightness"
+      - "Increase Brightness"
+      - "Next Clock Face"
+      - "Previous Clock Face"
+      - "Toggle Night Mode"
+      - "Return to Default"
+      - "Dismiss Notification"
+      - "Redraw Displays"
+      - "Toggle Clock Format"
+      - "Clear Scene Override"
+    initial_option: "Decrease Brightness"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    id: button_left_long_action
+    name: "Left Button Long Press"
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    options:
+      - "None"
+      - "Decrease Brightness"
+      - "Increase Brightness"
+      - "Next Clock Face"
+      - "Previous Clock Face"
+      - "Toggle Night Mode"
+      - "Return to Default"
+      - "Dismiss Notification"
+      - "Redraw Displays"
+      - "Toggle Clock Format"
+      - "Clear Scene Override"
+    initial_option: "None"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    id: button_middle_short_action
+    name: "Middle Button Short Press"
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    options:
+      - "None"
+      - "Decrease Brightness"
+      - "Increase Brightness"
+      - "Next Clock Face"
+      - "Previous Clock Face"
+      - "Toggle Night Mode"
+      - "Return to Default"
+      - "Dismiss Notification"
+      - "Redraw Displays"
+      - "Toggle Clock Format"
+      - "Clear Scene Override"
+    initial_option: "Next Clock Face"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    id: button_middle_long_action
+    name: "Middle Button Long Press"
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    options:
+      - "None"
+      - "Decrease Brightness"
+      - "Increase Brightness"
+      - "Next Clock Face"
+      - "Previous Clock Face"
+      - "Toggle Night Mode"
+      - "Return to Default"
+      - "Dismiss Notification"
+      - "Redraw Displays"
+      - "Toggle Clock Format"
+      - "Clear Scene Override"
+    initial_option: "None"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    id: button_right_short_action
+    name: "Right Button Short Press"
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    options:
+      - "None"
+      - "Decrease Brightness"
+      - "Increase Brightness"
+      - "Next Clock Face"
+      - "Previous Clock Face"
+      - "Toggle Night Mode"
+      - "Return to Default"
+      - "Dismiss Notification"
+      - "Redraw Displays"
+      - "Toggle Clock Format"
+      - "Clear Scene Override"
+    initial_option: "Increase Brightness"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    id: button_right_long_action
+    name: "Right Button Long Press"
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    options:
+      - "None"
+      - "Decrease Brightness"
+      - "Increase Brightness"
+      - "Next Clock Face"
+      - "Previous Clock Face"
+      - "Toggle Night Mode"
+      - "Return to Default"
+      - "Dismiss Notification"
+      - "Redraw Displays"
+      - "Toggle Clock Format"
+      - "Clear Scene Override"
+    initial_option: "None"
     optimistic: true
     restore_value: true
 
@@ -465,10 +604,12 @@ binary_sensor:
     filters:
       - delayed_on_off: 35ms
     on_press:
-      - logger.log: "left button pressed"
-      - number.set:
-          id: clock_brightness
-          value: !lambda 'return std::max(10.0f, id(clock_brightness).state - 10.0f);'
+      - lambda: orbdeck::physical_button(0).press(millis(), orbdeck::clock_render_ready());
+    on_release:
+      - lambda: |-
+          const auto kind = orbdeck::physical_button(0).release(millis());
+          if (kind != orbdeck::PressKind::NONE)
+            id(run_configured_button).execute(1, kind == orbdeck::PressKind::LONG);
 
   - platform: gpio
     id: button_middle
@@ -481,10 +622,12 @@ binary_sensor:
     filters:
       - delayed_on_off: 35ms
     on_press:
-      - logger.log: "middle button pressed"
-      - select.next:
-          id: clock_face
-          cycle: true
+      - lambda: orbdeck::physical_button(1).press(millis(), orbdeck::clock_render_ready());
+    on_release:
+      - lambda: |-
+          const auto kind = orbdeck::physical_button(1).release(millis());
+          if (kind != orbdeck::PressKind::NONE)
+            id(run_configured_button).execute(2, kind == orbdeck::PressKind::LONG);
 
   - platform: gpio
     id: button_right
@@ -497,10 +640,12 @@ binary_sensor:
     filters:
       - delayed_on_off: 35ms
     on_press:
-      - logger.log: "right button pressed"
-      - number.set:
-          id: clock_brightness
-          value: !lambda 'return std::min(100.0f, id(clock_brightness).state + 10.0f);'
+      - lambda: orbdeck::physical_button(2).press(millis(), orbdeck::clock_render_ready());
+    on_release:
+      - lambda: |-
+          const auto kind = orbdeck::physical_button(2).release(millis());
+          if (kind != orbdeck::PressKind::NONE)
+            id(run_configured_button).execute(3, kind == orbdeck::PressKind::LONG);
 
 text_sensor:
   - platform: template
@@ -584,6 +729,57 @@ button:
           force: true
 
 script:
+  - id: run_configured_button
+    mode: single
+    parameters:
+      button_number: int
+      long_press: bool
+    then:
+      - lambda: |-
+          if (!orbdeck::valid_button_number(button_number) || !orbdeck::clock_render_ready()) return;
+          esphome::select::Select *bindings[3][2] = {
+              {id(button_left_short_action), id(button_left_long_action)},
+              {id(button_middle_short_action), id(button_middle_long_action)},
+              {id(button_right_short_action), id(button_right_long_action)}};
+          const auto action = orbdeck::button_action_from_index(
+              bindings[button_number - 1][long_press ? 1 : 0]->active_index().value_or(0));
+          using Action = orbdeck::ButtonAction;
+          switch (action) {
+            case Action::BRIGHTNESS_DOWN:
+              id(clock_brightness).make_call().number_decrement(false).perform();
+              break;
+            case Action::BRIGHTNESS_UP:
+              id(clock_brightness).make_call().number_increment(false).perform();
+              break;
+            case Action::NEXT_FACE:
+              id(clock_face).make_call().select_next(true).perform();
+              break;
+            case Action::PREVIOUS_FACE:
+              id(clock_face).make_call().select_previous(true).perform();
+              break;
+            case Action::TOGGLE_NIGHT_MODE:
+              id(night_mode).toggle();
+              break;
+            case Action::RETURN_DEFAULT:
+              orbdeck::scene_state().clear_all();
+              break;
+            case Action::DISMISS_NOTIFICATION:
+              orbdeck::scene_state().dismiss_notification();
+              break;
+            case Action::REDRAW:
+              id(render_clock).execute(true);
+              break;
+            case Action::TOGGLE_FORMAT:
+              id(clock_format).make_call().select_next(true).perform();
+              break;
+            case Action::CLEAR_OVERRIDE:
+              orbdeck::scene_state().clear_override();
+              break;
+            default:
+              break;
+          }
+          // The existing 250 ms render interval applies normal state changes.
+
   - id: render_clock
     mode: single
     parameters:

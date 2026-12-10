@@ -21,6 +21,10 @@ The clock preview uses a procedural Nixie-style fallback and a seven-segment dig
 
 The ESP32 evaluates a pure local-time interval helper in the existing 250 ms render path, using the same clock as the display. Start is inclusive, end exclusive; equal or invalid times and unsynchronized clocks disable the interval. Effective brightness is the minimum of the persisted normal setting (10–100%) and night limit (1–100%) while active, otherwise normal brightness. All scene layers share this value; existing dirty checks redraw only when effective output changes. Native template switch, time and number entities persist only configuration, not transitions. Diagnostic entities publish only on change. No new framebuffer, scheduled flash writes or HA runtime dependency.
 
+## Configurable physical controls (beta 18)
+
+Three debounced GPIO inputs keep their original binary sensor identities. A small volatile state machine records press time, rejects unarmed releases and classifies at 800 ms using unsigned elapsed time. The configured short or long action runs once on release. Six native persistent template selects share an append-only action index mapping. A single validated dispatcher handles GPIO and the remote `press_configured_button` action. It changes existing entities through their native calls, preserving settings and publication behavior, and uses the existing renderer for redraw. No new framebuffer, polling loop, press-event flash writes or HA dependency. Only changes to persistent settings use normal ESPHome preferences. Clearing local overrides does not stop HA's independently managed rotation.
+
 ## Planned HA surface
 
 - Select: base scene, clock face, time format.

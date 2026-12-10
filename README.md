@@ -30,7 +30,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 | Feature | What you can do |
 | --- | --- |
 | Clock | Two Nixie artwork styles, digital clock, Digital Glow, VFD and Retro LED artwork clocks (beta 16), 12/24-hour format and hardware test pattern |
-| Local controls | Three physical buttons, persistent clock settings, normal software brightness from 10–100% and scheduled night brightness from 1–100% (beta 17) |
+| Local controls | Three configurable physical buttons with short/long actions (beta 18), persistent clock settings, normal brightness from 10–100% and scheduled night brightness from 1–100% |
 | Live widgets | Five independently configured sensor, gauge, progress, status or graph widgets |
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
 | History | Recorder-backed graphs from 15 minutes to 24 hours, with automatic or fixed scaling |
@@ -147,11 +147,17 @@ The persistent base face is the view shown when no temporary override or notific
 
 Choose a face through the native ESPHome **Clock Face** select. Use **Clock Format** for 24h or 12h and **Clock Brightness** for 10–100% in ten-percent steps. Digital, Digital Glow, VFD and Retro LED 12h modes show AM/PM; Nixie does not. The beta 9 VFD is renamed Digital Glow at the same saved select index. Beta 10 appends a new segmented VFD with tapered luminous electrodes and visible inactive diagonal/center electrodes. Beta 11 uses twelve project-generated VFD PNGs through the existing tiled artwork pipeline, with the procedural renderer retained for missing artwork in optional local builds and special glyphs. In 12-hour mode the center panel is drawn procedurally for AM/PM. Both faces use the existing time, blinking colon and brightness settings. Beta 14 removes the experimental VFD Matrix after hardware review; select another face before updating and replace any rotation steps or automations using VFD Matrix. Beta 15 removes the legacy Nixie Info Orb menu entry as well; existing saved selections migrate from the old select index to stable render IDs. Removed faces fall back to Nixie. Replace any automation naming Nixie Info Orb with Nixie. The original upstream photos remain excluded. Beta 16 appends Retro LED with twelve separate PNGs and a red procedural fallback for special glyphs and the AM/PM center. Existing stable render IDs and preferences remain compatible. Existing automations explicitly naming the beta 9 VFD should use Digital Glow to retain that appearance; the name VFD now selects the new design. Brightness scales pixel colors rather than the physical backlight.
 
-| Physical button | Function |
-| --- | --- |
-| Left | Decrease brightness by 10% |
-| Middle | Cycle through clock faces |
-| Right | Increase brightness by 10% |
+### Configurable physical buttons (beta 18)
+
+| Physical button | Default short press | Default long press |
+| --- | --- | --- |
+| Left | Decrease brightness by 10% | None |
+| Middle | Next clock face | None |
+| Right | Increase brightness by 10% | None |
+
+Use the six native configuration selects **Left/Middle/Right Button Short Press** and **Left/Middle/Right Button Long Press** to assign each action independently. Available actions: None, Decrease/Increase Brightness, Next/Previous Clock Face, Toggle Night Mode, Return to Default, Dismiss Notification, Redraw Displays, Toggle Clock Format and Clear Scene Override. A debounced press of at least 800 ms is long; both types execute exactly once on release. There is no auto-repeat. Brightness actions change the normal setting; the active night limit remains in effect. The original raw button binary sensors remain available for HA automations.
+
+All configured actions execute locally. The native API action `press_configured_button` accepts `button_number` (1=left, 2=middle, 3=right) and `long_press` (boolean) to execute the same binding remotely without synthesizing GPIO state. Return to Default clears both transient firmware layers, Clear Scene Override clears only the override, and Dismiss Notification clears only the notification. These firmware actions do not stop the HA companion's rotation scheduler; a later rotation step may restore the widget scene. Use the companion rotation switch to stop it. Named HA scenes are not stored on the ESP32 and are not directly selectable by these local bindings. Configuration uses the existing 60-second preference flush interval.
 
 Clock settings are persisted with a one-minute flash write interval. SNTP and the HA native API synchronize the same system clock. Dashes appear until the first valid time. **Redraw Displays** forces a redraw; **Effective Scene** and **Scene Layer** report the firmware's actual display state.
 
