@@ -10,15 +10,14 @@ inline constexpr int NOTIFICATION_FACE = 5;
 inline constexpr int WIDGET_FACE = 6;
 inline constexpr int DIGITAL_GLOW_FACE = 7;
 inline constexpr int VFD_FACE = 8;
-inline constexpr int VFD_MATRIX_FACE = 9;
 inline constexpr const char *FACE_NAMES[] = {
-    "Nixie Info Orb", "Digital", "Test Pattern", "Nixie HD", "Nixie", "Digital Glow", "VFD", "VFD Matrix"
+    "Nixie Info Orb", "Digital", "Test Pattern", "Nixie HD", "Nixie", "Digital Glow", "VFD"
 };
 inline constexpr int FACE_COUNT = sizeof(FACE_NAMES) / sizeof(FACE_NAMES[0]);
 
 // ESPHome's persisted select index and the internal render face are distinct.
 // Append clock choices without renumbering the two transient render faces.
-inline constexpr int BASE_FACES[] = {0, 1, 2, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE, VFD_MATRIX_FACE};
+inline constexpr int BASE_FACES[] = {0, 1, 2, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE};
 static_assert(sizeof(BASE_FACES) / sizeof(BASE_FACES[0]) == FACE_COUNT);
 
 inline constexpr int base_face_from_index(int index) {

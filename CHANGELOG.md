@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 14 — Remove VFD Matrix
+
+- Remove the experimental matrix clock after the tester rejected its appearance on hardware. Delete its twelve source PNGs, build-time assets, fallback renderer and select option.
+- Keep all remaining face indices, VFD, both Nixie artwork sets, Digital Glow, Digital, procedural legacy Nixie and Test Pattern. The original upstream artwork remains excluded. Automatic builds now encode 36 glyphs at unchanged quality.
+- Choose another base face before upgrading; replace any rotation step or automation referencing VFD Matrix. The scene resolver falls back to Nixie for the removed index. Firmware build and flash measurements pending.
+
 ## 0.4.0 beta 13 — Remove upstream artwork for flash fit
 
 - Remove the twelve original Info Orbs JPEGs, their download/cache logic and their generated arrays. Retain the legacy clock name/index with the existing procedural Nixie renderer; keep Test Pattern for diagnostics.

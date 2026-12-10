@@ -22,7 +22,7 @@ async def to_code(config):
         )
     except Exception as err:
         raise EsphomeError(f"OrbDeck Nixie artwork preparation failed: {err}") from err
-    _LOGGER.info("OrbDeck artwork: 48 glyphs, %d packed bytes (160x160)", total)
+    _LOGGER.info("OrbDeck artwork: 36 glyphs, %d packed bytes (160x160)", total)
     # This firmware's rendering lambdas call draw_nixie_group in setup().
     # The generated declarations must follow user includes but precede setup.
     CORE.add_global_after_includes(cg.RawStatement(header.removeprefix("#pragma once\n")))

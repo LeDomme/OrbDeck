@@ -112,9 +112,9 @@ Update the ESPHome package to beta 10 to access Digital Glow (the unchanged beta
 
 ## VFD Matrix (beta 12)
 
-Select VFD Matrix in the native Clock Face entity. It uses twelve separate source images through the tiled renderer; the procedural fallback handles special glyphs and the 12-hour center. Existing VFD and other faces retain their indices and artwork. Firmware update required; no new companion behavior. Build and hardware validation pending.
+Historical experiment: VFD Matrix was available in beta 12 and 13, but was removed in beta 14 after hardware appearance review. Choose another native Clock Face before updating and replace any rotation steps or automations referencing VFD Matrix. Existing VFD and all other remaining faces retain their indices and artwork.
 
 
 ## Flash reduction (beta 13)
 
-The legacy Nixie Info Orb selection keeps its name and index but now uses the procedural clock instead of upstream JPEG artwork. All four project artwork faces and their settings remain unchanged. This avoids renumbering persisted selections; no migration is required. Firmware partition fit and VFD Matrix hardware appearance remain to be confirmed.
+The legacy Nixie Info Orb selection keeps its name and index but now uses the procedural clock instead of upstream JPEG artwork. All four project artwork faces and their settings remain unchanged. This avoids renumbering persisted selections; no migration is required. The tester subsequently rejected VFD Matrix on hardware; beta 14 retains three project artwork faces.
