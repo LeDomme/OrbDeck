@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 13 — Remove upstream artwork for flash fit
+
+- Remove the twelve original Info Orbs JPEGs, their download/cache logic and their generated arrays. Retain the legacy clock name/index with the existing procedural Nixie renderer; keep Test Pattern for diagnostics.
+- Keep all 48 project PNGs, existing 160-pixel encoding, flash partitions and other faces unchanged. No new companion behavior or migration required.
+- Beta 12 generated all 60 glyphs and linked the firmware, but failed the application partition check on the tested ESP32 (2,070,167-byte image estimate; 1,237,319 packed artwork bytes). New compilation and hardware validation pending.
+
 ## 0.4.0 beta 12 — VFD Matrix
 
 - Add a borderless cyan dot-matrix clock with twelve generated source PNGs, using the existing indexed LZ4 tile pipeline. Append the new select index without changing other faces.

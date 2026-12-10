@@ -29,7 +29,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 | Feature | What you can do |
 | --- | --- |
-| Clock | Three Nixie styles (automatic artwork in the development package), digital clock, Digital Glow, VFD and VFD Matrix artwork clocks (beta 12), 12/24-hour format and hardware test pattern |
+| Clock | Two Nixie artwork styles and a procedural legacy Nixie face, digital clock, Digital Glow, VFD and VFD Matrix artwork clocks (beta 13), 12/24-hour format and hardware test pattern |
 | Local controls | Three physical buttons, persistent clock settings, software brightness from 10–100% |
 | Live widgets | Five independently configured sensor, gauge, progress, status or graph widgets |
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
@@ -54,7 +54,7 @@ The firmware can be used as a standalone clock without installing the companion.
 
 ## Quick start
 
-**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, manually generated artwork or local Linux/WSL environment is required. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. The development package prepares the three Nixie styles, VFD and VFD Matrix automatically during code generation using the four included generated PNG sets. It downloads the pinned original images once into the local build cache. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The example pins the artwork-enabled revision confirmed on one installation. The local build below remains the fallback; its wrapper continues using the same four local secrets.
+**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, manually generated artwork or local Linux/WSL environment is required. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. The development package prepares the two Nixie artwork styles, VFD and VFD Matrix automatically during code generation using the four included generated PNG sets. Beta 13 removes the original Info Orbs JPEGs and their build-time download to reduce flash usage. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The example pins the artwork-enabled revision confirmed on one installation. The local build below remains the fallback; its wrapper continues using the same four local secrets.
 
 ### 1. Download and configure the firmware
 
@@ -101,7 +101,7 @@ esphome run firmware/orbdeck-test.yaml --device /dev/ttyUSB0
 
 The first installation must be over USB, not via the original Info Orbs OTA mechanism, because the partition layouts differ. On Windows, the compiled `firmware.factory.bin` can also be installed using ESPHome Web. Use the factory image for the first USB install, not the OTA image.
 
-For photographic Nixie graphics, optionally prepare the original artwork locally:
+For project-generated clock artwork, optionally prepare the artwork header locally:
 
 ```bash
 python -m pip install Pillow
@@ -109,7 +109,7 @@ python tools/prepare_nixie_assets.py
 esphome -s nixie_assets_header clock_assets_generated.h run firmware/orbdeck-test.yaml --device /dev/ttyUSB0
 ```
 
-The standalone CLI wrapper retains the procedural baseline unless you opt into automatic artwork (`-s nixie_assets_header clock_assets_auto.h`) or use an existing generated header. Normal Device Builder builds automatically prepare all five artwork styles when the package contains all four generated PNG sets. The original photographs are fetched from pinned upstream blobs. See [clock artwork instructions](docs/development.md#clock-preview) and [artwork sources](assets/README.md).
+The standalone CLI wrapper retains the procedural baseline unless you opt into automatic artwork (`-s nixie_assets_header clock_assets_auto.h`) or use an existing generated header. Normal Device Builder builds automatically prepare all four artwork styles using the four included PNG sets, without fetching upstream images. See [clock artwork instructions](docs/development.md#clock-preview) and [artwork sources](assets/README.md).
 
 ### 4. Connect the ESPHome device to Home Assistant
 
@@ -138,7 +138,7 @@ The persistent base face is the view shown when no temporary override or notific
 | Clock Face | Appearance |
 | --- | --- |
 | Nixie | Soft-glow Nixie design |
-| Nixie Info Orb | Original Info Orbs photographic design |
+| Nixie Info Orb | Procedural legacy Nixie face (original photographs removed in beta 13; saved selections remain compatible) |
 | Nixie HD | Detailed mesh design |
 | Digital | Seven-segment clock |
 | Digital Glow | Original beta 9 cyan-green beveled digital clock |
@@ -146,7 +146,7 @@ The persistent base face is the view shown when no temporary override or notific
 | VFD Matrix | Cyan glowing dot-matrix artwork with faint inactive dots (beta 12) |
 | Test Pattern | Colored panels and dots for hardware diagnostics |
 
-Choose a face through the native ESPHome **Clock Face** select. Use **Clock Format** for 24h or 12h and **Clock Brightness** for 10–100% in ten-percent steps. Digital, Digital Glow, VFD and VFD Matrix 12h modes show AM/PM; Nixie does not. The beta 9 VFD is renamed Digital Glow at the same saved select index. Beta 10 appends a new segmented VFD with tapered luminous electrodes and visible inactive diagonal/center electrodes. Beta 11 uses twelve project-generated VFD PNGs through the existing tiled artwork pipeline, with the procedural renderer retained for missing artwork in optional local builds and special glyphs. In 12-hour mode the center panel is drawn procedurally for AM/PM. Both faces use the existing time, blinking colon and brightness settings. Beta 12 appends VFD Matrix, with a separate twelve-image set and a procedural fallback for special glyphs. Update to a complete beta 12 package containing both VFD sets. VFD Matrix also draws its AM/PM center procedurally. Existing automations explicitly naming the beta 9 VFD should use Digital Glow to retain that appearance; the name VFD now selects the new design. Brightness scales pixel colors rather than the physical backlight.
+Choose a face through the native ESPHome **Clock Face** select. Use **Clock Format** for 24h or 12h and **Clock Brightness** for 10–100% in ten-percent steps. Digital, Digital Glow, VFD and VFD Matrix 12h modes show AM/PM; Nixie does not. The beta 9 VFD is renamed Digital Glow at the same saved select index. Beta 10 appends a new segmented VFD with tapered luminous electrodes and visible inactive diagonal/center electrodes. Beta 11 uses twelve project-generated VFD PNGs through the existing tiled artwork pipeline, with the procedural renderer retained for missing artwork in optional local builds and special glyphs. In 12-hour mode the center panel is drawn procedurally for AM/PM. Both faces use the existing time, blinking colon and brightness settings. Beta 12 appends VFD Matrix, with a separate twelve-image set and a procedural fallback for special glyphs. Update to a complete beta 13 package containing both VFD sets; the beta 12 build exceeded the application partition on the tested 4 MB ESP32. VFD Matrix also draws its AM/PM center procedurally. Existing automations explicitly naming the beta 9 VFD should use Digital Glow to retain that appearance; the name VFD now selects the new design. Brightness scales pixel colors rather than the physical backlight.
 
 | Physical button | Function |
 | --- | --- |

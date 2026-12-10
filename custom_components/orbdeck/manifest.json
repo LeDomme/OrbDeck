@@ -1,7 +1,7 @@
 {
   "domain": "orbdeck",
   "name": "OrbDeck",
-  "version": "0.4.0b12",
+  "version": "0.4.0b13",
   "documentation": "https://github.com/LeDomme/OrbDeck/blob/main/docs/home-assistant.md",
   "issue_tracker": "https://github.com/LeDomme/OrbDeck/issues",
   "codeowners": [

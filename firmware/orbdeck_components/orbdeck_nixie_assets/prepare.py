@@ -1,37 +1,16 @@
 #!/usr/bin/env python3
 """Prepare clock artwork at ESPHome code generation or for a local header."""
 import argparse
-import hashlib
 from pathlib import Path
-from urllib.request import urlopen
 from PIL import Image
 try:
     from .codec import compress_raw
 except ImportError:  # standalone maintenance script
     from codec import compress_raw
-from io import BytesIO
 
-REV = "f51d49aea68df3f6b7256d2e73ed31d5a5175df2"
-BASE = f"https://raw.githubusercontent.com/brettdottech/info-orbs/{REV}/images/ClockWidget/nixie.no-holes"
-FILES = {
-    "0": "9edb9ac181f824ac1d1cec25f28d6202e5dca081",
-    "1": "7e1c767cd940cae08b02d023061bbb8fab010ef7",
-    "2": "7dc839cc330edc4e9763b062a5ae9a49454c297e",
-    "3": "7cca056aaca6cc6d49c761a5665c59c2fb40ed9b",
-    "4": "6dbfc4059fd8d395ec172f2227a7d4db913ee889",
-    "5": "17305baf930b31d0abc57d7b5250707910161f5c",
-    "6": "df6006a45a05cc16c2f7a3a731e16d9c2e9e9fb2",
-    "7": "554009ee8c64e46e66f3ece246cfba7c50ac4114",
-    "8": "cb8b11b5eb1e2e0751f774817169773f0088ae9e",
-    "9": "cab95a12d856b14e61cef43dfbbacf3601396289",
-    "colon_on": "a4c04fc0bcc385913c57044ce55628113afba266",
-    "colon_off": "87f1b7f03b9fb5526ef1c960b2d0eff2fd30bb17",
-}
+FILES = tuple(str(i) for i in range(10)) + ("colon_on", "colon_off")
 ROOT = Path(__file__).resolve().parents[3]
 OUT = ROOT / "firmware" / "clock_assets_generated.h"
-
-def git_sha(data):
-    return hashlib.sha1(f"blob {len(data)}\0".encode() + data).hexdigest()
 
 def array(name, values, ctype="uint8_t"):
     return f"inline constexpr {ctype} {name}[] = {{\n" + "\n".join(
@@ -70,10 +49,9 @@ def encode_glyph(parts, name, image, source_size):
     parts.append(array("offsets_" + name, offsets, "uint16_t"))
     return len(packed) + len(palette) + 2 * len(offsets)
 
-def build_header(root=ROOT, cache=None, source_size=None, require_all=False):
+def build_header(root=ROOT, source_size=None, require_all=False):
     """Return generated C++ and exact packed byte count; never modify a Git checkout."""
     root = Path(root)
-    cache = Path(cache) if cache is not None else root / "assets" / "nixie-local"
     optional = {}
     for style, directory in [("hd", root / "assets" / "nixie-hd"), ("glow", root / "assets" / "nixie"), ("vfd", root / "assets" / "vfd"), ("vfd_matrix", root / "assets" / "vfd-matrix")]:
         files = [directory / f"{name}.png" for name in FILES]
@@ -85,46 +63,29 @@ def build_header(root=ROOT, cache=None, source_size=None, require_all=False):
         raise RuntimeError("The OrbDeck package is missing a generated Nixie or VFD PNG set. Use a complete package revision.")
     source_size = source_size or (160 if "glow" in optional else 240)
     print(f"Stored artwork: {source_size}x{source_size}; display output: 240x240")
-    cache.mkdir(parents=True, exist_ok=True)
     parts = [
         '#pragma once\n#include <algorithm>\n#include <cstdint>\n#include <cstring>\n#include "esphome/components/display/display.h"\n',
-        "// Local conversion of original Info Orbs artwork, pinned revision " + REV + "\n",
-        "// Do not redistribute original assets without verifying artwork provenance and rights.\n",
+        "// Generated from project-owned clock artwork; no upstream JPEGs.\n",
         "namespace orbdeck {\n",
         f"inline constexpr int NIXIE_SOURCE_SIZE = {source_size};\n",
         "struct NixieGlyph { const uint8_t *pixels; const uint8_t *palette; const uint16_t *offsets; };\n",
     ]
     total = 0
-    for name, sha in FILES.items():
-        path = cache / f"{name}.jpg"
-        if path.exists():
-            data = path.read_bytes()
-        else:
-            with urlopen(f"{BASE}/{name}.jpg", timeout=30) as response:
-                data = response.read(1000000)
-        if git_sha(data) != sha:
-            raise RuntimeError(f"Git blob hash mismatch for {name}; remove invalid cache file if present")
-        if not path.exists():
-            temporary = path.with_suffix(".tmp")
-            temporary.write_bytes(data)
-            temporary.replace(path)
-        with Image.open(BytesIO(data)) as original:
-            total += encode_glyph(parts, "original_" + name, original, source_size)
-        print(f"Prepared original {name}.jpg")
     for style, files in optional.items():
         for name, path in zip(FILES, files):
             with Image.open(path) as image:
                 total += encode_glyph(parts, style + "_" + name, image, source_size)
             print(f"Prepared {style} {name}.png")
-    for style in ["original", *optional]:
+    for style in optional:
         parts.append("inline constexpr NixieGlyph nixie_" + style + "[] = {" + ",".join(
             "{pixels_" + style + "_" + n + ",palette_" + style + "_" + n + ",offsets_" + style + "_" + n + "}"
             for n in FILES
         ) + "};\n")
     for style in ["hd", "glow"]:
-        if style not in optional:
-            print(f"No {style} assets; that face will use original graphics")
-            parts.append(f"inline constexpr auto &nixie_{style} = nixie_original;\n")
+        if style in optional:
+            parts.append(f"#define ORBDECK_HAS_NIXIE_{style.upper()}_ARTWORK 1\n")
+        else:
+            print(f"No {style} assets; that face will use procedural rendering")
     if "vfd" in optional:
         parts.append("#define ORBDECK_HAS_VFD_ARTWORK 1\n")
     if "vfd_matrix" in optional:
@@ -200,15 +161,20 @@ inline void draw_nixie_group(esphome::display::Display *const panels[5],
     int glyph = glyphs[slot];
     if (glyph == 13 && face != 8 && face != 9) glyph = 11;
     if (glyph < 0 || glyph >= 12) continue;
-#ifdef ORBDECK_HAS_VFD_MATRIX_ARTWORK
-    if (face == 9) assets[slot] = &nixie_vfd_matrix[glyph];
-    else
+    // Face 0 retains its legacy name/index and uses the procedural fallback.
+#ifdef ORBDECK_HAS_NIXIE_HD_ARTWORK
+    if (face == 3) assets[slot] = &nixie_hd[glyph];
+#endif
+#ifdef ORBDECK_HAS_NIXIE_GLOW_ARTWORK
+    if (face == 4) assets[slot] = &nixie_glow[glyph];
 #endif
 #ifdef ORBDECK_HAS_VFD_ARTWORK
     if (face == 8) assets[slot] = &nixie_vfd[glyph];
-    else
 #endif
-    assets[slot] = face == 4 ? &nixie_glow[glyph] : face == 3 ? &nixie_hd[glyph] : &nixie_original[glyph];
+#ifdef ORBDECK_HAS_VFD_MATRIX_ARTWORK
+    if (face == 9) assets[slot] = &nixie_vfd_matrix[glyph];
+#endif
+    if (!assets[slot]) continue;
     const auto *palette = assets[slot]->palette;
     for (int i = 0; i < 256; ++i) {
       const unsigned r = palette[3*i] * brightness / 100;
