@@ -7,6 +7,7 @@
 #include "scene_state.h"
 #include "widget_state.h"
 #include "widget_layout.h"
+#include "clock_vfd.h"
 
 namespace orbdeck {
 
@@ -307,6 +308,28 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
   const int glyph = frame.glyph[slot];
   if (frame.face == NOTIFICATION_FACE) {
     draw_notification(d, glyph, bright);
+    return;
+  }
+  if (frame.face == VFD_FACE) {
+    // Layered phosphor-like bars and a cyan-green center, no image assets.
+    const auto halo = dim(Color(0,48,43),bright);
+    const auto glow = dim(Color(25,184,148),bright);
+    const auto core = dim(Color(154,255,218),bright);
+    const auto off = dim(Color(4,18,17),bright);
+    if (slot == 2) {
+      for (int y : {87,153}) {
+        if (glyph == COLON_ON) {
+          d.filled_circle(120,y,14,halo);
+          d.filled_circle(120,y,11,glow);
+          d.filled_circle(120,y,8,core);
+        } else {
+          d.filled_circle(120,y,11,off);
+        }
+      }
+      draw_ampm(d,frame.ampm,core);
+    } else if (glyph != BLANK) {
+      draw_vfd_segments(d, vfd_mask(glyph, glyph == DASH), halo, glow, core, off);
+    }
     return;
   }
   const bool nixie = is_nixie_face(frame.face);

@@ -8,10 +8,26 @@ namespace orbdeck {
 // Keep existing face indices stable: ESPHome restores the selected index.
 inline constexpr int NOTIFICATION_FACE = 5;
 inline constexpr int WIDGET_FACE = 6;
+inline constexpr int VFD_FACE = 7;
 inline constexpr const char *FACE_NAMES[] = {
-    "Nixie Info Orb", "Digital", "Test Pattern", "Nixie HD", "Nixie"
+    "Nixie Info Orb", "Digital", "Test Pattern", "Nixie HD", "Nixie", "VFD"
 };
 inline constexpr int FACE_COUNT = sizeof(FACE_NAMES) / sizeof(FACE_NAMES[0]);
+
+// ESPHome's persisted select index and the internal render face are distinct.
+// Append clock choices without renumbering the two transient render faces.
+inline constexpr int BASE_FACES[] = {0, 1, 2, 3, 4, VFD_FACE};
+static_assert(sizeof(BASE_FACES) / sizeof(BASE_FACES[0]) == FACE_COUNT);
+
+inline constexpr int base_face_from_index(int index) {
+  return index >= 0 && index < FACE_COUNT ? BASE_FACES[index] : 4;
+}
+
+inline constexpr int base_face_index(int face) {
+  for (int i = 0; i < FACE_COUNT; ++i)
+    if (BASE_FACES[i] == face) return i;
+  return -1;
+}
 
 enum class SceneLayer : uint8_t { BASE, OVERRIDE, NOTIFICATION };
 
@@ -45,7 +61,7 @@ class SceneState {
     if (timeout_s < 0 || timeout_s > 86400) return false;
     int face = -1;
     for (int i = 0; i < FACE_COUNT; ++i) {
-      if (name == FACE_NAMES[i]) { face = i; break; }
+      if (name == FACE_NAMES[i]) { face = BASE_FACES[i]; break; }
     }
     if (name == "Widgets") face = WIDGET_FACE;
     if (face < 0) return false;
@@ -81,7 +97,7 @@ class SceneState {
     notification_.expire(now);
     if (notification_.active) return {NOTIFICATION_FACE, SceneLayer::NOTIFICATION};
     if (override_.active) return {override_face_, SceneLayer::OVERRIDE};
-    return {base >= 0 && base < FACE_COUNT ? base : 4, SceneLayer::BASE};
+    return {base_face_index(base) >= 0 ? base : 4, SceneLayer::BASE};
   }
 
   const char *message() const { return message_; }
@@ -101,9 +117,10 @@ inline SceneState &scene_state() {
   return state;
 }
 inline const char *scene_name(int face) {
+  const int index = base_face_index(face);
   return face == NOTIFICATION_FACE ? "Notification" :
          face == WIDGET_FACE ? "Widgets" :
-         face >= 0 && face < FACE_COUNT ? FACE_NAMES[face] : "Unknown";
+         index >= 0 ? FACE_NAMES[index] : "Unknown";
 }
 inline const char *layer_name(SceneLayer layer) {
   switch (layer) {

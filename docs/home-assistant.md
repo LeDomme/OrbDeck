@@ -103,3 +103,8 @@ The rotation dialog loads saved shared scene names and each OrbDeck config entry
 ## Rotation handoff (0.4.0 beta 7)
 
 The companion prepares all five slot payloads before sending `set_widget_scene` to supported firmware. The firmware validates every slot in a copy of the live widget state, then commits the state and renews the widget override before rendering. Invalid batches leave the previous scene unchanged. The five-panel SPI redraw remains serial. The five-second timeout margin is only a fail-safe; a stalled or disconnected HA still returns to the clock after expiry. Earlier firmware remains usable with sequential updates but can show intermediate mixed frames. Update the firmware via Device Builder and the companion via Marketplace to test the complete fix.
+
+
+## VFD clock (0.4.0 beta 9)
+
+Update the ESPHome package to beta 9 to access VFD in the native Clock Face select. The procedural cyan-green clock supports the existing brightness, 12/24-hour format and base-clock rotation step. It can also be selected via the native set_scene_override action with `face_name: VFD`. Notification and widget priorities are unchanged. Existing saved clock select indices are preserved. No new companion behavior or additional assets are required. Physical appearance and build measurements are pending.

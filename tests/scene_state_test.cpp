@@ -40,4 +40,25 @@ int main() {
   assert(s.notify(std::string("HELLO"), 2, 0));
   assert(s.resolve(4, 1500).face == NOTIFICATION_FACE);
   assert(s.resolve(3, 2000).face == 3);
+
+  // The added clock select option does not collide with transient face IDs.
+  for (int i = 0; i < 5; ++i) assert(base_face_from_index(i) == i);
+  assert(base_face_from_index(5) == VFD_FACE);
+  assert(base_face_from_index(-1) == 4 && base_face_from_index(6) == 4);
+  assert(base_face_index(NOTIFICATION_FACE) == -1);
+  assert(base_face_index(WIDGET_FACE) == -1);
+  assert(base_face_index(VFD_FACE) == 5);
+  assert(std::string(scene_name(VFD_FACE)) == "VFD");
+  assert(std::string(scene_name(NOTIFICATION_FACE)) == "Notification");
+  assert(std::string(scene_name(WIDGET_FACE)) == "Widgets");
+  assert(s.resolve(VFD_FACE, 3000).face == VFD_FACE);
+  assert(s.resolve(NOTIFICATION_FACE, 3000).face == 4);
+  assert(s.set_override(std::string("VFD"), 5, 4000));
+  assert(s.resolve(4, 4001).face == VFD_FACE);
+  assert(s.resolve(4, 9000).face == 4);
+  assert(s.set_override(std::string("Widgets"), 5, 10000));
+  assert(s.notify(std::string("TEST"), 1, 10000));
+  assert(s.resolve(VFD_FACE, 10001).face == NOTIFICATION_FACE);
+  assert(s.resolve(VFD_FACE, 11000).face == WIDGET_FACE);
+  assert(s.resolve(VFD_FACE, 15000).face == VFD_FACE);
 }

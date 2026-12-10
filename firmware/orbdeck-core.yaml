@@ -22,6 +22,7 @@ esphome:
     - scene_state.h
     - widget_state.h
     - widget_layout.h
+    - clock_vfd.h
     - clock_renderer.h
     - ${nixie_assets_header}
   on_boot:
@@ -242,6 +243,7 @@ select:
       - Test Pattern
       - Nixie HD
       - Nixie
+      - VFD
     initial_option: Nixie
     optimistic: true
     restore_value: true
@@ -511,7 +513,7 @@ script:
       - lambda: |-
           const auto old = orbdeck::clock_frame();
           const auto now = id(wall_clock).now();
-          const int base = id(clock_face).active_index().value_or(4);
+          const int base = orbdeck::base_face_from_index(id(clock_face).active_index().value_or(4));
           const uint32_t tick = millis();
           orbdeck::widget_state().expire(tick);
           const auto choice = orbdeck::scene_state().resolve(base, tick);

@@ -1,11 +1,18 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 9 — Procedural VFD clock
+
+- Add a cyan-green vacuum-fluorescent-inspired clock with layered beveled segments, dim inactive bars and a glowing blinking colon. Supports 12/24-hour time, AM/PM and software brightness.
+- Append the VFD choice without changing existing persisted clock select indices or internal notification/widget face IDs. Support native temporary VFD overrides and clock rotation steps.
+- Render using simple fixed geometry, without additional artwork, framebuffers or dynamic allocations. Host geometry and scene compatibility tests added; firmware compilation, flash usage and physical appearance remain to be verified.
+- Beta 8 restart restoration and manual off persistence confirmed by the tester. No companion behavior changes in beta 9; the version is aligned with the firmware release.
+
 ## 0.4.0 beta 8 — Persistent rotation enable state
 
 - Remember the enabled/off state independently for each OrbDeck config entry; keep the runtime step and timer volatile.
 - Restore enabled rotations from the first step on the regular 15-second heartbeat, retrying if ESPHome is not ready. Preserve the user's state on HA shutdown or integration unload.
 - Persist explicit stops, manual scene overrides and changed playlists; expose `rotation_pending` while waiting to restore. Older installations start off until enabled once.
-- Add restart, retry, cancellation, invalid-playlist and persistence regression tests. No firmware update required. Beta 8 tests and practical validation pending.
+- Add restart, retry, cancellation, invalid-playlist and persistence regression tests. No firmware update required. Beta 8 restart restoration and manual off persistence confirmed by the tester; delayed connection and multi-device behavior remain separate acceptance checks.
 - Beta 7 navigation and glitch-free rotation transitions confirmed by the tester on physical hardware.
 
 ## 0.4.0 beta 7 — Navigation and rotation transitions

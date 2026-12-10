@@ -83,7 +83,7 @@ The generated header and original JPEGs remain ignored by Git. Original, soft-gl
 
 Time is synchronized through SNTP (ESPHome default NTP servers) and the Home Assistant native API time platform. Both update the same system clock and use the explicit configured timezone (override with `-s clock_timezone Europe/Berlin`). The API requests time on authenticated connection; SNTP remains independent if HA is unavailable. Sync logs report the source and milliseconds since boot. Faster initial time display was confirmed on one physical installation. Before the first valid time, the clock shows dashes. Both time synchronization callbacks request a clock refresh in addition to the 250 ms polling check. The center colon blinks once per second; only changed orbs redraw. The local clock keeps running after sync during temporary WLAN or HA loss. The 12h digital view shows AM/PM; the original-style Nixie view matches the upstream behavior without AM/PM. Brightness scales pixel colors, not the physical backlight.
 
-Home Assistant: Clock Face (Nixie Info Orb / Digital / Test Pattern / Nixie HD / Nixie), Clock Format (24h / 12h), Clock Brightness (10–100%), Redraw Displays and the existing diagnostic sensors. The three persistent preferences are saved through ESPHome with a one-minute flash write interval. Left/right decrease/increase brightness; middle cycles faces. These preview button assignments may be revised as scene controls evolve.
+Home Assistant: Clock Face (Nixie Info Orb / Digital / Test Pattern / Nixie HD / Nixie / VFD in beta 9), Clock Format (24h / 12h), Clock Brightness (10–100%), Redraw Displays and the existing diagnostic sensors. The three persistent preferences are saved through ESPHome with a one-minute flash write interval. Left/right decrease/increase brightness; middle cycles faces. These preview button assignments may be revised as scene controls evolve.
 
 Preview acceptance: check automatic first time display after power-on, time and DST, Nixie/digital/test switching, image orientation and colors, full redraw timing, connected heap, all button actions, preference restoration after at least one minute, and continued ticking after disconnecting Wi-Fi. Test both the procedural and locally generated asset build before release.
 
@@ -100,7 +100,7 @@ data:
   timeout_s: 30
 ```
 
-Allowed face names: Nixie Info Orb, Digital, Test Pattern, Nixie HD, Nixie, Widgets. Timeout range: 0–86400 seconds; 0 means until cleared or rebooted.
+Allowed face names: Nixie Info Orb, Digital, Test Pattern, Nixie HD, Nixie, VFD (beta 9 firmware), Widgets. Timeout range: 0–86400 seconds; 0 means until cleared or rebooted.
 
 ```yaml
 action: esphome.orbdeck_test_show_notification
@@ -205,3 +205,8 @@ Existing color arguments accept the original names or `#RRGGBB` (case-insensitiv
 ## Complete widget scene action (beta 7)
 
 `set_widget_scene` takes five entries in each of `widget_kinds`, `widget_labels`, `widget_values`, `widget_units`, `widget_colors`, `widget_progress`, and `widget_counts`, plus a flattened `widget_samples` array (up to 160 normalized points), `ttl_s` and a positive `timeout_s`. Kinds are sensor, gauge, progress, status, graph, clear, or empty:MODE. Empty values use the existing empty-text contract. Counts are zero outside graph slots. Validation uses a copy of the existing WidgetState; a malformed batch changes nothing. A successful batch replaces the five logical slots and sets the Widgets override before one render pass. Physical panels are still updated sequentially. Host tests and pinned firmware compilation are required before hardware validation.
+
+
+## Procedural VFD face (beta 9)
+
+The original five clock select indices remain unchanged. VFD is appended at select index 5 and mapped to render face 7, preserving transient IDs 5 and 6. The renderer uses fixed beveled segment geometry in `firmware/clock_vfd.h`, four brightness-scaled colors and a three-layer colon. No PNG, additional framebuffer or heap allocation is needed by the VFD geometry. Run the existing scene-state test plus `g++ -std=c++17 -Wall -Wextra -pedantic tests/clock_vfd_test.cpp -o /tmp/orbdeck-vfd-test && /tmp/orbdeck-vfd-test`. Verify the pinned ESPHome build, application partition usage and heap diagnostics on hardware. Check 12/24-hour time, brightness, blank leading digit, notifications, temporary override, rotation and return to existing faces. Physical performance and appearance remain unverified.
