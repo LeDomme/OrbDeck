@@ -8,6 +8,7 @@ import re
 from .const import GRAPH_PERIODS, KINDS
 from .colors import normalize_color
 from .options import normalize_slot
+from .rotation import normalize_rotation
 from .scenes import MAX_SCENES, load_scenes, new_scene_id, scene_name_error, scene_options
 
 
@@ -76,3 +77,21 @@ def delete_layout(scenes, scene_id):
     result = deepcopy(scenes)
     del result[scene_id]
     return result
+
+
+def rotation_revision(options):
+    """Fingerprint only persistent playlist inputs, not unrelated options."""
+    return options_revision({
+        "rotation": options.get("rotation", []),
+        "catalog_rotation": options.get("catalog_rotation", False),
+    })
+
+
+def save_rotation_options(options, scenes, steps, revision):
+    """Validate a playlist and preserve all unrelated device options."""
+    if revision != rotation_revision(options):
+        raise ValueError("rotation_conflict")
+    normalized, error = normalize_rotation(steps, scenes)
+    if error:
+        raise ValueError(error)
+    return {**options, "rotation": normalized, "catalog_rotation": True}

@@ -66,3 +66,32 @@ class EditorTest(unittest.TestCase):
             editor.delete_layout(scenes, "default")
         with self.assertRaisesRegex(ValueError, "unknown_scene"):
             editor.delete_layout(scenes, "missing")
+
+
+    def test_rotation_options_preserve_other_device_settings(self):
+        old = {"rotation": [{"scene_id": "default", "duration": 30}],
+               "slots": {"1": {"kind": "sensor"}}, "unrelated": "keep"}
+        scenes = {"default": {"name": "Default", "slots": {}}}
+        steps = [{"scene_id": "__clock__", "duration": 120},
+                 {"scene_id": "default", "duration": 20},
+                 {"scene_id": "default", "duration": 15}]
+        result = editor.save_rotation_options(old, scenes, steps,
+                                              editor.rotation_revision(old))
+        self.assertEqual(result["rotation"], steps)
+        self.assertTrue(result["catalog_rotation"])
+        self.assertEqual(result["slots"], old["slots"])
+        self.assertEqual(result["unrelated"], "keep")
+        self.assertNotEqual(editor.rotation_revision(old), editor.rotation_revision(result))
+        self.assertNotIn("catalog_rotation", old)
+
+    def test_rotation_rejects_stale_revision_and_invalid_steps(self):
+        old = {"rotation": []}
+        scenes = {"default": {"name": "Default", "slots": {}}}
+        revision = editor.rotation_revision(old)
+        with self.assertRaisesRegex(ValueError, "rotation_conflict"):
+            editor.save_rotation_options(old, scenes, [], "stale")
+        with self.assertRaisesRegex(ValueError, "invalid_rotation_scene"):
+            editor.save_rotation_options(old, scenes, [{"scene_id": "missing", "duration": 30}], revision)
+        with self.assertRaisesRegex(ValueError, "invalid_rotation_duration"):
+            editor.save_rotation_options(old, scenes, [{"scene_id": "default", "duration": 4}], revision)
+        self.assertEqual(editor.save_rotation_options(old, scenes, [], revision)["rotation"], [])

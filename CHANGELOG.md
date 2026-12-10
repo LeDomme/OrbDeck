@@ -1,9 +1,15 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 6 — Per-device rotation editor
+
+- Configure individual device playlists from the designer: choose a device, add/remove/reorder clock or shared scene steps, set durations and save independently of scene drafts.
+- Reuse existing rotation validation and config-entry options. Check catalog and playlist revisions before saving; refresh only the selected loaded dispatcher. Existing native options and HA rotation switch remain available.
+- Beta 5 scene deletion confirmed by the tester. Beta 6 practical validation pending; no firmware or scene-schema changes.
+
 ## 0.4.0 beta 5 — Shared scene deletion
 
 - Delete saved scenes directly in the designer with an explicit confirmation, stale-revision protection and last-scene protection. Reuse shared catalog persistence and existing device/rotation handling.
-- Beta 4 graph preview and Auto scale layout confirmed by the tester. Beta 5 deletion requires practical validation; no firmware or scene-schema changes.
+- Beta 4 graph preview and Auto scale layout confirmed by the tester. Beta 5 deletion confirmed by the tester; no firmware or scene-schema changes.
 
 ## 0.4.0 beta 4 — Recorder graph preview
 

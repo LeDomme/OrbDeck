@@ -95,3 +95,9 @@ console.log("Firmware preview geometry, font, RGB565 and widget raster tests pas
   assert.equal(updates,2);
   console.log("Recorder preview history cache and fallback tests passed.");
 })().catch(err=>{console.error(err);process.exitCode=1;});
+
+
+assert.deepEqual(json('(()=>{const s=["a","b","c"];moveRotationStep(s,1,-1);moveRotationStep(s,1,1);return s;})()'),["b","c","a"]);
+assert.equal(run('moveRotationStep(["a"],0,-1)'),false);
+assert.equal(run('moveRotationStep(["a"],0,1)'),false);
+console.log("Rotation step ordering tests passed.");
