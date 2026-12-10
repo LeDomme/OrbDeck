@@ -5,19 +5,24 @@
 
 namespace orbdeck {
 
-// Keep existing face indices stable: ESPHome restores the selected index.
+// Keep internal render IDs stable; persisted preferences store these IDs.
 inline constexpr int NOTIFICATION_FACE = 5;
 inline constexpr int WIDGET_FACE = 6;
 inline constexpr int DIGITAL_GLOW_FACE = 7;
 inline constexpr int VFD_FACE = 8;
 inline constexpr const char *FACE_NAMES[] = {
-    "Nixie Info Orb", "Digital", "Test Pattern", "Nixie HD", "Nixie", "Digital Glow", "VFD"
+    "Digital", "Test Pattern", "Nixie HD", "Nixie", "Digital Glow", "VFD"
 };
 inline constexpr int FACE_COUNT = sizeof(FACE_NAMES) / sizeof(FACE_NAMES[0]);
 
-// ESPHome's persisted select index and the internal render face are distinct.
-// Append clock choices without renumbering the two transient render faces.
-inline constexpr int BASE_FACES[] = {0, 1, 2, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE};
+// The visible select index and the stable render face are distinct.
+inline constexpr int BASE_FACES[] = {1, 2, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE};
+// Versioned preference key: separate from the legacy ESPHome index preference.
+inline constexpr uint32_t CLOCK_FACE_PREF_VERSION = 0x4F524231u;
+inline constexpr int face_from_legacy_index(size_t index) {
+  // Beta 14 and earlier: 0 was the removed original clock; 7 was VFD Matrix.
+  return index >= 1 && index <= 6 ? BASE_FACES[index - 1] : 4;
+}
 static_assert(sizeof(BASE_FACES) / sizeof(BASE_FACES[0]) == FACE_COUNT);
 
 inline constexpr int base_face_from_index(int index) {

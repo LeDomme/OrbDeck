@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 15 — Remove legacy clock option
+
+- Remove Nixie Info Orb from the native Clock Face menu and override names; keep both approved Nixie styles and Test Pattern.
+- Preserve remaining render IDs and the entity name. Migrate the legacy ESPHome index preference to a versioned stable render ID preference; removed or invalid selections fall back to Nixie.
+- Keep all 36 project artwork files, brightness and clock format unchanged. Update explicit legacy automation values to Nixie. Build and on-device preference migration validation pending.
+
 ## 0.4.0 beta 14 — Remove VFD Matrix
 
 - Remove the experimental matrix clock after the tester rejected its appearance on hardware. Delete its twelve source PNGs, build-time assets, fallback renderer and select option.

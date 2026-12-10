@@ -42,17 +42,23 @@ int main() {
   assert(s.resolve(3, 2000).face == 3);
 
   // The added clock select option does not collide with transient face IDs.
-  for (int i = 0; i < 5; ++i) assert(base_face_from_index(i) == i);
-  assert(base_face_from_index(5) == DIGITAL_GLOW_FACE);
-  assert(base_face_from_index(6) == VFD_FACE);
-  // A restored index from the removed matrix face falls back to Nixie.
-  assert(base_face_from_index(7) == 4);
+  for (int i = 0; i < 4; ++i) assert(base_face_from_index(i) == i + 1);
+  assert(base_face_from_index(4) == DIGITAL_GLOW_FACE);
+  assert(base_face_from_index(5) == VFD_FACE);
+  assert(base_face_from_index(6) == 4);
+  assert(base_face_index(0) == -1);
+  assert(face_from_legacy_index(0) == 4);
+  for (size_t i = 1; i <= 6; ++i)
+    assert(face_from_legacy_index(i) == base_face_from_index(static_cast<int>(i - 1)));
+  assert(face_from_legacy_index(7) == 4);
+  assert(face_from_legacy_index(999) == 4);
+  assert(!s.set_override(std::string("Nixie Info Orb"), 1, 1800));
   assert(base_face_index(9) == -1);
   assert(base_face_from_index(-1) == 4 && base_face_from_index(8) == 4);
   assert(base_face_index(NOTIFICATION_FACE) == -1);
   assert(base_face_index(WIDGET_FACE) == -1);
-  assert(base_face_index(DIGITAL_GLOW_FACE) == 5);
-  assert(base_face_index(VFD_FACE) == 6);
+  assert(base_face_index(DIGITAL_GLOW_FACE) == 4);
+  assert(base_face_index(VFD_FACE) == 5);
   assert(std::string(scene_name(DIGITAL_GLOW_FACE)) == "Digital Glow");
   assert(s.set_override(std::string("Digital Glow"), 1, 2000));
   assert(s.resolve(4, 2001).face == DIGITAL_GLOW_FACE);

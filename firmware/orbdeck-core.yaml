@@ -36,6 +36,20 @@ esphome:
             id(orb_3).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
             id(orb_4).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
             id(orb_5).set_init_sequence(orbdeck::panel_init_sequence, sizeof(orbdeck::panel_init_sequence));
+    - priority: 700
+      then:
+        - lambda: |-
+            auto pref = id(clock_face).make_entity_preference<int>(orbdeck::CLOCK_FACE_PREF_VERSION);
+            int face = 4;
+            if (!pref.load(&face)) {
+              auto legacy = id(clock_face).make_entity_preference<size_t>();
+              size_t old_index = 0;
+              if (legacy.load(&old_index)) face = orbdeck::face_from_legacy_index(old_index);
+              pref.save(&face);
+            }
+            int index = orbdeck::base_face_index(face);
+            if (index < 0) index = orbdeck::base_face_index(4);
+            id(clock_face).publish_state(static_cast<size_t>(index));
     - priority: -100
       then:
         - script.execute:
@@ -239,7 +253,6 @@ select:
     id: clock_face
     name: "Clock Face"
     options:
-      - Nixie Info Orb
       - Digital
       - Test Pattern
       - Nixie HD
@@ -248,7 +261,15 @@ select:
       - VFD
     initial_option: Nixie
     optimistic: true
-    restore_value: true
+    restore_value: false
+    set_action:
+      - lambda: |-
+          const auto index = id(clock_face).index_of(x.c_str());
+          if (index.has_value()) {
+            int face = orbdeck::base_face_from_index(*index);
+            auto pref = id(clock_face).make_entity_preference<int>(orbdeck::CLOCK_FACE_PREF_VERSION);
+            pref.save(&face);
+          }
 
   - platform: template
     id: clock_format
@@ -515,7 +536,7 @@ script:
       - lambda: |-
           const auto old = orbdeck::clock_frame();
           const auto now = id(wall_clock).now();
-          const int base = orbdeck::base_face_from_index(id(clock_face).active_index().value_or(4));
+          const int base = orbdeck::base_face_from_index(id(clock_face).active_index().value_or(orbdeck::base_face_index(4)));
           const uint32_t tick = millis();
           orbdeck::widget_state().expire(tick);
           const auto choice = orbdeck::scene_state().resolve(base, tick);

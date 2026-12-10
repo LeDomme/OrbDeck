@@ -118,3 +118,8 @@ Historical experiment: VFD Matrix was available in beta 12 and 13, but was remov
 ## Flash reduction (beta 13)
 
 The legacy Nixie Info Orb selection keeps its name and index but now uses the procedural clock instead of upstream JPEG artwork. All four project artwork faces and their settings remain unchanged. This avoids renumbering persisted selections; no migration is required. The tester subsequently rejected VFD Matrix on hardware; beta 14 retains three project artwork faces.
+
+
+## Remove legacy Nixie menu entry (beta 15)
+
+The native Clock Face now lists Digital, Test Pattern, Nixie HD, Nixie, Digital Glow and VFD. Saved selections migrate to stable render IDs on boot; the removed legacy face defaults to Nixie. Replace any explicit Nixie Info Orb automation value with Nixie. No companion behavior change is required.

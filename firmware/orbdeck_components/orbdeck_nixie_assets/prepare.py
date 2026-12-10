@@ -159,7 +159,6 @@ inline void draw_nixie_group(esphome::display::Display *const panels[5],
     int glyph = glyphs[slot];
     if (glyph == 13 && face != 8) glyph = 11;
     if (glyph < 0 || glyph >= 12) continue;
-    // Face 0 retains its legacy name/index and uses the procedural fallback.
 #ifdef ORBDECK_HAS_NIXIE_HD_ARTWORK
     if (face == 3) assets[slot] = &nixie_hd[glyph];
 #endif
