@@ -8,6 +8,7 @@
 #include "widget_state.h"
 #include "widget_layout.h"
 #include "clock_vfd.h"
+#include "clock_vfd_segment.h"
 
 namespace orbdeck {
 
@@ -310,7 +311,7 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     draw_notification(d, glyph, bright);
     return;
   }
-  if (frame.face == VFD_FACE) {
+  if (frame.face == DIGITAL_GLOW_FACE) {
     // Layered phosphor-like bars and a cyan-green center, no image assets.
     const auto halo = dim(Color(0,48,43),bright);
     const auto glow = dim(Color(25,184,148),bright);
@@ -329,6 +330,31 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
       draw_ampm(d,frame.ampm,core);
     } else if (glyph != BLANK) {
       draw_vfd_segments(d, vfd_mask(glyph, glyph == DASH), halo, glow, core, off);
+    }
+    return;
+  }
+  if (frame.face == VFD_FACE) {
+    // Smoked glass and the inactive electrodes of a 14-segment VFD.
+    d.fill(dim(Color(3,10,11),bright));
+    d.circle(120,120,110,dim(Color(12,26,27),bright));
+    const auto off = dim(Color(29,48,47),bright);
+    const auto ghost = dim(Color(19,33,33),bright);
+    const auto halo = dim(Color(8,48,45),bright);
+    const auto glow = dim(Color(53,201,180),bright);
+    const auto core = dim(Color(205,255,242),bright);
+    if (slot == 2) {
+      for (int y : {87,153}) {
+        if (glyph == COLON_ON) {
+          d.filled_circle(120,y,14,halo);
+          d.filled_circle(120,y,10,glow);
+          d.filled_circle(120,y,7,core);
+        } else {
+          d.filled_circle(120,y,9,off);
+        }
+      }
+      draw_ampm(d,frame.ampm,core);
+    } else {
+      draw_glass_vfd(d, vfd_mask(glyph, glyph == DASH), off, ghost, halo, glow, core);
     }
     return;
   }

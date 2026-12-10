@@ -29,7 +29,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 | Feature | What you can do |
 | --- | --- |
-| Clock | Three Nixie styles (automatic artwork in the development package), digital clock, procedural VFD clock (beta 9), 12/24-hour format and hardware test pattern |
+| Clock | Three Nixie styles (automatic artwork in the development package), digital clock, Digital Glow and segmented VFD clocks (beta 10), 12/24-hour format and hardware test pattern |
 | Local controls | Three physical buttons, persistent clock settings, software brightness from 10–100% |
 | Live widgets | Five independently configured sensor, gauge, progress, status or graph widgets |
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
@@ -141,10 +141,11 @@ The persistent base face is the view shown when no temporary override or notific
 | Nixie Info Orb | Original Info Orbs photographic design |
 | Nixie HD | Detailed mesh design |
 | Digital | Seven-segment clock |
-| VFD | Cyan-green phosphor-style beveled segments, procedural (beta 9) |
+| Digital Glow | Original beta 9 cyan-green beveled digital clock |
+| VFD | Smoked-glass 14-segment-inspired clock with tapered phosphor electrodes (beta 10) |
 | Test Pattern | Colored panels and dots for hardware diagnostics |
 
-Choose a face through the native ESPHome **Clock Face** select. Use **Clock Format** for 24h or 12h and **Clock Brightness** for 10–100% in ten-percent steps. Digital and VFD 12h modes show AM/PM; Nixie does not. VFD uses the existing clock time, blinking colon and brightness setting without additional artwork. Update the ESPHome package to beta 9 to access the new face; it is appended to the existing Clock Face options so saved selections remain compatible. Brightness scales pixel colors rather than the physical backlight.
+Choose a face through the native ESPHome **Clock Face** select. Use **Clock Format** for 24h or 12h and **Clock Brightness** for 10–100% in ten-percent steps. Digital, Digital Glow and VFD 12h modes show AM/PM; Nixie does not. The beta 9 VFD is renamed Digital Glow at the same saved select index. Beta 10 appends a new segmented VFD with tapered luminous electrodes and visible inactive diagonal/center electrodes. Both use the existing time, blinking colon and brightness settings without additional artwork. Update the ESPHome package to beta 10. Existing automations explicitly naming the beta 9 VFD should use Digital Glow to retain that appearance; the name VFD now selects the new design. Brightness scales pixel colors rather than the physical backlight.
 
 | Physical button | Function |
 | --- | --- |

@@ -1,10 +1,17 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 10 — Segmented glass VFD
+
+- Retain the beta 9 renderer unchanged as Digital Glow at select index 5. Append VFD at index 6 with a separate render ID.
+- Add a procedural smoked-glass, 14-segment-inspired clock with slanted tapered electrodes, split middle bars, visible inactive diagonal and center electrodes and layered cyan-white phosphor colors. Numeric digits use the existing seven-segment mask; additional electrodes are decorative and inactive.
+- Keep brightness, 12/24-hour time, AM/PM, notifications and clock rotation. No additional artwork or framebuffer. Explicit automation values named VFD now choose the new face; use Digital Glow for the previous appearance.
+- Add raster and face-selection regression tests. Firmware build, memory measurements and physical appearance remain pending. No companion behavior changes.
+
 ## 0.4.0 beta 9 — Procedural VFD clock
 
 - Add a cyan-green vacuum-fluorescent-inspired clock with layered beveled segments, dim inactive bars and a glowing blinking colon. Supports 12/24-hour time, AM/PM and software brightness.
 - Append the VFD choice without changing existing persisted clock select indices or internal notification/widget face IDs. Support native temporary VFD overrides and clock rotation steps.
-- Render using simple fixed geometry, without additional artwork, framebuffers or dynamic allocations. Host geometry and scene compatibility tests added; firmware compilation, flash usage and physical appearance remain to be verified.
+- Render using simple fixed geometry, without additional artwork, framebuffers or dynamic allocations. Host geometry and scene compatibility tests added. Beta 9 appearance confirmed on hardware by the tester, who requested a more authentic segmented VFD; exact memory measurements were not supplied.
 - Beta 8 restart restoration and manual off persistence confirmed by the tester. No companion behavior changes in beta 9; the version is aligned with the firmware release.
 
 ## 0.4.0 beta 8 — Persistent rotation enable state

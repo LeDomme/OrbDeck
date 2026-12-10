@@ -43,11 +43,16 @@ int main() {
 
   // The added clock select option does not collide with transient face IDs.
   for (int i = 0; i < 5; ++i) assert(base_face_from_index(i) == i);
-  assert(base_face_from_index(5) == VFD_FACE);
-  assert(base_face_from_index(-1) == 4 && base_face_from_index(6) == 4);
+  assert(base_face_from_index(5) == DIGITAL_GLOW_FACE);
+  assert(base_face_from_index(6) == VFD_FACE);
+  assert(base_face_from_index(-1) == 4 && base_face_from_index(7) == 4);
   assert(base_face_index(NOTIFICATION_FACE) == -1);
   assert(base_face_index(WIDGET_FACE) == -1);
-  assert(base_face_index(VFD_FACE) == 5);
+  assert(base_face_index(DIGITAL_GLOW_FACE) == 5);
+  assert(base_face_index(VFD_FACE) == 6);
+  assert(std::string(scene_name(DIGITAL_GLOW_FACE)) == "Digital Glow");
+  assert(s.set_override(std::string("Digital Glow"), 1, 2000));
+  assert(s.resolve(4, 2001).face == DIGITAL_GLOW_FACE);
   assert(std::string(scene_name(VFD_FACE)) == "VFD");
   assert(std::string(scene_name(NOTIFICATION_FACE)) == "Notification");
   assert(std::string(scene_name(WIDGET_FACE)) == "Widgets");

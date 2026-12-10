@@ -23,6 +23,7 @@ esphome:
     - widget_state.h
     - widget_layout.h
     - clock_vfd.h
+    - clock_vfd_segment.h
     - clock_renderer.h
     - ${nixie_assets_header}
   on_boot:
@@ -243,6 +244,7 @@ select:
       - Test Pattern
       - Nixie HD
       - Nixie
+      - Digital Glow
       - VFD
     initial_option: Nixie
     optimistic: true
