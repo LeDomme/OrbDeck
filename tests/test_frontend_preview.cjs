@@ -21,6 +21,9 @@ const datePreview=json('dateDisplay({date_language:"auto",color:"teal"},"Europe/
 assert.deepEqual({...datePreview,color:datePreview.color.toUpperCase()},{label:"SAMSTAG",value:"12.12.",unit:"2026",color:"#35D6CA"});
 assert.equal(json('dateDisplay({date_language:"en",color:"teal"},"UTC","de",new Date("2026-12-11T23:30:00Z"))').label,"FRIDAY");
 assert.equal(json('dateDisplay({},"Not/AZone","en")').empty,"NO DATA");
+assert.deepEqual(json('calendarDisplay({color:"teal"},{state:"off",attributes:{message:"Appointment",start_time:"2026-12-11T23:30:00Z"}},"Europe/Berlin")'),{label:"APPOINTMEN",value:"00:30",unit:"12.12.",color:"#35d6ca"});
+assert.deepEqual(json('calendarDisplay({label:"PRIVATE",color:"teal"},{state:"on",attributes:{message:"Secret",start_time:"2026-12-11",all_day:true}},"Europe/Berlin")'),{label:"PRIVATE",value:"ALL DAY",unit:"11.12.",color:"#35d6ca"});
+assert.equal(json('calendarDisplay({},{state:"off",attributes:{}},"UTC")').empty,"NO DATA");
 assert.ok(bands.WEATHER_UNIT[0]-bands.WEATHER_VALUE[1]>=7);
 assert.equal(run("fitWidgetText(2,TEXT_BANDS.WEATHER_UNIT).step"),2);
 assert.deepEqual(json("GAUGE_RING"),ring);

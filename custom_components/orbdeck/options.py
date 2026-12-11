@@ -1,6 +1,7 @@
 """Convert existing slot configurations to/from the single-page form."""
 
 import math
+import re
 
 from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS, DATE_LANGUAGES
 from .styles import MAX_STYLE_RULES, get_style_rules
@@ -58,6 +59,17 @@ def normalize_slot(data):
         return {"kind": "date", "date_language": language, "color": color}, None
     if kind not in KINDS or not data.get("entity_id"):
         return None, "entity_required"
+    if kind == "calendar":
+        entity = data["entity_id"]
+        if not isinstance(entity, str) or len(entity) > 255 or not re.fullmatch(r"calendar\.[a-z0-9_]+", entity):
+            return None, "invalid_calendar_entity"
+        color = normalize_color(data.get("color", "teal"))
+        if color is None:
+            return None, "invalid_color"
+        label = data.get("label", "")
+        if not isinstance(label, str) or len(label) > 10:
+            return None, "invalid_calendar_label"
+        return {"kind": "calendar", "entity_id": entity, "color": color, "label": label}, None
     if kind == "weather" and (not isinstance(data["entity_id"], str) or not data["entity_id"].startswith("weather.")):
         return None, "invalid_weather_entity"
     weather_period = data.get("weather_period", "current")

@@ -87,7 +87,8 @@ def _rule_selector(status):
 
 def _slot_schema(values):
     active = {"field": "kind", "operator": "not_eq", "value": "disabled"}
-    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather"]}
+    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "calendar"]}
+    unit_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather"]}
     numeric = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "graph", "weather"]}
     ranged = {"field": "kind", "operator": "in", "value": ["gauge", "progress", "graph"]}
     graph = {"field": "kind", "value": "graph"}
@@ -108,7 +109,7 @@ def _slot_schema(values):
         required("weather_period", default=values.get("weather_period", "current"), visible={"field": "kind", "value": "weather"}):
             selector.SelectSelector({"options": list(WEATHER_PERIODS), "translation_key": "weather_period"}),
         optional("label", default=values.get("label", ""), visible=entity_based): vol.All(str, vol.Length(max=10)),
-        optional("unit", default=values.get("unit", ""), visible=entity_based): vol.All(str, vol.Length(max=7)),
+        optional("unit", default=values.get("unit", ""), visible=unit_based): vol.All(str, vol.Length(max=7)),
         required("color", default=values.get("color", rgb_array("teal")), visible=active): _color_selector(),
         required("empty_mode", default=values.get("empty_mode", "no_data"),
                  visible={"field": "kind", "value": "disabled"}):

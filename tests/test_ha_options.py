@@ -13,6 +13,14 @@ from orbdeck_options_test.options import normalize_slot, slot_form_values
 
 
 class OptionsTest(unittest.TestCase):
+    def test_calendar(self):
+        data = {"kind": "calendar", "entity_id": "calendar.home", "color": "teal", "label": "PRIVATE"}
+        config, error = normalize_slot(data)
+        self.assertIsNone(error)
+        self.assertEqual(config, data)
+        self.assertEqual(normalize_slot({**data, "entity_id": "sensor.test"})[1], "invalid_calendar_entity")
+        self.assertEqual(normalize_slot({**data, "label": "12345678901"})[1], "invalid_calendar_label")
+
     def test_date_no_entity(self):
         for language in ("auto", "en", "de"):
             config, error = normalize_slot({"kind": "date", "date_language": language, "color": "teal"})

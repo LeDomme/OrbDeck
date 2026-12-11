@@ -20,6 +20,7 @@ from .formatting import finite_number, normalize_history, percent, pixel_text, p
 from .history import async_graph_history
 from .weather import async_daily_forecast, FORECAST_LABELS
 from .date_widget import date_fields
+from .calendar_widget import calendar_fields
 from .styles import resolve_style
 from .colors import legacy_color
 from .scenes import load_scenes
@@ -501,6 +502,21 @@ class OrbDeckDispatcher:
                 continue
             state = self.hass.states.get(cfg["entity_id"])
             kind = cfg["kind"]
+            if kind == "calendar":
+                fields = calendar_fields(state, ZoneInfo(self.hass.config.time_zone), cfg.get("label", ""))
+                if fields is None:
+                    if self.supports_extended_widgets():
+                        await send("set_empty_widget", {"slot": slot, "mode": "no_data", "empty_text": "", "ttl_s": TTL_SECONDS})
+                    else:
+                        await clear(slot)
+                        self._sent.pop(slot, None)
+                else:
+                    color = cfg.get("color", "teal")
+                    if not self.supports_extended_widgets():
+                        color = legacy_color(color)
+                    await send("set_widget_style", {"slot": slot, "kind": "sensor", **fields,
+                                                    "color": color, "progress": -1, "ttl_s": TTL_SECONDS})
+                continue
             period = cfg.get("weather_period", "current")
             if kind == "weather" and period in FORECAST_LABELS:
                 forecast = forecasts.get(cfg["entity_id"], {}).get(period)

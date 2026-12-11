@@ -212,6 +212,8 @@
       "invalid_weather_entity": "Select a weather entity.",
       "invalid_weather_period": "Select a valid weather period.",
       "invalid_date_language": "Select a valid weekday language.",
+      "invalid_calendar_entity": "Select a calendar entity.",
+      "invalid_calendar_label": "The label must contain at most 10 characters.",
       "invalid_range": "Maximum must be greater than minimum; both must be finite.",
       "invalid_thresholds": "Threshold must be finite.",
       "invalid_status_states": "States must be distinct and non-empty.",
@@ -247,7 +249,8 @@
         "status": "Status",
         "graph": "Graph",
         "weather": "Weather",
-        "date": "Date"
+        "date": "Date",
+        "calendar": "Calendar"
       }
     },
     "color": {

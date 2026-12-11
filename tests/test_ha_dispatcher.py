@@ -53,6 +53,24 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.dispatcher = self.mod.OrbDeckDispatcher(hass, entry)
         self.dispatcher._call = AsyncMock()
 
+    async def test_calendar_delivery(self):
+        d = self.dispatcher
+        d.hass.config = types.SimpleNamespace(time_zone="Europe/Berlin")
+        d.slots = {"1": {"kind": "calendar", "entity_id": "calendar.home", "color": "teal"}}
+        self.state.state = "off"
+        self.state.attributes = {"message": "Appointment", "start_time": "2026-12-12 15:30:00", "all_day": False}
+        await d._refresh(slots={1})
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_widget_style")
+        self.assertEqual((payload["kind"], payload["label"], payload["value"], payload["unit"]),
+                         ("sensor", "APPOINTMEN", "15:30", "12.12."))
+        batch = {}
+        await d._refresh(slots={1}, batch=batch)
+        self.assertEqual(batch[1][1], payload)
+        self.state.attributes = {}
+        await d._refresh(slots={1})
+        self.assertEqual(d._call.await_args.args[0], "set_empty_widget")
+
     async def test_date_without_entity(self):
         from datetime import date
         d = self.dispatcher

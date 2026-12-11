@@ -4,7 +4,7 @@ DOMAIN = "orbdeck"
 CONF_PREFIX = "prefix"
 CONF_SLOTS = "slots"
 CONF_ROTATION_ENABLED = "rotation_enabled"
-KINDS = ("disabled", "sensor", "gauge", "progress", "status", "graph", "weather", "date")
+KINDS = ("disabled", "sensor", "gauge", "progress", "status", "graph", "weather", "date", "calendar")
 COLORS = ("teal", "green", "amber", "red", "blue", "white")
 REQUIRED_ACTIONS = (
     "set_widget_style", "set_graph_widget", "clear_widget",

@@ -41,9 +41,9 @@ async function ensureColorWheel(){
   await wheelLoad;
 }
 const EMPTY_LABELS = {no_data:"NO DATA",blank:"",disabled:"DISABLED"};
-const KINDS = ["disabled","sensor","gauge","progress","status","graph","weather","date"];
+const KINDS = ["disabled","sensor","gauge","progress","status","graph","weather","date","calendar"];
 const PERIODS = [15,30,60,180,360,720,1440];
-const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date"};
+const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar"};
 const UNIT_GROUPS = [
   ["Temperature", ["°C","°F","K"]],
   ["Power & energy", ["W","kW","MW","Wh","kWh","MWh","BTU/h","BTU"]],
@@ -136,6 +136,27 @@ function dateDisplay(slot, timezone, haLanguage, now=new Date()) {
     const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:timezone,weekday:"long",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now).map(p=>[p.type,p.value]));
     const language=slot.date_language==="auto"||!slot.date_language?String(haLanguage||"en").toLowerCase().split(/[-_]/)[0]:slot.date_language;
     return {label:language==="de"?DATE_WEEKDAYS[parts.weekday]:parts.weekday.toUpperCase(),value:parts.day+"."+parts.month+".",unit:parts.year.padStart(4,"0"),color:colorHex(slot.color||"teal")};
+  }catch{return {empty:"NO DATA"};}
+}
+function calendarDisplay(slot,state,timezone) {
+  if(!state||["unknown","unavailable"].includes(state.state)||!timezone)return {empty:"NO DATA"};
+  const a=state.attributes||{}, raw=a.start_time;
+  if(typeof raw!=="string"||!raw)return {empty:"NO DATA"};
+  const match=raw.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/);
+  if(!match)return {empty:"NO DATA"};
+  let [,year,month,day,hour,minute,offset]=match;
+  const allDay=a.all_day===true||!hour;
+  try {
+    // All-day dates are floating local calendar dates, never shifted.
+    if(!allDay&&offset){
+      const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(raw.replace(" ","T"))).map(p=>[p.type,p.value]));
+      ({year,month,day,hour,minute}=parts);
+    }else{
+      const check=new Date(year+"-"+month+"-"+day+"T00:00:00Z");
+      if(!Number.isFinite(check.getTime())||check.toISOString().slice(0,10)!==year+"-"+month+"-"+day||(!allDay&&(Number(hour)>23||Number(minute)>59)))return {empty:"NO DATA"};
+    }
+    const label=pixel(slot.label||a.message||"EVENT",10)||"EVENT";
+    return {label,value:allDay?"ALL DAY":hour+":"+minute,unit:day+"."+month+".",color:colorHex(slot.color||"teal")};
   }catch{return {empty:"NO DATA"};}
 }
 function display(slot, state) {
@@ -496,7 +517,7 @@ class OrbDeckEditor extends HTMLElement {
       const include=onlyNumeric?Object.entries(this._hass.states||{}).filter(([id,state])=>
         id===s.entity_id||finite(state.state)||(["unknown","unavailable"].includes(state.state)&&
           ["sensor","number","input_number","counter"].includes(id.split(".")[0]))).map(([id])=>id):undefined;
-      picker.selector={entity:s.kind==="weather"?{domain:"weather"}:include?{include_entities:include}:{}};
+      picker.selector={entity:["weather","calendar"].includes(s.kind)?{domain:s.kind}:include?{include_entities:include}:{}};
       picker.addEventListener("value-changed",e=>{
         e.stopPropagation();const value=typeof e.detail?.value==="string"?e.detail.value:"";
         if(value===s.entity_id)return;
@@ -514,7 +535,7 @@ class OrbDeckEditor extends HTMLElement {
         host.append(this.button("Retry native picker",()=>this.render()));
       });
     }
-    if(s.kind!=="weather"){const check=el("label",undefined,"check-row");check.append(this.input(onlyNumeric,v=>{this.numericOnly.set(this.selectedSlot,v);this.render();},"checkbox"),el("span","Show numeric sources only"));wrap.append(check);}
+    if(!["weather","calendar"].includes(s.kind)){const check=el("label",undefined,"check-row");check.append(this.input(onlyNumeric,v=>{this.numericOnly.set(this.selectedSlot,v);this.render();},"checkbox"),el("span","Show numeric sources only"));wrap.append(check);}
     wrap.append(el("span","Search by entity name or ID. Numeric widgets require a numeric state.","helper"));
   }
   unitField(parent,s){
@@ -674,11 +695,15 @@ class OrbDeckEditor extends HTMLElement {
     const form=el("section",undefined,"panel");form.append(el("h2","Orb "+this.selectedSlot+" settings"));
     const fields=el("div",undefined,"fields");form.append(fields);this.content.append(form);
     const s=this.draft.slots[String(this.selectedSlot)];
-    this.field(fields,"Widget type",this.selectControl(KINDS.map(k=>[k,KIND_NAMES[k]]),s.kind,v=>{s.kind=v;if(v==="weather"&&!s.entity_id.startsWith("weather."))s.entity_id="";this.numericOnly.delete(this.selectedSlot);this.change();this.render();}),"Choose how this orb displays data.",true);
+    this.field(fields,"Widget type",this.selectControl(KINDS.map(k=>[k,KIND_NAMES[k]]),s.kind,v=>{s.kind=v;if(["weather","calendar"].includes(v)&&!s.entity_id.startsWith(v+"."))s.entity_id="";this.numericOnly.delete(this.selectedSlot);this.change();this.render();}),"Choose how this orb displays data.",true);
     // Capabilities are device-specific; the shared draft is not tied to hardware.
     if(s.kind==="disabled"){
       this.field(fields,"Empty display",this.selectControl([["no_data","NO DATA"],["blank","Black screen"],["disabled","DISABLED"],["custom","Custom text"]],s.empty_mode||"no_data",v=>{s.empty_mode=v;this.change();this.render();}),"Only applies to this disabled slot in this scene. Black is software blanking, not a backlight power-off.",true);
       if(s.empty_mode==="custom")this.field(fields,"Empty display text",this.input(s.empty_text||"",v=>{s.empty_text=v;this.change();},"text",{maxLength:8}),"Up to eight display glyphs.",true);
+    }else if(s.kind==="calendar"){
+      this.entityField(fields,s);
+      this.field(fields,"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:"Auto from event title"}),"Optional fixed label instead of the event title (max. 10 glyphs).");
+      this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the event label.");
     }else if(s.kind==="date"){
       this.field(fields,"Weekday language",this.selectControl(DATE_LANGUAGES,s.date_language||"auto",v=>{s.date_language=v;this.change();}),"Uses Home Assistant local date; no entity required.");
       this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the weekday label.");
@@ -715,6 +740,7 @@ class OrbDeckEditor extends HTMLElement {
       const samples=s.kind==="graph"?this.previewHistory.values(s):[];
       if(s.kind==="graph"&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
       if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),"sensor");
+      else if(s.kind==="calendar")drawWidgetRaster(this.canvases[i-1].getContext("2d"),calendarDisplay(s,state,this._hass.config?.time_zone),"sensor");
       else draw(this.canvases[i-1],s,state,samples);
     }
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
@@ -811,7 +837,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   async save(){
     if(this.busy||!this.dirty)return;
-    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&(!validEntityId(s.entity_id)||(s.kind==="weather"&&!s.entity_id.startsWith("weather.")))){this.status("Orb "+i+": select a valid source entity.",true);return;}}
+    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.status("Orb "+i+": select a valid source entity.",true);return;}}
     this.busy=true;this.saveButton.disabled=true;this.status("Saving shared scene…");
     try{const result=await this.ws("save",{revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;await this.load(result.scene_id);this.status("Shared scene saved.");}
     catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;if(this.saveButton)this.saveButton.disabled=!this.dirty;}
