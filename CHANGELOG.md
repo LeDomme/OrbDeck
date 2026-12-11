@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 20 — Configurable colon
+
+- Add a persistent native Clock Colon select with Blinking (default), Steady and Off modes for all clock faces.
+- Hide the entire colon in Off mode while retaining supported AM/PM. Preserve the existing unsynchronized display except when Off is selected. Keep widgets, notifications and Test Pattern unchanged.
+- Reuse the existing artwork and dirty detection; steady and hidden modes avoid second-driven center redraws. No new artwork or buffers.
+- Host colon-mode tests passed. Firmware compilation, partition fit and physical acceptance remain pending. No companion behavior changes.
+
 ## 0.4.0 beta 19 — Configurable clock colors
 
 - Add independent persistent virtual RGB controls for Digital and Digital Glow. Off restores the exact original palette; on uses the chosen RGB and intensity.

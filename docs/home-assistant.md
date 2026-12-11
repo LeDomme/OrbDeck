@@ -143,3 +143,8 @@ Update firmware to access the six native configuration selects on the ESPHome de
 ## Configurable clock colors (beta 19)
 
 The native ESPHome device exposes two virtual RGB lights, Digital Color and Digital Glow Color. Open the light's more-info dialog for the HA color wheel. On enables the custom color and intensity; off restores the original clock palette while preserving the custom setting. These entities are not physical lighting and do not switch off the clock. Clock Brightness and the night limit continue to dim the selected color. No other faces or scene layers are recolored. Changes use the existing 60-second flash interval. No companion behavior change is needed.
+
+
+## Configurable colon (beta 20)
+
+The native ESPHome configuration select **Clock Colon** offers Blinking, Steady and Off for all clock faces. Blinking is the default; Off hides the dots without hiding supported AM/PM or switching off the backlight. Set it directly or use the standard HA select.select_option action. It persists using the existing 60-second flash interval and works offline. Other scene layers and Test Pattern are not affected. No companion behavior changes.

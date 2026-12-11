@@ -27,6 +27,7 @@ esphome:
     - night_mode.h
     - button_controls.h
     - clock_colors.h
+    - clock_colon.h
     - clock_renderer.h
     - ${nixie_assets_header}
   on_boot:
@@ -293,6 +294,19 @@ select:
       - "24h"
       - "12h"
     initial_option: "24h"
+    optimistic: true
+    restore_value: true
+
+  - platform: template
+    id: clock_colon
+    name: "Clock Colon"
+    icon: mdi:clock-outline
+    entity_category: config
+    options:
+      - "Blinking"
+      - "Steady"
+      - "Off"
+    initial_option: "Blinking"
     optimistic: true
     restore_value: true
 
@@ -851,7 +865,8 @@ script:
           if (!id(effective_display_brightness).has_state() ||
               id(effective_display_brightness).state != brightness)
             id(effective_display_brightness).publish_state(brightness);
-          auto next = orbdeck::make_frame(now, face, twelve_hour, brightness);
+          auto next = orbdeck::make_frame(now, face, twelve_hour, brightness,
+                                          id(clock_colon).active_index().value_or(0));
           // Off means the exact original palette, not a dark display.
           // Only the currently visible face contributes to dirty detection.
           if (face == 1 || face == orbdeck::DIGITAL_GLOW_FACE) {

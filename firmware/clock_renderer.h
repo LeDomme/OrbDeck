@@ -11,6 +11,7 @@
 #include "clock_vfd_segment.h"
 #include "night_mode.h"
 #include "clock_colors.h"
+#include "clock_colon.h"
 
 namespace orbdeck {
 
@@ -18,8 +19,6 @@ using esphome::Color;
 using esphome::display::Display;
 
 inline bool is_nixie_face(int face) { return face == 3 || face == 4; }
-
-enum Glyph : int { COLON_ON = 10, COLON_OFF = 11, DASH = 12, BLANK = 13 };
 
 struct ClockFrame {
   int face = -1;
@@ -44,12 +43,15 @@ inline bool &clock_render_ready() {
 }
 
 template<typename Time>
-inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float brightness) {
+inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float brightness,
+                             std::size_t colon_mode = 0) {
   ClockFrame frame;
   frame.face = face;
   frame.brightness = clamp_brightness(brightness, 1, 100);
-  if (face == NOTIFICATION_FACE || face == WIDGET_FACE || face == 2 || !now.is_valid())
+  if (face == NOTIFICATION_FACE || face == WIDGET_FACE || face == 2)
     return frame;
+  frame.glyph[2] = colon_glyph(colon_mode, now.is_valid(), now.is_valid() ? now.second : 0);
+  if (!now.is_valid()) return frame;
   int hour = now.hour;
   if (twelve_hour) {
     frame.ampm = hour < 12 ? 1 : 2;
@@ -58,7 +60,6 @@ inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float 
   }
   frame.glyph[0] = twelve_hour && hour < 10 ? BLANK : hour / 10;
   frame.glyph[1] = hour % 10;
-  frame.glyph[2] = now.second % 2 == 0 ? COLON_ON : COLON_OFF;
   frame.glyph[3] = now.minute / 10;
   frame.glyph[4] = now.minute % 10;
   return frame;
@@ -325,13 +326,15 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     const auto core = dim(clock_rgb(palette.core),bright);
     const auto off = dim(clock_rgb(palette.off),bright);
     if (slot == 2) {
-      for (int y : {87,153}) {
-        if (glyph == COLON_ON) {
-          d.filled_circle(120,y,14,halo);
-          d.filled_circle(120,y,11,glow);
-          d.filled_circle(120,y,8,core);
-        } else {
-          d.filled_circle(120,y,11,off);
+      if (glyph != COLON_HIDDEN) {
+        for (int y : {87,153}) {
+          if (glyph == COLON_ON) {
+            d.filled_circle(120,y,14,halo);
+            d.filled_circle(120,y,11,glow);
+            d.filled_circle(120,y,8,core);
+          } else {
+            d.filled_circle(120,y,11,off);
+          }
         }
       }
       draw_ampm(d,frame.ampm,core);
@@ -350,13 +353,15 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     const auto glow = dim(Color(53,201,180),bright);
     const auto core = dim(Color(205,255,242),bright);
     if (slot == 2) {
-      for (int y : {87,153}) {
-        if (glyph == COLON_ON) {
-          d.filled_rectangle(107,y-13,26,26,halo);
-          d.filled_rectangle(109,y-11,22,22,glow);
-          d.filled_rectangle(111,y-9,18,18,core);
-        } else {
-          d.filled_rectangle(111,y-9,18,18,off);
+      if (glyph != COLON_HIDDEN) {
+        for (int y : {87,153}) {
+          if (glyph == COLON_ON) {
+            d.filled_rectangle(107,y-13,26,26,halo);
+            d.filled_rectangle(109,y-11,22,22,glow);
+            d.filled_rectangle(111,y-9,18,18,core);
+          } else {
+            d.filled_rectangle(111,y-9,18,18,off);
+          }
         }
       }
       draw_ampm(d,frame.ampm,core);
@@ -373,13 +378,15 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     const auto core = dim(Color(255,14,9),bright);
     const auto off = dim(Color(28,2,2),bright);
     if (slot == 2) {
-      for (int y : {81,159}) {
-        if (glyph == COLON_ON) {
-          d.filled_rectangle(101,y-19,38,38,halo);
-          d.filled_rectangle(105,y-15,30,30,glow);
-          d.filled_rectangle(107,y-13,26,26,core);
-        } else {
-          d.filled_rectangle(107,y-13,26,26,off);
+      if (glyph != COLON_HIDDEN) {
+        for (int y : {81,159}) {
+          if (glyph == COLON_ON) {
+            d.filled_rectangle(101,y-19,38,38,halo);
+            d.filled_rectangle(105,y-15,30,30,glow);
+            d.filled_rectangle(107,y-13,26,26,core);
+          } else {
+            d.filled_rectangle(107,y-13,26,26,off);
+          }
         }
       }
       draw_ampm(d,frame.ampm,core);
@@ -392,9 +399,11 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
   const Color lit = dim(nixie ? Color(255,132,22) : clock_rgb(digital_lit(frame.color)),bright);
   const Color unlit = dim(nixie ? Color(32,8,1) : clock_rgb(digital_unlit(frame.color)),bright);
   if (slot == 2) {
-    for (int y : {87,153}) {
-      if (nixie) d.filled_circle(120,y,14,unlit);
-      d.filled_circle(120,y,10,glyph == COLON_ON ? lit : unlit);
+    if (glyph != COLON_HIDDEN) {
+      for (int y : {87,153}) {
+        if (nixie) d.filled_circle(120,y,14,unlit);
+        d.filled_circle(120,y,10,glyph == COLON_ON ? lit : unlit);
+      }
     }
     if (!nixie) draw_ampm(d,frame.ampm,lit);
   } else if (nixie) {

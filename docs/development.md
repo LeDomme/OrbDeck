@@ -295,3 +295,17 @@ g++ -std=c++17 -Wall -Wextra -pedantic tests/clock_colors_test.cpp -o /tmp/orbde
 Physical acceptance: verify two native RGB controls appear; choose distinct colors and check digits, colon and AM/PM in each face. Check global brightness and night limit, off restores exact original colors, independent settings survive restart after 60 seconds, and configured colors work without HA/Wi-Fi. Verify artwork, Test Pattern, widgets and notifications retain their colors. Check that changing the inactive face does not redraw the current face. Record flash and heap: beta 17 had 74617 reported flash bytes free; beta 18 exact flash summary was not captured. The owner deferred that measurement to this build. See the acceptance evidence below; comprehensive stabilization remains separate.
 
 Beta 19 acceptance: the owner completed all ten feature checklist items and supplied the build summary: flash 1775239/1835008 B (96.7%; 59769 B reported margin before possible binary padding), static DRAM 60660/180736 B (33.6%). Compared with beta 17, the combined change across beta 18 and 19 is +14848 B flash and +856 B static DRAM. No separate beta 18 flash measurement or beta 19 runtime heap snapshot was supplied. Feature acceptance is complete; retain the OTA partition layout and monitor future builds. Detailed edge-case regression and long-term stability remain in the stabilization milestone.
+
+
+## Configurable colon (beta 20)
+
+The native Clock Colon configuration select persists the append-only mode index. The pure helper in `firmware/clock_colon.h` selects the existing lit/dim glyph or the new hidden glyph (14). The existing artwork renderer rejects glyph indices >= 12 after its legacy blank-digit mapping; hidden therefore falls back to procedural rendering. All four procedural center-panel branches skip dots for the hidden glyph, keeping AM/PM where supported. Unsynchronized time keeps the previous dim colon unless Off is selected. Test Pattern, notification and widget frames do not use the mode. No new artwork or display buffers, and no new periodic flash writes. Steady and Off prevent second-driven center redraws when content is unchanged.
+
+Host test (passed during development):
+
+```sh
+g++ -std=c++17 -Wall -Wextra -pedantic tests/clock_colon_test.cpp -o /tmp/orbdeck-colon-test
+/tmp/orbdeck-colon-test
+```
+
+Physical acceptance: check all three modes on each of the six clock faces; Off must hide even dim dots. Check supported AM/PM in 12h mode, switching to 24h, brightness and night mode, custom Digital colors, scene override and return, notifications and Test Pattern. Verify persistence after 60 seconds and offline operation. Record flash and runtime heap; beta 19 reported 59769 bytes of partition headroom before possible padding. Full pinned firmware validation and physical tests remain pending.
