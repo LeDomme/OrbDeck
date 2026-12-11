@@ -5,7 +5,7 @@
 - Add a persistent native Clock Colon select with Blinking (default), Steady and Off modes for all clock faces.
 - Hide the entire colon in Off mode while retaining supported AM/PM. Preserve the existing unsynchronized display except when Off is selected. Keep widgets, notifications and Test Pattern unchanged.
 - Reuse the existing artwork and dirty detection; steady and hidden modes avoid second-driven center redraws. No new artwork or buffers.
-- Host colon-mode tests passed. Firmware compilation, partition fit and physical acceptance remain pending. No companion behavior changes.
+- Host colon-mode tests passed. The owner confirmed all ten feature acceptance checks and supplied build figures: flash 1775571/1835008 B (96.8%), static DRAM 60716/180736 B (33.6%). Runtime heap and comprehensive stabilization remain outstanding. All planned 0.4.0 functional additions are now accepted. No companion behavior changes.
 
 ## 0.4.0 beta 19 — Configurable clock colors
 
