@@ -32,8 +32,8 @@ substitutions:
 packages:
   orbdeck:
     url: https://github.com/LeDomme/OrbDeck
-    # Artwork-enabled revision confirmed on hardware.
-    ref: ad4232e575d4743dcd377b6bdc4ad74d35c8c747
+    # Final beta 21 firmware confirmed on hardware; identical to v0.4.0.
+    ref: 71304774c0e7fd405ef43c32fd91da915193a79e
     files:
       - firmware/orbdeck-core.yaml
     refresh: 1d

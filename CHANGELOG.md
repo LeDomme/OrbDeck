@@ -1,12 +1,21 @@
 # OrbDeck changelog
 
+## 0.4.0 — Clock controls and shared scenes
+
+- Shared Home Assistant scene library, visual scene and rotation editor, firmware-matched previews, Recorder-backed graphs, persistent rotation enable state and atomic widget transitions.
+- Six clock designs, including VFD and Retro LED, with stable face IDs and automatic local artwork preparation.
+- Persistent automatic night mode, configurable short/long button actions, independent Digital and Digital Glow RGB colors, and configurable clock colon.
+- Separate 30-second Display Test diagnostic; existing override API retained.
+- Final firmware is identical to accepted beta 21. Owner-reported build: flash 1775839/1835008 B (96.8%), static DRAM 60740/180736 B (33.6%). Feature-by-feature physical acceptance on one installation and final diagnostic smoke test are complete. Full final host regression confirmation remains pending at release preparation.
+- Known validation limits: extended endurance, blank-device USB installation/recovery, multi-device operation and controlled legacy companion migration are deferred by the owner. Back up HA before migration. No automatic release or CI run is triggered by this preparation.
+
 ## 0.4.0 beta 21 — Display diagnostics cleanup
 
 - Remove Test Pattern from the normal clock select and button navigation; retain its render ID, renderer and legacy override API.
 - Add a native diagnostic Display Test button with a 30-second override and automatic return to the saved clock.
 - Preserve stable face preferences and correct historical index migration independently of menu order. A saved diagnostic base face falls back to Nixie.
 - Update the user manual and adopt the owner-approved reduced release gate. Extended endurance, fresh-device, multi-device and exhaustive migration/reconnect testing are deferred, not passed.
-- Extend host scene-state regression coverage. Final firmware build and physical smoke test remain pending.
+- Extend host scene-state regression coverage. The owner confirmed all five final beta smoke-test items and supplied successful build memory figures (see v0.4.0 above).
 
 ## 0.4.0 beta 20 — Configurable colon
 

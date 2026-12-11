@@ -8,7 +8,7 @@ The companion reuses the already connected native ESPHome integration. It does n
 
 Alternatively, open Settings > Marketplace > Add from link and enter `https://github.com/LeDomme/OrbDeck`. Connect GitHub when prompted, select Integration if necessary, open OrbDeck and install it. Restart Home Assistant when prompted. Then add OrbDeck under Settings > Devices & services and configure the five slots as described below.
 
-The repository must be public. The root `hacs.json` is the metadata format retained by the built-in Marketplace. The companion is experimental. Initial installation, live delivery, options persistence and reconnect after HA restart were verified on one installation. Install a published GitHub release when available; the release tag is the Marketplace version. A default-branch installation may instead show a commit hash. See [the changelog](../CHANGELOG.md). Catalog submission is a separate step.
+The repository must be public. The root `hacs.json` is the metadata format retained by the built-in Marketplace. The v0.4.0 companion has been exercised on one installation; extended multi-device and legacy migration checks remain deferred. Initial installation, live delivery, options persistence and reconnect after HA restart were verified on one installation. Install a published GitHub release when available; the release tag is the Marketplace version. A default-branch installation may instead show a commit hash. See [the changelog](../CHANGELOG.md). Catalog submission is a separate step.
 
 For a complete step-by-step installation and usage guide, start with the [main README](../README.md).
 

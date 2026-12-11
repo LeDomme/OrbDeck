@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** v0.4.0 beta 21 is the final planned cleanup before the stable v0.4.0 release. Features through beta 20 have been accepted on one physical installation; the beta 21 build and display-test check remain pending. The published stable v0.3.0 remains available in [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases). Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified and are deferred by the owner. See [CHANGELOG.md](CHANGELOG.md) for validation details and [the roadmap](docs/roadmap.md) for remaining work.
+**Release status:** v0.4.0 includes the shared scene library, atomic scene rotation, six clock faces, configurable clock controls and display diagnostics. The owner accepted the features and final beta 21 firmware on one physical installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified and remain deferred. See [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details.
 
 ## Contents
 
@@ -34,7 +34,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 | Live widgets | Five independently configured sensor, gauge, progress, status or graph widgets |
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
 | History | Recorder-backed graphs from 15 minutes to 24 hours, with automatic or fixed scaling |
-| Scenes | Shared HA-side library (0.4.0 beta), up to 100 named five-orb layouts; per-device selection and rotation |
+| Scenes | Shared HA-side library, up to 100 named five-orb layouts; per-device selection and rotation |
 | Rotation | Up to 40 ordered clock/widget steps with individual durations and persistent enable state (0.4.0 beta 8) |
 | Notifications | Short, prioritized messages that automatically expire |
 | Visual editor | Five clickable live display previews, native entity picker, HA color wheel, scene editing and creation (0.3.0) |
@@ -54,7 +54,7 @@ The firmware can be used as a standalone clock without installing the companion.
 
 ## Quick start
 
-**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, manually generated artwork or local Linux/WSL environment is required. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. The development package prepares the two Nixie artwork styles, VFD and Retro LED automatically during code generation using the four included generated PNG sets. Beta 13 removes the original Info Orbs JPEGs and their build-time download to reduce flash usage. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The example pins the artwork-enabled revision confirmed on one installation. The local build below remains the fallback; its wrapper continues using the same four local secrets.
+**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, manually generated artwork or local Linux/WSL environment is required. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. The development package prepares the two Nixie artwork styles, VFD and Retro LED automatically during code generation using the four included generated PNG sets. Beta 13 removes the original Info Orbs JPEGs and their build-time download to reduce flash usage. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The example pins the final beta 21 firmware revision confirmed on one installation, identical in firmware content to v0.4.0. The local build below remains the fallback; its wrapper continues using the same four local secrets.
 
 ### 1. Download and configure the firmware
 
@@ -123,7 +123,7 @@ Use the actual device name if you changed the default. If mDNS is unavailable, u
 ### 5. Install the OrbDeck companion
 
 1. Open the Marketplace badge above, or go to **Settings → Marketplace → Add from link** and enter `https://github.com/LeDomme/OrbDeck`. Select Integration if prompted.
-2. Install a published release. Select v0.4.0-beta.1 or later if you want to test the shared scene library.
+2. Install the published v0.4.0 release (or a newer compatible release).
 3. Restart Home Assistant Core.
 4. Go to **Settings → Devices & services → Add integration → OrbDeck**.
 5. Select the detected ESPHome action prefix (normally `orbdeck_test`).
@@ -146,21 +146,21 @@ The persistent base face is the view shown when no temporary override or notific
 
 Choose a face through the native ESPHome **Clock Face** select. Use **Clock Format** for 24h or 12h and **Clock Brightness** for 10–100% in ten-percent steps. Digital, Digital Glow, VFD and Retro LED show AM/PM in 12-hour mode; the Nixie faces do not. VFD and Retro LED use the artwork for digits and 24-hour colon, with procedural special glyphs and AM/PM. Brightness scales pixel colors rather than the physical backlight.
 
-### Display test (beta 21)
+### Display test
 
 Press **Display Test** in the ESPHome device's Diagnostic section to show five colored panels with one to five dots for 30 seconds. The test uses the existing temporary override layer, replaces any active override, respects current display brightness and returns to the saved clock when it expires. **Return to Default** cancels it early. Notifications retain priority and HA rotation can replace the override; stop rotation first for an uninterrupted diagnostic. The six clock faces remain in the regular menu and button navigation. A previously saved Test Pattern base selection falls back to Nixie. Other saved faces retain their identities. Existing `set_scene_override` calls naming Test Pattern still work, but automations using `select.select_option` with that value must use the diagnostic button or override action instead.
 
 For upgrades from older betas: removed Nixie Info Orb and VFD Matrix selections fall back to Nixie. The beta 9 VFD was renamed Digital Glow; use Digital Glow in older automations to retain that appearance.
 
-### Clock colon (beta 20)
+### Clock colon
 
 Use the native ESPHome **Clock Colon** configuration select to choose **Blinking** (default, one second on and one second dim), **Steady** (always lit), or **Off** (no colon, including inactive dots). It applies to all clock faces, including the artwork-based faces; supported 12-hour AM/PM indicators remain visible even with Off. Test Pattern, widget scenes and notifications are unaffected. Before time synchronization, Blinking and Steady retain the existing unlit colon and dash display; Off hides the colon. The setting is evaluated locally and saved using the existing 60-second preference flush interval. No additional artwork is required. Steady and Off avoid periodic center-panel redraws when the displayed content does not change.
 
-### Clock colors (beta 19)
+### Clock colors
 
 Two native virtual RGB light entities, **Digital Color** and **Digital Glow Color**, provide independent Home Assistant color wheels. They control rendering only, not a physical light or backlight. Both start off with the exact original palettes. Turn one on and choose a color to customize that face; turn it off to restore its original palette without losing your chosen RGB setting. The entity's brightness slider adjusts the custom color intensity; Clock Brightness and the nighttime limit still scale the entire display. Digits, colon, AM/PM and inactive segments use the corresponding palette; Digital Glow keeps its layered bar geometry. Nixie HD, Nixie, VFD, Retro LED, Test Pattern, notifications and widgets are unaffected. Changes to the inactive face do not force a redraw. The light states and colors use the existing 60-second preference flush interval and continue to work offline.
 
-### Configurable physical buttons (beta 18)
+### Configurable physical buttons
 
 | Physical button | Default short press | Default long press |
 | --- | --- | --- |
@@ -174,7 +174,7 @@ All configured actions execute locally. The native API action `press_configured_
 
 Clock settings are persisted with a one-minute flash write interval. SNTP and the HA native API synchronize the same system clock. Dashes appear until the first valid time. **Redraw Displays** forces a redraw; **Effective Scene** and **Scene Layer** report the firmware's actual display state.
 
-### Automatic night mode (beta 17)
+### Automatic night mode
 
 Night mode is optional and runs on the ESP32 using its existing local time. No companion integration or HA automation is needed after time synchronization.
 
@@ -240,7 +240,7 @@ Use the companion's **Widget scene** select to show a named layout until cleared
 | Show widgets until cleared | Display the layout indefinitely |
 | Return to clock | Clear the widget override and stop rotation |
 
-Beta 0.4.0 introduces a shared HA scene catalog (up to 100 newly created scenes; imports are never truncated). Existing layouts from all companion entries, including disabled entries, are imported once; identical layouts are reused and conflicting names receive a suffix. Legacy options are retained for recovery. Back up HA and keep old entries until you have verified the imported layouts and device rotations. If an old entry was deleted before migration, restore its data from a backup first. Every device selects scenes and configures its own rotation independently. Scene names must be unique (case-insensitive), 1–40 characters. The last scene cannot be deleted. Existing single-layout settings are migrated to Default automatically. The selected layout is restored after HA restart, but it does not automatically override the clock.
+Version 0.4.0 introduces a shared HA scene catalog (up to 100 newly created scenes; imports are never truncated). Existing layouts from all companion entries, including disabled entries, are imported once; identical layouts are reused and conflicting names receive a suffix. Legacy options are retained for recovery. Back up HA and keep old entries until you have verified the imported layouts and device rotations. If an old entry was deleted before migration, restore its data from a backup first. Every device selects scenes and configures its own rotation independently. Scene names must be unique (case-insensitive), 1–40 characters. The last scene cannot be deleted. Existing single-layout settings are migrated to Default automatically. The selected layout is restored after HA restart, but it does not automatically override the clock.
 
 ## Visual scene editor
 
