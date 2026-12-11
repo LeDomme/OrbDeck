@@ -13,6 +13,17 @@ from orbdeck_options_test.options import normalize_slot, slot_form_values
 
 
 class OptionsTest(unittest.TestCase):
+    def test_weather_period(self):
+        data = {"kind": "weather", "entity_id": "weather.home"}
+        config, error = normalize_slot(data)
+        self.assertIsNone(error)
+        self.assertEqual(slot_form_values(config)["weather_period"], "current")
+        for period in ("today", "tomorrow", "day_after"):
+            config, error = normalize_slot({**data, "weather_period": period})
+            self.assertIsNone(error)
+            self.assertEqual(slot_form_values(config)["weather_period"], period)
+        self.assertEqual(normalize_slot({**data, "weather_period": "hourly"})[1], "invalid_weather_period")
+
     def test_roundtrip(self):
         old = {"kind": "gauge", "entity_id": "sensor.co2", "color": "teal",
                "minimum": 0, "maximum": 2000, "style_rules": [

@@ -38,6 +38,7 @@
             "name": "Orb 1",
             "data": {
               "kind": "Widget type",
+              "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
               "label": "Label (max 10 characters)",
               "unit": "Unit override (max 7 characters)",
@@ -63,6 +64,7 @@
             "name": "Orb 2",
             "data": {
               "kind": "Widget type",
+              "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
               "label": "Label (max 10 characters)",
               "unit": "Unit override (max 7 characters)",
@@ -88,6 +90,7 @@
             "name": "Orb 3",
             "data": {
               "kind": "Widget type",
+              "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
               "label": "Label (max 10 characters)",
               "unit": "Unit override (max 7 characters)",
@@ -113,6 +116,7 @@
             "name": "Orb 4",
             "data": {
               "kind": "Widget type",
+              "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
               "label": "Label (max 10 characters)",
               "unit": "Unit override (max 7 characters)",
@@ -138,6 +142,7 @@
             "name": "Orb 5",
             "data": {
               "kind": "Widget type",
+              "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
               "label": "Label (max 10 characters)",
               "unit": "Unit override (max 7 characters)",
@@ -200,6 +205,7 @@
     "error": {
       "entity_required": "Select an entity.",
       "invalid_weather_entity": "Select a weather entity.",
+      "invalid_weather_period": "Select a valid weather period.",
       "invalid_range": "Maximum must be greater than minimum; both must be finite.",
       "invalid_thresholds": "Threshold must be finite.",
       "invalid_status_states": "States must be distinct and non-empty.",
@@ -224,6 +230,7 @@
     }
   },
   "selector": {
+    "weather_period": {"options": {"current":"Current","today":"Today","tomorrow":"Tomorrow","day_after":"Day after tomorrow"}},
     "kind": {
       "options": {
         "disabled": "Disabled",

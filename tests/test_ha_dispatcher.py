@@ -72,6 +72,21 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(action, "set_widget_style")
         self.assertEqual((payload["kind"], payload["progress"]), ("sensor", -1))
 
+    async def test_daily_forecast_delivery(self):
+        d = self.dispatcher
+        d.slots = {"1": {"kind": "weather", "entity_id": "weather.home", "weather_period": "tomorrow", "color": "teal"}}
+        self.state.state = "sunny"
+        self.state.attributes = {"temperature": 30, "temperature_unit": "°C"}
+        forecast = {"tomorrow": {"state": "rainy", "attributes": {"temperature": 12, "temperature_unit": "°C"}}}
+        with patch.object(self.mod, "async_daily_forecast", AsyncMock(return_value=forecast)):
+            await d._refresh(slots={1})
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_weather_widget")
+        self.assertEqual((payload["label"], payload["value"], payload["progress"]), ("TOMORROW", "12.0", 5))
+        with patch.object(self.mod, "async_daily_forecast", AsyncMock(return_value={})):
+            await d._refresh(slots={1})
+        self.assertEqual(d._call.await_args.args[0], "set_empty_widget")
+
     async def test_event_batches_and_heartbeat(self):
         d = self.dispatcher
         event = types.SimpleNamespace(data={"entity_id": "input_number.test"})

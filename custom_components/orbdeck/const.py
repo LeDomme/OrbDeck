@@ -16,3 +16,5 @@ TTL_SECONDS = 60
 
 GRAPH_PERIODS = (15, 30, 60, 180, 360, 720, 1440)
 DEFAULT_GRAPH_MINUTES = 60
+
+WEATHER_PERIODS = ("current", "today", "tomorrow", "day_after")

@@ -3,6 +3,7 @@
 import asyncio
 from collections import deque
 from datetime import timedelta
+from types import SimpleNamespace
 import logging
 import time
 
@@ -16,6 +17,7 @@ from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, POLL_SECONDS, REQUIRED_A
                     TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS)
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
 from .history import async_graph_history
+from .weather import async_daily_forecast, FORECAST_LABELS
 from .styles import resolve_style
 from .colors import legacy_color
 from .scenes import load_scenes
@@ -462,7 +464,13 @@ class OrbDeckDispatcher:
             else:
                 await self._call("clear_widget", {"slot": slot})
 
-        for slot in (range(1, 6) if slots is None else sorted(slots)):
+        selected = tuple(range(1, 6) if slots is None else sorted(slots))
+        forecast_entities = {cfg["entity_id"] for i in selected
+                             if (cfg := self.slots.get(str(i))) and cfg.get("kind") == "weather"
+                             and cfg.get("weather_period", "current") in FORECAST_LABELS}
+        forecasts = dict(zip(forecast_entities, await asyncio.gather(
+            *(async_daily_forecast(self.hass, entity) for entity in forecast_entities))))
+        for slot in selected:
             cfg = self.slots.get(str(slot))
             if cfg and cfg.get("kind") == "disabled" and self.supports_extended_widgets():
                 await send("set_empty_widget", {
@@ -480,6 +488,16 @@ class OrbDeckDispatcher:
                 continue
             state = self.hass.states.get(cfg["entity_id"])
             kind = cfg["kind"]
+            period = cfg.get("weather_period", "current")
+            if kind == "weather" and period in FORECAST_LABELS:
+                forecast = forecasts.get(cfg["entity_id"], {}).get(period)
+                if forecast is None or state is None or state.state in ("unknown", "unavailable"):
+                    if self.supports_extended_widgets():
+                        await send("set_empty_widget", {"slot": slot, "mode": "no_data", "empty_text": "", "ttl_s": TTL_SECONDS})
+                    else:
+                        await clear(slot)
+                    continue
+                state = SimpleNamespace(state=forecast["state"], attributes=forecast["attributes"], name=state.name)
             raw_value = state.attributes.get("temperature") if state and kind == "weather" else state.state if state else None
             number = finite_number(raw_value)
             if (state is None or state.state in ("unknown", "unavailable")
@@ -493,7 +511,7 @@ class OrbDeckDispatcher:
                     self._reset_slots.discard(slot)
                 continue
             condition, condition_label = WEATHER_CONDITIONS.get(state.state, (0, "WEATHER"))
-            label = pixel_text(cfg.get("label") or (condition_label if kind == "weather" else state.name), 10, "SENSOR")
+            label = pixel_text(cfg.get("label") or (FORECAST_LABELS.get(period, condition_label) if kind == "weather" else state.name), 10, "SENSOR")
             unit = pixel_text(cfg.get("unit") or state.attributes.get("temperature_unit" if kind == "weather" else "unit_of_measurement") or "", 7)
             custom_text, color = resolve_style(cfg, state.state, number)
             if not self.supports_extended_widgets():

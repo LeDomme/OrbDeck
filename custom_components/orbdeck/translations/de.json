@@ -38,6 +38,7 @@
             "name": "Orb 1",
             "data": {
               "kind": "Widget-Typ",
+              "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
               "label": "Beschriftung (max. 10 Zeichen)",
               "unit": "Einheit überschreiben (max. 7 Zeichen)",
@@ -63,6 +64,7 @@
             "name": "Orb 2",
             "data": {
               "kind": "Widget-Typ",
+              "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
               "label": "Beschriftung (max. 10 Zeichen)",
               "unit": "Einheit überschreiben (max. 7 Zeichen)",
@@ -88,6 +90,7 @@
             "name": "Orb 3",
             "data": {
               "kind": "Widget-Typ",
+              "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
               "label": "Beschriftung (max. 10 Zeichen)",
               "unit": "Einheit überschreiben (max. 7 Zeichen)",
@@ -113,6 +116,7 @@
             "name": "Orb 4",
             "data": {
               "kind": "Widget-Typ",
+              "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
               "label": "Beschriftung (max. 10 Zeichen)",
               "unit": "Einheit überschreiben (max. 7 Zeichen)",
@@ -138,6 +142,7 @@
             "name": "Orb 5",
             "data": {
               "kind": "Widget-Typ",
+              "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
               "label": "Beschriftung (max. 10 Zeichen)",
               "unit": "Einheit überschreiben (max. 7 Zeichen)",
@@ -200,6 +205,7 @@
     "error": {
       "entity_required": "Wähle eine Entität aus.",
       "invalid_weather_entity": "Wähle eine Wetterentität aus.",
+      "invalid_weather_period": "Wähle einen gültigen Wetterzeitraum.",
       "invalid_range": "Maximum muss größer als Minimum sein; beide Werte müssen endlich sein.",
       "invalid_thresholds": "Der Grenzwert muss endlich sein.",
       "invalid_status_states": "Zustände müssen eindeutig und nicht leer sein.",
@@ -224,6 +230,7 @@
     }
   },
   "selector": {
+    "weather_period": {"options": {"current":"Aktuell","today":"Heute","tomorrow":"Morgen","day_after":"Übermorgen"}},
     "kind": {
       "options": {
         "disabled": "Deaktiviert",

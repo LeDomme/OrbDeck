@@ -56,6 +56,7 @@ assert.ok(commands.every(c=>c.slice(0,4).every(Number.isInteger)));
 assert.deepEqual(json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{blank:true},"disabled");return calls;})()`),[[0,0,240,240]]);
 const weather=json('display({kind:"weather",entity_id:"weather.home",decimals:1,color:"teal"},{state:"rainy",attributes:{temperature:-2.5,temperature_unit:"°C"}})');
 assert.equal(weather.condition,5);assert.equal(weather.label,"RAIN");assert.equal(weather.value,"-2.5");assert.equal(weather.unit,"°C");
+assert.equal(json('display({kind:"weather",entity_id:"weather.home",weather_period:"tomorrow",decimals:1,color:"teal"},{state:"rainy",attributes:{temperature:12,temperature_unit:"°C"}})').label,"TOMORROW");
 assert.equal(json('display({kind:"weather",entity_id:"weather.home",color:"teal"},{state:"cloudy",attributes:{}})').empty,"NO DATA");
 for(let condition=0;condition<=14;condition++){
   const output=json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"WEATHER",value:"12",unit:"°C",color:"teal",condition:${condition}},"weather");return calls;})()`);

@@ -75,7 +75,9 @@ async function ensureSelector() {
   })().catch(err=>{selectorLoad=null;throw err;});
   await selectorLoad;
 }
-const fresh = () => ({kind:"disabled",empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
+const WEATHER_PERIODS = [["current","Current"],["today","Today"],["tomorrow","Tomorrow"],["day_after","Day after tomorrow"]];
+const FORECAST_LABELS = {today:"TODAY",tomorrow:"TOMORROW",day_after:"DAY +2"};
+const fresh = () => ({kind:"disabled",weather_period:"current",empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
 const clone = x => JSON.parse(JSON.stringify(x));
 const el = (tag, text, cls) => {const e=document.createElement(tag); if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const pixel = (v, n) => [...String(v??"").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂]/gu,"?").slice(0,n).trim();
@@ -134,7 +136,7 @@ function display(slot, state) {
   if(!validEntityId(slot.entity_id)||!state)return {empty:"NO DATA"};
   const raw=state.state, rawValue=slot.kind==="weather"?state.attributes?.temperature:raw, number=displayNumber(rawValue);
   const [condition,conditionLabel]=Object.hasOwn(WEATHER_CONDITIONS,raw)?WEATHER_CONDITIONS[raw]:[0,"WEATHER"];
-  const label=pixel(slot.label||(slot.kind==="weather"?conditionLabel:state.attributes?.friendly_name||slot.entity_id),10)||"SENSOR";
+  const label=pixel(slot.label||(slot.kind==="weather"?(FORECAST_LABELS[slot.weather_period]||conditionLabel):state.attributes?.friendly_name||slot.entity_id),10)||"SENSOR";
   let color=slot.color;
   // A fresh draft with unavailable input has never dispatched a value.
   // Hardware can retain a previous value until TTL expires; the draft does not.
@@ -313,6 +315,33 @@ class GraphPreviewHistory {
   }
 }
 
+// The server shares a bounded cache with the dispatcher. Never substitute
+// current weather for a missing forecast, and ignore abandoned requests.
+class WeatherPreview {
+  constructor(){this.entries=new Map();this.pending=0;}
+  clear(){this.entries.clear();}
+  update(slots,states,request,onUpdate,now=Date.now()){
+    const active=new Set(Object.values(slots).filter(s=>s.kind==="weather"&&Object.hasOwn(FORECAST_LABELS,s.weather_period)&&
+      /^weather\.[a-z0-9_]+$/.test(s.entity_id)&&states[s.entity_id]&&!["unknown","unavailable"].includes(states[s.entity_id].state)).map(s=>s.entity_id));
+    for(const key of this.entries.keys())if(!active.has(key))this.entries.delete(key);
+    for(const key of active){
+      let entry=this.entries.get(key);
+      if(!entry){entry={data:{},next:0,pending:false};this.entries.set(key,entry);}
+      if(entry.pending||now<entry.next||this.pending>=5)continue;
+      entry.pending=true;this.pending++;
+      Promise.resolve().then(()=>request(key)).then(data=>{entry.data=data||{};}).catch(()=>{entry.data={};}).finally(()=>{
+        entry.pending=false;entry.next=Date.now()+60000;this.pending--;
+        if(this.entries.get(key)===entry)onUpdate();
+      });
+    }
+  }
+  state(slot,current){
+    if(slot.kind!=="weather"||!Object.hasOwn(FORECAST_LABELS,slot.weather_period))return current;
+    if(!current||["unknown","unavailable"].includes(current.state))return null;
+    return this.entries.get(slot.entity_id)?.data?.[slot.weather_period]||null;
+  }
+}
+
 function moveRotationStep(steps,index,delta){
   const next=index+delta;
   if(index<0||index>=steps.length||next<0||next>=steps.length)return false;
@@ -320,7 +349,7 @@ function moveRotationStep(steps,index,delta){
 }
 
 class OrbDeckEditor extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.previewHistory=new GraphPreviewHistory();this.unitModes=new Map();this.numericOnly=new Map();}
+  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.unitModes=new Map();this.numericOnly=new Map();}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
     if(this.entitySelector)this.entitySelector.hass=value;
     for(const picker of this.shadowRoot.querySelectorAll("ha-selector"))picker.hass=value;
@@ -328,7 +357,7 @@ class OrbDeckEditor extends HTMLElement {
     this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
-  disconnectedCallback(){this.started=false;clearInterval(this.previewTimer);this.previewHistory.clear();}
+  disconnectedCallback(){this.started=false;clearInterval(this.previewTimer);this.previewHistory.clear();this.weatherPreview.clear();}
   set narrow(value){this._narrow=value;if(this.menuButton)this.menuButton.narrow=value;}
   ws(type,data={}){return this._hass.callWS({type:"orbdeck/editor/"+type,...data});}
   build(){
@@ -428,7 +457,7 @@ class OrbDeckEditor extends HTMLElement {
     if(this.view==="rotation"&&this.rotationLeave&&!this.rotationLeave())return;
     this.rotationLeave=null;this.view=view;this.updateNavigation();
     this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;
-    this.previewHistory.clear();
+    this.previewHistory.clear();this.weatherPreview.clear();
     if(view==="rotation"){this.status("Configure the playlist independently for each OrbDeck device.");this.openRotationView();}
     else if(this.draft){this.status(this.dirty?"Unsaved scene changes retained.":"Edit a scene, then save. Changes in this preview are not sent to the orbs.");this.render();}
     else this.load();
@@ -436,7 +465,7 @@ class OrbDeckEditor extends HTMLElement {
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{await this.load();}catch(e){this.status(e.message||String(e),true);}}
   async load(preferred){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;this.open(this.scenes.find(s=>s.id===preferred)||this.scenes[0]);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");return true;}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
-  open(scene){this.draft=clone(scene);this.dirty=false;this.selectedSlot=1;this.previewHistory.clear();this.unitModes.clear();this.numericOnly.clear();}
+  open(scene){this.draft=clone(scene);this.dirty=false;this.selectedSlot=1;this.previewHistory.clear();this.weatherPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
   change(){this.dirty=true;this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
   selectControl(choices,value,fn){const s=el("select");for(const [v,label] of choices){const o=el("option",label);o.value=v;s.append(o);}s.value=value;s.addEventListener("change",()=>fn(s.value));return s;}
@@ -642,6 +671,7 @@ class OrbDeckEditor extends HTMLElement {
       if(s.empty_mode==="custom")this.field(fields,"Empty display text",this.input(s.empty_text||"",v=>{s.empty_text=v;this.change();},"text",{maxLength:8}),"Up to eight display glyphs.",true);
     }else{
       this.entityField(fields,s);
+      if(s.kind==="weather")this.field(fields,"Weather period",this.selectControl(WEATHER_PERIODS,s.weather_period||"current",v=>{s.weather_period=v;this.change();this.render();}),"Daily forecast temperature, if the selected weather entity supports it.");
       this.field(fields,"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:s.kind==="weather"?"Auto from weather condition":"Auto from entity name"}),"Text above the value (max. 10 glyphs). Leave blank to use the entity name or weather condition.");
       this.unitField(fields,s);
       this.field(fields,"Base accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Used when no color or status rule matches.");
@@ -666,8 +696,9 @@ class OrbDeckEditor extends HTMLElement {
     if(this.autoUnitOption){const s=this.draft.slots[String(this.selectedSlot)];this.autoUnitOption.textContent="Auto from entity ("+(this._hass.states?.[s.entity_id]?.attributes?.[s.kind==="weather"?"temperature_unit":"unit_of_measurement"]||"no unit")+")";}
     if(this.started)this.previewHistory.update(this.draft.slots,this._hass.states||{},
       (entity_id,minutes)=>this.ws("history",{entity_id,minutes}),()=>{if(this.started)this.redraw();});
+    if(this.started)this.weatherPreview.update(this.draft.slots,this._hass.states||{},entity_id=>this.ws("forecast",{entity_id}),()=>{if(this.started)this.redraw();});
     const sources=[];
-    for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)],state=this._hass.states?.[s.entity_id];
+    for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)],state=this.weatherPreview.state(s,this._hass.states?.[s.entity_id]);
       const samples=s.kind==="graph"?this.previewHistory.values(s):[];
       if(s.kind==="graph"&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
       draw(this.canvases[i-1],s,state,samples);

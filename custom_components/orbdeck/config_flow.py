@@ -5,7 +5,7 @@ import probatio as vol
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.helpers import selector
 
-from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES
+from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES, WEATHER_PERIODS
 from .options import EMPTY_MODES, normalize_slot, native_form_values
 from .colors import rgb_array
 from .scenes import MAX_SCENES, new_scene_id, scene_name_error
@@ -102,6 +102,8 @@ def _slot_schema(values):
         vol.Required("kind", default=values.get("kind", "disabled")):
             selector.SelectSelector({"options": list(KINDS), "translation_key": "kind"}),
         entity: selector.EntitySelector(),
+        required("weather_period", default=values.get("weather_period", "current"), visible={"field": "kind", "value": "weather"}):
+            selector.SelectSelector({"options": list(WEATHER_PERIODS), "translation_key": "weather_period"}),
         optional("label", default=values.get("label", ""), visible=active): vol.All(str, vol.Length(max=10)),
         optional("unit", default=values.get("unit", ""), visible=active): vol.All(str, vol.Length(max=7)),
         required("color", default=values.get("color", rgb_array("teal")), visible=active): _color_selector(),
