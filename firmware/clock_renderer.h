@@ -208,6 +208,7 @@ inline void draw_bitmap_char(Display &d, int glyph, int x, int y, int step, int 
     {14,2,4,8,14,0,0}, // superscript 2
     {14,2,6,2,14,0,0}, // superscript 3
     {0,0,14,2,4,8,14}, // subscript 2
+    {0,0,0,0,0,0,21}, // ellipsis
   };
   int index = glyph >= 'A' && glyph <= 'Z' ? glyph - 'A' :
               glyph >= '0' && glyph <= '9' ? 26 + glyph - '0' :
@@ -216,7 +217,7 @@ inline void draw_bitmap_char(Display &d, int glyph, int x, int y, int step, int 
               glyph == '/' ? 42 : glyph == '+' ? 43 : glyph == ':' ? 44 : glyph == DEGREE_GLYPH ? 45 :
               glyph == 0xC4 ? 46 : glyph == 0xD6 ? 47 : glyph == 0xDC ? 48 :
               glyph == 0xDF ? 49 : glyph == 0xB5 ? 50 : glyph == 0xB2 ? 51 :
-              glyph == 0xB3 ? 52 : glyph == SUBSCRIPT_TWO_GLYPH ? 53 : -1;
+              glyph == 0xB3 ? 52 : glyph == SUBSCRIPT_TWO_GLYPH ? 53 : glyph == ELLIPSIS_GLYPH ? 54 : -1;
   if (index < 0) return;
   for (int row = 0; row < 7; ++row)
     for (int col = 0; col < 5; ++col)

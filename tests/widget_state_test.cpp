@@ -56,6 +56,11 @@ int main() {
   assert(copy_widget_text(unit, std::string("CO₂"), false));
   assert(static_cast<unsigned char>(unit[2]) == SUBSCRIPT_TWO_GLYPH);
   assert(!copy_widget_text(unit, std::string("€"), false));
+  char title[11] = {};
+  assert(copy_widget_text(title, std::string("TESTEINTR…"), false));
+  assert(std::strlen(title) == 10 && static_cast<unsigned char>(title[9]) == ELLIPSIS_GLYPH);
+  assert(!copy_widget_text(title, std::string("1234567890…"), false));
+  assert(!copy_widget_text(title, std::string("\xE2\x80"), false));
   WidgetState styles;
   auto styled = [&](std::string kind, int progress) {
     return styles.set_styled(1, kind, std::string("CO₂"), std::string("820"),

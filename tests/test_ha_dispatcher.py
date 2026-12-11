@@ -61,12 +61,17 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.state.attributes = {"message": "Appointment", "start_time": "2026-12-12 15:30:00", "all_day": False}
         await d._refresh(slots={1})
         action, payload = d._call.await_args.args
-        self.assertEqual(action, "set_widget_style")
+        self.assertEqual(action, "set_calendar_widget")
         self.assertEqual((payload["kind"], payload["label"], payload["value"], payload["unit"]),
-                         ("sensor", "APPOINTMEN", "15:30", "12.12."))
+                         ("sensor", "APPOINTME…", "15:30", "12.12."))
         batch = {}
         await d._refresh(slots={1}, batch=batch)
         self.assertEqual(batch[1][1], payload)
+        d.hass.services.has_service = lambda domain, service: not service.endswith("_set_calendar_widget")
+        await d._refresh(slots={1})
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_widget_style")
+        self.assertEqual(payload["label"], "APPOINT...")
         self.state.attributes = {}
         await d._refresh(slots={1})
         self.assertEqual(d._call.await_args.args[0], "set_empty_widget")

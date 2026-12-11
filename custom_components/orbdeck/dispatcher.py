@@ -93,6 +93,9 @@ class OrbDeckDispatcher:
     def supports_weather(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_weather_widget")
 
+    def supports_calendar_ellipsis(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_calendar_widget")
+
     def supports_atomic_rotation(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_widget_scene")
 
@@ -503,7 +506,8 @@ class OrbDeckDispatcher:
             state = self.hass.states.get(cfg["entity_id"])
             kind = cfg["kind"]
             if kind == "calendar":
-                fields = calendar_fields(state, ZoneInfo(self.hass.config.time_zone), cfg.get("label", ""))
+                ellipsis = self.supports_calendar_ellipsis()
+                fields = calendar_fields(state, ZoneInfo(self.hass.config.time_zone), cfg.get("label", ""), ellipsis=ellipsis)
                 if fields is None:
                     if self.supports_extended_widgets():
                         await send("set_empty_widget", {"slot": slot, "mode": "no_data", "empty_text": "", "ttl_s": TTL_SECONDS})
@@ -514,8 +518,9 @@ class OrbDeckDispatcher:
                     color = cfg.get("color", "teal")
                     if not self.supports_extended_widgets():
                         color = legacy_color(color)
-                    await send("set_widget_style", {"slot": slot, "kind": "sensor", **fields,
-                                                    "color": color, "progress": -1, "ttl_s": TTL_SECONDS})
+                    await send("set_calendar_widget" if ellipsis else "set_widget_style",
+                               {"slot": slot, "kind": "sensor", **fields,
+                                "color": color, "progress": -1, "ttl_s": TTL_SECONDS})
                 continue
             period = cfg.get("weather_period", "current")
             if kind == "weather" and period in FORECAST_LABELS:

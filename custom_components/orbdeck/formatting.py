@@ -6,11 +6,14 @@ import unicodedata
 ALLOWED = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 .,%/+-!?:°ÄÖÜßµ²³₂")
 
 
-def pixel_text(value, limit, fallback=""):
+def pixel_text(value, limit, fallback="", *, suffix=""):
     """Map text to supported glyphs, then truncate by glyph count."""
     text = unicodedata.normalize("NFC", str(value)).strip()
     out = []
     for char in text:
+        if char == "…" and suffix:
+            out.extend(suffix)
+            continue
         if char in ("µ", "μ"):
             char = "µ"
         elif char == "ß":
@@ -19,7 +22,10 @@ def pixel_text(value, limit, fallback=""):
             char = char.upper()
         for glyph in char:
             out.append(glyph if glyph in ALLOWED else "?")
-    return "".join(out)[:limit].strip() or fallback
+    rendered = "".join(out).strip()
+    if suffix and len(rendered) > limit:
+        return rendered[:max(0, limit - len(suffix))].rstrip() + suffix[:limit]
+    return rendered[:limit].strip() or fallback
 
 
 def finite_number(value):

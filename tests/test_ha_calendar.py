@@ -19,7 +19,13 @@ class CalendarTest(unittest.TestCase):
         tz = ZoneInfo("Europe/Berlin")
         state = types.SimpleNamespace(state="off", attributes={
             "message": "Appointment", "start_time": "2026-12-11T23:30:00Z"})
-        self.assertEqual(fields(state, tz), {"label": "APPOINTMEN", "value": "00:30", "unit": "12.12."})
+        self.assertEqual(fields(state, tz), {"label": "APPOINTME…", "value": "00:30", "unit": "12.12."})
+        self.assertEqual(fields(state, tz, ellipsis=False)["label"], "APPOINT...")
+        self.assertEqual(fields(state, tz, "   ")["label"], "APPOINTME…")
+        state.attributes["message"] = "1234567890"
+        self.assertEqual(fields(state, tz)["label"], "1234567890")
+        state.attributes["message"] = "123456789  more"
+        self.assertEqual(fields(state, tz)["label"], "123456789…")
         state.attributes["start_time"] = "2026-12-11"
         self.assertEqual(fields(state, tz, "PRIVATE"), {"label": "PRIVATE", "value": "ALL DAY", "unit": "11.12."})
         state.attributes["start_time"] = "2026-02-30"

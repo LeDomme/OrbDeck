@@ -29,6 +29,7 @@ struct WidgetSlot {
 // Internal single-byte glyph codes (Latin-1 where possible).
 inline constexpr unsigned char DEGREE_GLYPH = 0xB0;
 inline constexpr unsigned char SUBSCRIPT_TWO_GLYPH = 0x80;
+inline constexpr unsigned char ELLIPSIS_GLYPH = 0x81;
 
 template<size_t N, typename String>
 inline bool copy_widget_text(char (&dst)[N], const String &src, bool allow_empty) {
@@ -51,6 +52,11 @@ inline bool copy_widget_text(char (&dst)[N], const String &src, bool allow_empty
                static_cast<unsigned char>(src[i+1]) == 0x82 &&
                static_cast<unsigned char>(src[i+2]) == 0x82) {
       ch = SUBSCRIPT_TWO_GLYPH;
+      i += 2;
+    } else if (ch == 0xE2 && i + 2 < src.size() &&
+               static_cast<unsigned char>(src[i+1]) == 0x80 &&
+               static_cast<unsigned char>(src[i+2]) == 0xA6) {
+      ch = ELLIPSIS_GLYPH;
       i += 2;
     } else {
       if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
