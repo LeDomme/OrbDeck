@@ -1,5 +1,10 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 4 — Weather spacing refinement
+
+- Move the weather temperature unit six logical pixels down on firmware and in the editor preview, based on owner feedback. Keep all other layout and data behavior unchanged.
+- Extend host layout tests for weather bands and unit separation. Build and visual acceptance pending.
+
 ## 0.5.0 beta 3 — Current weather
 
 - Add a Weather widget using HA current condition, temperature and temperature unit, with original procedural condition icons and mirrored editor preview.

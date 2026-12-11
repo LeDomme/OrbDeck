@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** v0.4.0 is the published stable release; the 0.5.0 beta begins with accepted lossless artwork compression and current-weather widgets (beta 3 validation pending). v0.4.0 includes the shared scene library, atomic scene rotation, six clock faces, configurable clock controls and display diagnostics. The owner accepted the features and final beta 21 firmware on one physical installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified and remain deferred. See [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details.
+**Release status:** v0.4.0 is the published stable release; the 0.5.0 beta begins with accepted lossless artwork compression and current-weather widgets (beta 4 spacing refinement; final validation pending). v0.4.0 includes the shared scene library, atomic scene rotation, six clock faces, configurable clock controls and display diagnostics. The owner accepted the features and final beta 21 firmware on one physical installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified and remain deferred. See [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details.
 
 ## Contents
 
@@ -191,7 +191,7 @@ The schedule supports midnight crossing and follows the configured device timezo
 
 ## Create widget scenes
 
-**Current weather (0.5.0 beta 3):** Choose Weather as the widget type and select a `weather.*` entity. The panel shows its current condition as a procedural icon and default label, plus temperature and unit. Set a custom label, decimals and accent or numeric threshold colors if desired. Auto unit uses the weather entity's temperature unit; custom units do not convert the number. Update both firmware and companion for icons; older firmware falls back to a plain sensor display. Forecasts are not included yet. No new weather service or credentials are required.
+**Current weather (0.5.0 beta 3/4):** Choose Weather as the widget type and select a `weather.*` entity. The panel shows its current condition as a procedural icon and default label, plus temperature and unit with a separate lower text band (beta 4 adds six pixels of vertical spacing). Set a custom label, decimals and accent or numeric threshold colors if desired. Auto unit uses the weather entity's temperature unit; custom units do not convert the number. Update both firmware and companion for icons; older firmware falls back to a plain sensor display. Forecasts are not included yet. No new weather service or credentials are required.
 
 Open the OrbDeck companion under **Settings → Devices & services → OrbDeck → Configure**. The scene management menu lets you edit, create, duplicate or delete a layout. Start with **Default**, or create a scene named Office, Energy or 3D Printing.
 

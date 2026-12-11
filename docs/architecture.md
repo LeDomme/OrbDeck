@@ -73,3 +73,5 @@ The beta 3 designer implements the firmware widget raster in integer canvas coor
 ## Current weather (0.5.0 beta 3)
 
 Weather uses the existing slot fields, with WidgetKind::WEATHER appended and progress restricted to stable condition IDs 0–14. The native set_weather_widget action indicates support; older firmware receives a sensor widget. HA formats temperature and unit from current weather state attributes, applies existing numeric color rules, and uses the condition name as a default label. The browser mirrors the integer icon geometry and text bands. No new framebuffer, image assets, credentials or direct provider polling. Forecast data is a separate next task.
+
+Beta 4 moves the weather unit text band six logical pixels lower in both renderers; circle-aware fitting and all other geometry are unchanged.

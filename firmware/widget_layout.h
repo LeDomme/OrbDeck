@@ -28,7 +28,7 @@ inline constexpr TextBand GRAPH_VALUE_ONLY{70, 147, 9, 164};
 inline constexpr TextBand EMPTY_VALUE{106, 134, 4, 176};
 inline constexpr TextBand WEATHER_LABEL{35, 59, 3, 155};
 inline constexpr TextBand WEATHER_VALUE{146, 184, 5, 170};
-inline constexpr TextBand WEATHER_UNIT{185, 204, 3, 135};
+inline constexpr TextBand WEATHER_UNIT{191, 210, 3, 135};
 
 inline bool inside_text_circle(int x, int y, int radius) {
   const int dx = x - 120, dy = y - 120;

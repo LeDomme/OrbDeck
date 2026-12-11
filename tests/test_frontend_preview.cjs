@@ -16,6 +16,8 @@ const bands=Object.fromEntries(Array.from(layout.matchAll(/inline constexpr Text
 const ring=Array.from(cpp.match(/static constexpr int16_t ring\[\]\[2\] = \{(.*?)\};/)[1].matchAll(/\{(\d+),(\d+)\}/g),m=>[+m[1],+m[2]]);
 assert.deepEqual(json("PIXEL_FONT"),font);
 assert.deepEqual(json("TEXT_BANDS"),bands);
+assert.ok(bands.WEATHER_UNIT[0]-bands.WEATHER_VALUE[1]>=7);
+assert.equal(run("fitWidgetText(2,TEXT_BANDS.WEATHER_UNIT).step"),2);
 assert.deepEqual(json("GAUGE_RING"),ring);
 assert.equal(run("PIXEL_GLYPHS.length"),54);
 for(const [name,b] of Object.entries(bands)){

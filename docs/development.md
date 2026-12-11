@@ -346,3 +346,7 @@ Beta 2 owner acceptance: all-48 packed comparison 921596 / 914765 / 850163 B (st
 ## 0.5.0 beta 3 — Current weather
 
 The Weather widget reads a HA weather entity's current condition, temperature and temperature_unit. The existing bounded progress field encodes condition ID 0–14 for this kind only. The dedicated set_weather_widget action is a capability marker with the same payload as styled widgets; older firmware receives a plain sensor fallback. Atomic scenes reuse the existing schema. Firmware and editor use original procedural icons, bounded text and existing TTL/brightness; no artwork arrays. Forecast retrieval is the next weather task after acceptance. Run host regression, build and test with a real weather entity, including missing temperature, unavailable state, and rotation.
+
+## 0.5.0 beta 4 — Weather spacing refinement
+
+The owner reported current weather working and requested more separation between temperature and unit. Move WEATHER_UNIT from [185,204) to [191,210) in both renderers, leaving icon, label, value, font and data contracts unchanged. Extend layout tests to cover weather bands and enforce a seven-pixel minimum band gap. Final build, memory report and appearance verification remain pending.

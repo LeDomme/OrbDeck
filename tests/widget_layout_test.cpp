@@ -5,7 +5,8 @@ using namespace orbdeck;
 int main() {
   const TextBand bands[] = {WIDGET_LABEL, WIDGET_VALUE, WIDGET_UNIT, WIDGET_VALUE_ONLY,
                            GAUGE_LABEL, GAUGE_VALUE, GAUGE_UNIT, GAUGE_VALUE_ONLY,
-                           GRAPH_LABEL, GRAPH_VALUE, GRAPH_UNIT, GRAPH_VALUE_ONLY, EMPTY_VALUE};
+                           GRAPH_LABEL, GRAPH_VALUE, GRAPH_UNIT, GRAPH_VALUE_ONLY, EMPTY_VALUE,
+                           WEATHER_LABEL, WEATHER_VALUE, WEATHER_UNIT};
   for (const auto band : bands) {
     assert(fit_widget_text(0, band).step == 0);
     for (int n = 1; n <= 10; ++n) {
@@ -30,6 +31,8 @@ int main() {
   assert(GRAPH_LABEL.bottom + 5 <= GRAPH_VALUE.top);
   assert(GRAPH_VALUE.bottom + 7 <= GRAPH_UNIT.top);
   assert(GRAPH_UNIT.bottom + 7 <= 154);
+  assert(WEATHER_VALUE.bottom + 7 <= WEATHER_UNIT.top);
+  assert(fit_widget_text(2, WEATHER_UNIT).step == 2); // degree and C
   assert(fit_widget_text(6, WIDGET_LABEL).step == 4); // SERVER
   assert(fit_widget_text(8, GRAPH_LABEL).step == 3); // COMPUTER
   assert(fit_widget_text(8, GAUGE_LABEL).step == 3); // CO2 BURO
