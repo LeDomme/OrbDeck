@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 9 — Optional sensor symbols
+
+- Add twelve original monochrome symbols for Sensor widgets, with a matching designer preview and native selector.
+- Keep existing scenes unchanged by default; support threshold colors, atomic scenes and legacy firmware fallback.
+- Record beta 8 owner acceptance and build memory. Host and device validation of beta 9 pending.
+
 ## 0.5.0 beta 8 — Calendar title refinement
 
 - Replace abrupt calendar title truncation with a single ellipsis glyph after at most nine characters; retain short titles unchanged.

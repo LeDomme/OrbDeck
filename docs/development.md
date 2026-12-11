@@ -376,3 +376,9 @@ Beta 7 owner feedback: calendar event time and date render on the preview and de
 ## 0.5.0 beta 8 — Calendar title refinement
 
 Calendar titles preserve up to ten normalized glyphs; longer titles reserve the last cell for U+2026. A dedicated internal 0x81 glyph and its UTF-8 decoder extend the existing 5x7 bitmap font to 55 glyphs. The set_calendar_widget action indicates firmware support; older devices receive seven glyphs plus three ASCII periods, retaining the same sensor kind and atomic scene contract. The existing label field is retained as Custom title (optional); blank or whitespace follows the event title. Browser preview models the latest firmware font. Other widget text truncation, layout, storage and clock faces are unchanged. Host tests and firmware compilation remain pending; preview downscaling is deferred.
+
+Beta 8 owner acceptance: correct calendar ellipsis truncation and custom title confirmed on device. Flash 1707823/1835008 B (93.1%, 127185 B margin), static DRAM 62092/180736 B (34.4%). Compared with beta 2, +3360 B flash and +72 B static DRAM. No new runtime heap snapshot or detailed host test output supplied.
+
+## 0.5.0 beta 9 — Sensor symbols
+
+Add optional sensor icon IDs 1–12; none/absent retains existing layout. Original monochrome 16x16 bitmap row masks occupy 384 bytes of raw icon data and render as 64x64 shapes in the existing weather text bands. New ICON kind uses the existing progress field as a validated icon ID, and set_icon_widget advertises support; older firmware receives a normal sensor payload. Atomic scenes retain the same bounded schema. Numeric formatting, threshold accent color, heartbeat and stale handling are unchanged. Editor uses the identical masks and placement; native options use a bounded selector. No changes to gauge, graph, progress, status, weather, calendar or date layout. Host tests and firmware compilation remain pending.

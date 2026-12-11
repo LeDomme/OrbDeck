@@ -173,3 +173,8 @@ Select Calendar and a calendar.* entity in either editor. The entity's current/n
 ## Calendar titles (0.5.0 beta 8)
 
 Leave Custom title (optional) blank to follow the current/next event title, or enter a fixed title of up to ten characters. Longer normalized event titles display nine glyphs and an ellipsis (…); older firmware receives seven glyphs and three dots. Update firmware and companion for the single-glyph ellipsis and matching preview. The calendar time and date layout is unchanged.
+
+
+## Sensor symbols (0.5.0 beta 9)
+
+In either editor select Sensor, then Symbol. None preserves the original layout. Choose Temperature, Humidity, Power, Battery, Wi-Fi, Computer, Server, 3D printer, Fan, Light, Water or Air quality. The symbol follows the configured accent and numeric color rules. Update companion and firmware for the symbol layout; older firmware falls back to the ordinary sensor display. Other widget types are unaffected.
