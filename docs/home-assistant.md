@@ -189,3 +189,5 @@ Beta 11 uses the same droplet for Humidity and Water; only Humidity includes a p
 ## Designer validation (0.5.0 beta 12)
 
 When a save error identifies an orb, its settings are selected automatically. A successful save followed by a failed reload reports that distinction. Both editors use bounded configuration validation. Firmware is unchanged.
+
+Beta 13 additionally displays save errors and success directly above the save controls. Orb-specific errors highlight the affected preview and settings panel in red; editing the draft clears the previous message.

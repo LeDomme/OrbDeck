@@ -399,3 +399,9 @@ Beta 11 owner accepted the revised Water droplet. No separate confirmation of la
 ## 0.5.0 beta 12 — Designer validation
 
 Preserve normalized slot schema and defaults. Shared normalization rejects malformed/overlength entity IDs and label/unit fields, invalid history periods/automatic scale types, and non-string status-rule fields. The designer selects the affected orb for local source validation and server errors prefixed with Orb N, and distinguishes successful save with failed reload from complete success. Add mixed weather/date/calendar/symbol/large scene roundtrip and malformed-input tests. Existing widget layouts, firmware and APIs are unchanged. Host regression and owner acceptance pending.
+
+Beta 12 owner confirmed missing-source validation and navigation to the affected orb, but the error at the top was outside the viewport when saving lower on the page.
+
+## 0.5.0 beta 13 — Save feedback visibility
+
+Retain the top status and mirror scene-save feedback into a full-width status region immediately above the sticky save controls. Errors use the HA error color, a visible border, and an outline around the affected orb and its settings panel. Success also appears beside the save controls. Keep the feedback in editor state through renders; clear on draft edits, opening another scene or retrying. No firmware or schema changes. Added regression assertions for feedback text, visibility, selection and clearing; real browser and host validation pending.

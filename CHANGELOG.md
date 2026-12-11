@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 13 — Save feedback visibility
+
+- Show scene-save errors and success directly above the save controls; retain top status.
+- Highlight the affected orb and settings panel in red, preserving feedback through rerenders and clearing it on edits or a new draft.
+- Record beta 12 navigation feedback. Companion only; host and browser validation pending.
+
 ## 0.5.0 beta 12 — Designer validation
 
 - Select the affected orb on configuration errors and report reload failures after a successful save separately.

@@ -103,3 +103,5 @@ LARGE extends the existing widget enum and styled/atomic scene payload, requires
 Beta 11 replaces only the Water bitmap with the centered humidity droplet, omitting the percent sign. Stable icon IDs, storage and rendering geometry remain unchanged; firmware and editor use identical masks.
 
 Beta 12 tightens shared option validation and improves designer save-error navigation without changing the persisted schema or firmware. Mixed-scene tests cover the new widget kinds and existing sensor contract.
+
+Beta 13 keeps scene-save feedback as transient frontend state and mirrors it beside the save controls. An orb-specific error marks its preview and selected settings panel. No persistence or firmware changes.

@@ -397,7 +397,7 @@ function moveRotationStep(steps,index,delta){
 }
 
 class OrbDeckEditor extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.unitModes=new Map();this.numericOnly=new Map();}
+  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.unitModes=new Map();this.numericOnly=new Map();}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
     if(this.entitySelector)this.entitySelector.hass=value;
     for(const picker of this.shadowRoot.querySelectorAll("ha-selector"))picker.hass=value;
@@ -480,6 +480,11 @@ class OrbDeckEditor extends HTMLElement {
       .unit-stack{display:flex;flex-direction:column;gap:8px}
       .actions{position:sticky;bottom:0;background:var(--primary-background-color);padding:12px 0;z-index:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
       .actions .helper{margin-left:auto}
+      .save-notice{flex:0 0 100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--divider-color);border-radius:8px;font-size:14px;font-weight:500;overflow-wrap:anywhere}
+      .save-notice[hidden]{display:none}
+      .save-notice.error{border-color:var(--error-color,#f44);background:color-mix(in srgb,var(--error-color,#f44) 10%,var(--primary-background-color));color:var(--error-color,#f44)}
+      .orb.invalid{border-color:var(--error-color,#f44);border-radius:12px}
+      .panel.invalid{outline:2px solid var(--error-color,#f44);outline-offset:-2px}
       select optgroup{font-weight:600}
       .hint{color:var(--secondary-text-color);font-size:13px;margin:12px 0}.error{color:var(--error-color,#f44)}h2{font-size:18px;margin:0 0 16px}
       @media(max-width:600px){main{padding:10px}.panel{padding:10px}.orbs{gap:2px}.fields,.scene-fields{grid-template-columns:1fr}.rule,.rule.status-rule{grid-template-columns:1fr 1fr}.orb{padding:1px}}
@@ -504,7 +509,7 @@ class OrbDeckEditor extends HTMLElement {
     if(this.busy||view===this.view||this.shadowRoot.querySelector("dialog[open]"))return;
     if(this.view==="rotation"&&this.rotationLeave&&!this.rotationLeave())return;
     this.rotationLeave=null;this.view=view;this.updateNavigation();
-    this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;
+    this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;this.saveNotice=null;this.orbButtons=[];this.settingsPanel=null;
     this.previewHistory.clear();this.weatherPreview.clear();
     if(view==="rotation"){this.status("Configure the playlist independently for each OrbDeck device.");this.openRotationView();}
     else if(this.draft){this.status(this.dirty?"Unsaved scene changes retained.":"Edit a scene, then save. Changes in this preview are not sent to the orbs.");this.render();}
@@ -513,9 +518,9 @@ class OrbDeckEditor extends HTMLElement {
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{await this.load();}catch(e){this.status(e.message||String(e),true);}}
   async load(preferred,selectedSlot=1){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;const scene=this.scenes.find(s=>s.id===preferred)||this.scenes[0];this.open(scene,scene.id===preferred?selectedSlot:1);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");return true;}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
-  open(scene,selectedSlot=1){this.draft=clone(scene);this.dirty=false;this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;this.previewHistory.clear();this.weatherPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
+  open(scene,selectedSlot=1){this.draft=clone(scene);this.dirty=false;this.setSaveFeedback(null);this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;this.previewHistory.clear();this.weatherPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
-  change(){this.dirty=true;this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
+  change(){this.dirty=true;if(this.saveFeedback){this.setSaveFeedback(null);this.status("Unsaved scene changes.");}this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
   selectControl(choices,value,fn){const s=el("select");for(const [v,label] of choices){const o=el("option",label);o.value=v;s.append(o);}s.value=value;s.addEventListener("change",()=>fn(s.value));return s;}
   field(parent,title,control,help="",full=false){
     const l=el("label",title,"field"+(full?" full":""));l.append(control);
@@ -699,17 +704,17 @@ class OrbDeckEditor extends HTMLElement {
     this.field(bar,"Scene name",this.input(this.draft.name,v=>{this.draft.name=v;this.change();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Name of the entire five-orb layout.");
     const sceneActions=el("div",undefined,"scene-actions");sceneHeading.append(sceneActions);
     sceneActions.append(this.button("New scene",()=>{if(this.busy||!this.allowDiscard())return;this.open({id:null,name:"",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,fresh()]))});this.dirty=true;this.render();}),
-      this.button("Duplicate scene",()=>{if(this.busy)return;this.draft=clone(this.draft);this.draft.id=null;this.draft.name=(this.draft.name+" copy").slice(0,40);this.dirty=true;this.render();}));
+      this.button("Duplicate scene",()=>{if(this.busy)return;this.draft=clone(this.draft);this.draft.id=null;this.draft.name=(this.draft.name+" copy").slice(0,40);this.dirty=true;this.setSaveFeedback(null);this.status("Unsaved scene changes.");this.render();}));
     const remove=this.button("Delete scene",()=>this.deleteScene());remove.className="danger";
     remove.disabled=this.busy||this.draft.id===null||this.scenes.length<=1;
     if(this.scenes.length<=1)remove.title="At least one scene must remain.";
     else if(this.draft.id===null)remove.title="Save this scene before deleting.";
     sceneActions.append(remove);
     const preview=el("section",undefined,"panel");preview.append(el("h2","Live preview"));
-    const grid=el("div",undefined,"orbs");this.canvases=[];
-    for(let i=1;i<=5;i++){const b=this.button("",()=>{this.selectedSlot=i;this.render();});b.className="orb"+(i===this.selectedSlot?" active":"");const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);b.setAttribute("aria-pressed",String(i===this.selectedSlot));b.append(c,el("span","Orb "+i),el("span",KIND_NAMES[this.draft.slots[String(i)].kind],"orb-meta"));grid.append(b);this.canvases.push(c);}
+    const grid=el("div",undefined,"orbs");this.canvases=[];this.orbButtons=[];
+    for(let i=1;i<=5;i++){const b=this.button("",()=>{this.selectedSlot=i;this.render();});b.className="orb"+(i===this.selectedSlot?" active":"");const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);b.setAttribute("aria-pressed",String(i===this.selectedSlot));b.append(c,el("span","Orb "+i),el("span",KIND_NAMES[this.draft.slots[String(i)].kind],"orb-meta"));grid.append(b);this.canvases.push(c);this.orbButtons.push(b);}
     this.historyHint=el("p","","hint");preview.append(grid,this.historyHint);this.content.append(preview);
-    const form=el("section",undefined,"panel");form.append(el("h2","Orb "+this.selectedSlot+" settings"));
+    const form=el("section",undefined,"panel");this.settingsPanel=form;form.append(el("h2","Orb "+this.selectedSlot+" settings"));
     const fields=el("div",undefined,"fields");form.append(fields);this.content.append(form);
     const s=this.draft.slots[String(this.selectedSlot)];
     this.field(fields,"Widget type",this.selectControl(KINDS.map(k=>[k,KIND_NAMES[k]]),s.kind,v=>{s.kind=v;if(["weather","calendar"].includes(v)&&!s.entity_id.startsWith(v+"."))s.entity_id="";this.numericOnly.delete(this.selectedSlot);this.change();this.render();}),"Choose how this orb displays data.",true);
@@ -745,7 +750,7 @@ class OrbDeckEditor extends HTMLElement {
       rules.forEach((rule,i)=>{const row=el("div",undefined,"rule"+(status?" status-rule":""));this.field(row,status?"HA state":"From value",this.input(status?rule.state:rule.threshold,v=>{rule[status?"state":"threshold"]=v;this.change();},status?"text":"number",status?{maxLength:64}:{step:"any"}));if(status)this.field(row,"Display text",this.input(rule.text,v=>{rule.text=v;this.change();},"text",{maxLength:8}));this.field(row,"Color",this.colorControl(rule.color,v=>{rule.color=v;this.change();}));row.append(this.button("Remove",()=>{rules.splice(i,1);this.change();this.render();}));form.append(row);});
       const add=this.button("Add rule",()=>{rules.push(status?{state:"",text:"",color:"amber"}:{threshold:0,color:"amber"});this.change();this.render();});add.disabled=rules.length>=10;form.append(add);
     }
-    const actions=el("div",undefined,"actions");this.saveButton=this.button("Save scene",()=>this.save(),true);this.saveButton.disabled=this.busy||!this.dirty;actions.append(this.saveButton,this.button("Reload / discard",()=>{if(!this.busy&&this.allowDiscard())this.load(this.draft.id);}));actions.append(el("span","Changes are applied only after saving.","helper"));this.content.append(actions);this.redraw();
+    const actions=el("div",undefined,"actions");this.saveNotice=el("div","","save-notice");this.saveNotice.setAttribute("role","status");this.saveNotice.setAttribute("aria-live","polite");this.saveNotice.hidden=true;actions.append(this.saveNotice);this.saveButton=this.button("Save scene",()=>this.save(),true);this.saveButton.disabled=this.busy||!this.dirty;actions.append(this.saveButton,this.button("Reload / discard",()=>{if(!this.busy&&this.allowDiscard())this.load(this.draft.id);}));actions.append(el("span","Changes are applied only after saving.","helper"));this.content.append(actions);this.syncSaveFeedback();this.redraw();
   }
   redraw(){
     if(this.view!=="scenes"||!this.draft||!this.canvases||!this._hass)return;
@@ -853,18 +858,32 @@ class OrbDeckEditor extends HTMLElement {
     }catch(e){this.status(e.message||String(e),true);}
     finally{this.busy=false;this.render();}
   }
+  syncSaveFeedback(){
+    const feedback=this.saveFeedback;
+    if(this.saveNotice){
+      this.saveNotice.hidden=!feedback;
+      this.saveNotice.textContent=feedback?feedback.text:"";
+      this.saveNotice.className="save-notice"+(feedback?.error?" error":"");
+    }
+    const invalidSlot=feedback?.error?feedback.slot:0;
+    (this.orbButtons||[]).forEach((button,i)=>button.classList.toggle("invalid",invalidSlot===i+1));
+    this.settingsPanel?.classList.toggle("invalid",!!invalidSlot&&invalidSlot===this.selectedSlot);
+  }
+  setSaveFeedback(feedback){this.saveFeedback=feedback;this.syncSaveFeedback();}
   showSaveError(message){
     const slot=errorOrb(message);
+    this.setSaveFeedback({text:message,error:true,slot});
     if(slot&&slot!==this.selectedSlot){this.selectedSlot=slot;this.render();}
     this.status(message,true);
   }
   async save(){
     if(this.busy||!this.dirty)return;
     for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.showSaveError("Orb "+i+": select a valid source entity.");return;}}
-    this.busy=true;this.saveButton.disabled=true;this.status("Saving shared scene…");
+    this.busy=true;this.saveButton.disabled=true;this.setSaveFeedback(null);this.status("Saving shared scene…");
     try{const result=await this.ws("save",{revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;this.draft.id=result.scene_id;
-      if(await this.load(result.scene_id,this.selectedSlot))this.status("Shared scene saved.");
-      else this.status("Scene saved, but reload failed. Reload the editor before editing again.",true);}
+      if(await this.load(result.scene_id,this.selectedSlot)){
+        this.setSaveFeedback({text:"Shared scene saved.",error:false,slot:0});this.status("Shared scene saved.");
+      }else this.showSaveError("Scene saved, but reload failed. Reload the editor before editing again.");}
     catch(e){this.showSaveError(e.message||String(e));}finally{this.busy=false;if(this.saveButton)this.saveButton.disabled=!this.dirty;}
   }
 }
