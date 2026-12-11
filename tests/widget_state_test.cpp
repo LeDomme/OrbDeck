@@ -67,6 +67,10 @@ int main() {
     assert(icons.get(0).kind == WidgetKind::ICON && icons.get(0).progress == id);
   }
   assert(!icons.set_styled(1,std::string("icon"),std::string("TEMP"),std::string("21"),std::string("C"),13,std::string("teal"),60,0));
+  WidgetState large;
+  assert(large.set_styled(1,std::string("large"),std::string("TEMP"),std::string("21"),std::string("C"),-1,std::string("teal"),60,0));
+  assert(large.get(0).kind == WidgetKind::LARGE);
+  assert(!large.set_styled(1,std::string("large"),std::string("TEMP"),std::string("21"),std::string("C"),0,std::string("teal"),60,0));
   WidgetState styles;
   auto styled = [&](std::string kind, int progress) {
     return styles.set_styled(1, kind, std::string("CO₂"), std::string("820"),
@@ -151,6 +155,9 @@ int main() {
   kinds[0] = "icon"; progress[0] = 12;
   assert(batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,36));
   assert(batch.get(0).kind == WidgetKind::ICON && batch.get(0).progress == 12);
+  kinds[0] = "large"; progress[0] = -1;
+  assert(batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,37));
+  assert(batch.get(0).kind == WidgetKind::LARGE);
   samples.push_back(20);
   assert(!batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,40));
   SceneState scene;

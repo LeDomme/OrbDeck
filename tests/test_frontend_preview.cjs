@@ -25,6 +25,10 @@ for(let id=1;id<=12;id++){
   assert.equal(pixels.length,icons[id-1].reduce((n,row)=>n+row.toString(2).replaceAll("0","").length,0));
 }
 assert.deepEqual(json("TEXT_BANDS"),bands);
+assert.ok(run("fitWidgetText(3,TEXT_BANDS.LARGE_VALUE).step")>run("fitWidgetText(3,TEXT_BANDS.WIDGET_VALUE).step"));
+const largeCommands=json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"TEST",value:"21",unit:"C",color:"teal"},"large");return calls;})()`);
+const largeNoLabel=json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"OTHER",value:"21",unit:"C",color:"teal"},"large");return calls;})()`);
+assert.deepEqual(largeCommands,largeNoLabel);
 const datePreview=json('dateDisplay({date_language:"auto",color:"teal"},"Europe/Berlin","de",new Date("2026-12-11T23:30:00Z"))');
 // Hex letter case does not change the represented RGB color.
 assert.deepEqual({...datePreview,color:datePreview.color.toUpperCase()},{label:"SAMSTAG",value:"12.12.",unit:"2026",color:"#35D6CA"});
@@ -148,4 +152,15 @@ console.log("Rotation step ordering tests passed.");
   assert.equal(preview.state(a,states["weather.home"]),null);
   preview.clear();assert.equal(preview.state(b,states["weather.home"]),null);
   console.log("Daily forecast preview cache tests passed.");
+})().catch(err=>{console.error(err);process.exitCode=1;});
+
+(async()=>{
+ const editor=Object.create(run("OrbDeckEditor.prototype"));
+ const scene={id:"test",name:"Test",slots:{}};
+ editor.ws=async()=>({scenes:[scene],revision:"rev"});
+ editor.open=(s,slot)=>{editor.selectedSlot=slot;};editor.render=()=>{};editor.status=()=>{};
+ await editor.load("test",4);assert.equal(editor.selectedSlot,4);
+ await editor.load("missing",4);assert.equal(editor.selectedSlot,1);
+ await editor.load("test");assert.equal(editor.selectedSlot,1);
+ console.log("Editor selection restoration tests passed.");
 })().catch(err=>{console.error(err);process.exitCode=1;});

@@ -13,6 +13,12 @@ from orbdeck_options_test.options import normalize_slot, slot_form_values
 
 
 class OptionsTest(unittest.TestCase):
+    def test_large_value(self):
+        config, error = normalize_slot({"kind": "large", "entity_id": "sensor.test", "color": "teal", "icon": "power"})
+        self.assertIsNone(error)
+        self.assertEqual(config["kind"], "large")
+        self.assertNotIn("icon", config)
+
     def test_sensor_icon(self):
         data = {"kind": "sensor", "entity_id": "sensor.test", "icon": "power"}
         config, error = normalize_slot(data)

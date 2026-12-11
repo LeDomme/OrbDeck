@@ -119,6 +119,23 @@ api:
         - script.execute:
             id: render_clock
             force: false
+    - action: set_large_widget
+      variables:
+        slot: int
+        kind: string
+        label: string
+        value: string
+        unit: string
+        progress: int
+        color: string
+        ttl_s: int
+      then:
+        - lambda: |-
+            if (kind != "large" || !orbdeck::widget_state().set_styled(slot, kind, label, value, unit, progress, color, ttl_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected large widget update");
+        - script.execute:
+            id: render_clock
+            force: false
     - action: set_icon_widget
       variables:
         slot: int

@@ -99,6 +99,9 @@ class OrbDeckDispatcher:
     def supports_icon_widgets(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_icon_widget")
 
+    def supports_large_widgets(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_large_widget")
+
     def supports_atomic_rotation(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_widget_scene")
 
@@ -563,6 +566,12 @@ class OrbDeckDispatcher:
             if kind == "weather":
                 if self.supports_weather():
                     await send("set_weather_widget", {**payload, "kind": "weather", "progress": condition})
+                else:
+                    await send("set_widget_style", {**payload, "kind": "sensor", "progress": -1})
+                continue
+            if kind == "large":
+                if self.supports_large_widgets():
+                    await send("set_large_widget", {**payload, "kind": "large", "progress": -1})
                 else:
                     await send("set_widget_style", {**payload, "kind": "sensor", "progress": -1})
                 continue

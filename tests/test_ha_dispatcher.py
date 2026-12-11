@@ -53,6 +53,16 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.dispatcher = self.mod.OrbDeckDispatcher(hass, entry)
         self.dispatcher._call = AsyncMock()
 
+    async def test_large_value_delivery(self):
+        d = self.dispatcher
+        d.slots = {"1": {"kind": "large", "entity_id": "sensor.test", "color": "teal"}}
+        await d._refresh(slots={1})
+        action, payload = d._call.await_args.args
+        self.assertEqual((action, payload["kind"], payload["progress"]), ("set_large_widget", "large", -1))
+        d.hass.services.has_service = lambda domain, service: not service.endswith("_set_large_widget")
+        await d._refresh(slots={1})
+        self.assertEqual(d._call.await_args.args[1]["kind"], "sensor")
+
     async def test_sensor_icon_delivery(self):
         d = self.dispatcher
         d.slots = {"1": {"kind": "sensor", "entity_id": "sensor.test", "color": "teal", "icon": "power"}}

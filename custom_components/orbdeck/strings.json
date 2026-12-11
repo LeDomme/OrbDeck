@@ -257,7 +257,8 @@
         "graph": "Graph",
         "weather": "Weather",
         "date": "Date",
-        "calendar": "Calendar"
+        "calendar": "Calendar",
+        "large": "Large value"
       }
     },
     "color": {

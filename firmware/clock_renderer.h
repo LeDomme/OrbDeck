@@ -392,7 +392,7 @@ inline void draw_weather_icon(Display &d, int condition, Color accent) {
 // Stable icon IDs 1–12, original 16x16 monochrome row masks.
 inline constexpr uint16_t WIDGET_ICONS[][16] = {
   {0,992,556,544,672,684,672,672,1004,2032,1712,3224,1712,1904,992,128}, // temperature
-  {0,128,448,448,992,2032,4088,3960,7516,7324,2184,3416,3096,1904,128,0}, // humidity
+  {0,0,0,4096,14434,14434,31748,31748,65032,65032,65040,31766,14374,0,0,0}, // humidity
   {0,124,248,496,992,1984,3968,8184,4088,496,992,960,1920,1792,3584,0}, // power
   {0,0,0,0,32764,16388,24564,24566,24566,24566,24564,16388,32764,0,0,0}, // battery
   {0,0,2016,14364,24582,32769,4080,14364,8196,960,1056,0,128,448,128,0}, // wifi
@@ -401,7 +401,7 @@ inline constexpr uint16_t WIDGET_ICONS[][16] = {
   {0,32766,16386,17346,17346,24570,17346,16770,16514,16706,16930,18418,24570,16386,32766,0}, // printer
   {0,32,112,248,7416,16120,32752,16320,8188,1022,2047,4030,3996,3968,1792,512}, // fan
   {0,128,2032,3960,3096,3096,6156,3096,3096,4088,2032,992,0,992,0,448}, // light
-  {0,128,448,448,992,2032,4088,4088,8188,7164,3064,3064,3576,2032,128,0}, // water
+  {0,384,384,960,2016,4080,8184,16380,16380,30718,30718,31742,15868,8184,4080,960}, // water
   {0,0,8,22,32740,0,8,22,32740,0,8,22,32740,0,0,0}, // air
 };
 inline void draw_sensor_icon(Display &d, int id, Color accent) {
@@ -435,6 +435,11 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
     return;
   }
   const bool has_unit = slot.unit[0] != '\0';
+  if (slot.kind == WidgetKind::LARGE) {
+    draw_widget_text(d,slot.value,has_unit ? LARGE_VALUE : LARGE_VALUE_ONLY,accent);
+    draw_widget_text(d,slot.unit,LARGE_UNIT,muted);
+    return;
+  }
   if (slot.kind == WidgetKind::ICON) {
     draw_widget_text(d,slot.label,WEATHER_LABEL,accent);
     draw_sensor_icon(d,slot.progress,accent);

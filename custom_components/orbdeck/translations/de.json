@@ -257,7 +257,8 @@
         "graph": "Verlauf",
         "weather": "Wetter",
         "date": "Datum",
-        "calendar": "Kalender"
+        "calendar": "Kalender",
+        "large": "Großer Wert"
       }
     },
     "color": {
