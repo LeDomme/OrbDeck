@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 6 — Date and weekday
+
+- Add an entity-free Date widget with weekday, day/month and year in the existing sensor layout.
+- Use HA timezone and optional German/English weekday language, with matching designer preview and native configuration.
+- Keep firmware unchanged; add host tests for date configuration, delivery and preview timezone. Host and device validation pending.
+- Record owner acceptance of beta 5 daily forecasts.
+
 ## 0.5.0 beta 5 — Daily weather forecasts
 
 - Add a per-orb Weather period selector for current weather, today, tomorrow and the day after tomorrow.

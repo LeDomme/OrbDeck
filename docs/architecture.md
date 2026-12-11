@@ -77,3 +77,8 @@ Weather uses the existing slot fields, with WidgetKind::WEATHER appended and pro
 Beta 4 moves the weather unit text band six logical pixels lower in both renderers; circle-aware fitting and all other geometry are unchanged.
 
 Beta 5 adds a HA-side forecast period setting and a bounded shared cache of up to three local calendar dates per weather source. HA supplies the forecast condition/temperature through the unchanged current-weather slot payload and its atomic scene variant; the editor reads the same cache via an admin-only WebSocket command. No firmware or layout changes.
+
+
+## Date (0.5.0 beta 6)
+
+A companion-only Date slot sends the existing sensor kind, with bounded weekday label, DD.MM. value and year unit. HA computes the local date from its configured timezone during refresh, and the browser uses the HA timezone for the preview. Weekday language can follow HA (German or English fallback) or be explicit. No new firmware entities, state storage or framebuffer. Date slots need no entity subscriptions; TTL and atomic scene behavior are unchanged.
