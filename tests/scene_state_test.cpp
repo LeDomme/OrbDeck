@@ -41,27 +41,30 @@ int main() {
   assert(s.resolve(4, 1500).face == NOTIFICATION_FACE);
   assert(s.resolve(3, 2000).face == 3);
 
-  // The added clock select option does not collide with transient face IDs.
-  for (int i = 0; i < 4; ++i) assert(base_face_from_index(i) == i + 1);
-  assert(base_face_from_index(4) == DIGITAL_GLOW_FACE);
-  assert(base_face_from_index(5) == VFD_FACE);
-  assert(base_face_from_index(6) == RETRO_LED_FACE);
-  assert(base_face_index(RETRO_LED_FACE) == 6);
-  assert(base_face_from_index(7) == 4);
+  // Current menu indices differ from the stable render IDs.
+  constexpr int expected_faces[] = {1, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE, RETRO_LED_FACE};
+  static_assert(FACE_COUNT == 6);
+  for (int i = 0; i < FACE_COUNT; ++i) {
+    assert(base_face_from_index(i) == expected_faces[i]);
+    assert(base_face_index(expected_faces[i]) == i);
+  }
+  assert(base_face_index(DISPLAY_TEST_FACE) == -1);
+  assert(base_face_from_index(6) == 4);
+  assert(s.resolve(DISPLAY_TEST_FACE, 2000).face == 4);
+  assert(std::string(scene_name(DISPLAY_TEST_FACE)) == "Test Pattern");
   assert(std::string(scene_name(RETRO_LED_FACE)) == "Retro LED");
   assert(base_face_index(0) == -1);
-  assert(face_from_legacy_index(0) == 4);
-  for (size_t i = 1; i <= 6; ++i)
-    assert(face_from_legacy_index(i) == base_face_from_index(static_cast<int>(i - 1)));
-  assert(face_from_legacy_index(7) == 4);
+  constexpr int expected_legacy[] = {4, 1, 4, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE, 4};
+  for (size_t i = 0; i < 8; ++i)
+    assert(face_from_legacy_index(i) == expected_legacy[i]);
   assert(face_from_legacy_index(999) == 4);
   assert(!s.set_override(std::string("Nixie Info Orb"), 1, 1800));
   assert(base_face_index(9) == -1);
   assert(base_face_from_index(-1) == 4 && base_face_from_index(8) == 4);
   assert(base_face_index(NOTIFICATION_FACE) == -1);
   assert(base_face_index(WIDGET_FACE) == -1);
-  assert(base_face_index(DIGITAL_GLOW_FACE) == 4);
-  assert(base_face_index(VFD_FACE) == 5);
+  assert(base_face_index(DIGITAL_GLOW_FACE) == 3);
+  assert(base_face_index(VFD_FACE) == 4);
   assert(std::string(scene_name(DIGITAL_GLOW_FACE)) == "Digital Glow");
   assert(s.set_override(std::string("Digital Glow"), 1, 2000));
   assert(s.resolve(4, 2001).face == DIGITAL_GLOW_FACE);
@@ -83,4 +86,25 @@ int main() {
   assert(s.set_override(std::string("Retro LED"), 1, 18000));
   assert(s.resolve(4, 18001).face == RETRO_LED_FACE);
   assert(s.resolve(RETRO_LED_FACE, 19000).face == RETRO_LED_FACE);
+
+  // The diagnostic button uses a bounded override, including across rollover.
+  SceneState diag;
+  diag.show_display_test(1000);
+  assert(diag.resolve(RETRO_LED_FACE, 1000).face == DISPLAY_TEST_FACE);
+  assert(diag.resolve(RETRO_LED_FACE, 30999).layer == SceneLayer::OVERRIDE);
+  assert(diag.resolve(RETRO_LED_FACE, 31000).face == RETRO_LED_FACE);
+  diag.show_display_test(40000);
+  assert(diag.notify(std::string("OK"), 2, 40001));
+  assert(diag.resolve(4, 40002).face == NOTIFICATION_FACE);
+  assert(diag.resolve(4, 42001).face == DISPLAY_TEST_FACE);
+  diag.clear_override();
+  assert(diag.resolve(4, 42002).face == 4);
+  assert(diag.set_override(std::string("Widgets"), 0, 50000));
+  diag.show_display_test(50001);
+  assert(diag.resolve(4, 50002).face == DISPLAY_TEST_FACE);
+  assert(diag.resolve(4, 80001).face == 4); // old override is not resurrected
+  diag.show_display_test(0xffffff00u);
+  diag.show_display_test(0x00000010u); // restart the timeout
+  assert(diag.resolve(4, 0x00000020u).face == DISPLAY_TEST_FACE);
+  assert(diag.resolve(4, 0x00000010u + 30000u).face == 4);
 }

@@ -6,6 +6,8 @@
 namespace orbdeck {
 
 // Keep internal render IDs stable; persisted preferences store these IDs.
+inline constexpr int DISPLAY_TEST_FACE = 2;
+inline constexpr int DISPLAY_TEST_DURATION_S = 30;
 inline constexpr int NOTIFICATION_FACE = 5;
 inline constexpr int WIDGET_FACE = 6;
 inline constexpr int DIGITAL_GLOW_FACE = 7;
@@ -13,17 +15,19 @@ inline constexpr int VFD_FACE = 8;
 // Render ID 9 belonged to the removed VFD Matrix experiment; do not reuse it.
 inline constexpr int RETRO_LED_FACE = 10;
 inline constexpr const char *FACE_NAMES[] = {
-    "Digital", "Test Pattern", "Nixie HD", "Nixie", "Digital Glow", "VFD", "Retro LED"
+    "Digital", "Nixie HD", "Nixie", "Digital Glow", "VFD", "Retro LED"
 };
 inline constexpr int FACE_COUNT = sizeof(FACE_NAMES) / sizeof(FACE_NAMES[0]);
 
 // The visible select index and the stable render face are distinct.
-inline constexpr int BASE_FACES[] = {1, 2, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE, RETRO_LED_FACE};
+inline constexpr int BASE_FACES[] = {1, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE, RETRO_LED_FACE};
 // Versioned preference key: separate from the legacy ESPHome index preference.
 inline constexpr uint32_t CLOCK_FACE_PREF_VERSION = 0x4F524231u;
 inline constexpr int face_from_legacy_index(size_t index) {
-  // Beta 14 and earlier: 0 was the removed original clock; 7 was VFD Matrix.
-  return index >= 1 && index <= 6 ? BASE_FACES[index - 1] : 4;
+  // Beta 14 and earlier stored these exact menu positions, not current indices.
+  // Removed original (0), Test Pattern (2), and VFD Matrix (7) fall back to Nixie.
+  constexpr int legacy[] = {4, 1, 4, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE, 4};
+  return index < sizeof(legacy) / sizeof(legacy[0]) ? legacy[index] : 4;
 }
 static_assert(sizeof(BASE_FACES) / sizeof(BASE_FACES[0]) == FACE_COUNT);
 
@@ -72,10 +76,17 @@ class SceneState {
       if (name == FACE_NAMES[i]) { face = BASE_FACES[i]; break; }
     }
     if (name == "Widgets") face = WIDGET_FACE;
+    if (name == "Test Pattern") face = DISPLAY_TEST_FACE; // Legacy API compatibility.
     if (face < 0) return false;
     override_face_ = face;
     override_.set(now, uint32_t(timeout_s) * 1000u);
     return true;
+  }
+
+  // Reuse the existing volatile override slot, without changing the saved clock.
+  void show_display_test(uint32_t now) {
+    override_face_ = DISPLAY_TEST_FACE;
+    override_.set(now, DISPLAY_TEST_DURATION_S * 1000u);
   }
 
   template<typename String>
@@ -128,6 +139,7 @@ inline const char *scene_name(int face) {
   const int index = base_face_index(face);
   return face == NOTIFICATION_FACE ? "Notification" :
          face == WIDGET_FACE ? "Widgets" :
+         face == DISPLAY_TEST_FACE ? "Test Pattern" :
          index >= 0 ? FACE_NAMES[index] : "Unknown";
 }
 inline const char *layer_name(SceneLayer layer) {

@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** [Version 0.3.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.3.0) is published. It adds the visual scene editor, registered devices, RGB widget colors and configurable disabled displays to the tested v0.2.0 scenes and rotation release. The native HA color wheel was confirmed in the browser on one installation. The v0.4.0 beta adds shared scene storage; creating and saving a new scene, the color wheel, and persistence across HA restart were confirmed. Legacy-entry migration remains untested. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions, [CHANGELOG.md](CHANGELOG.md) for validation details, and the [ordered development roadmap](docs/roadmap.md) for planned work. The new Device Builder core-package build and installation were confirmed on an existing ESP32 with new local credentials. Automatic Nixie artwork preparation and on-device display were confirmed with the Device Builder package at revision `ad4232e`. OTA via Device Builder was also confirmed; exact partition usage was not supplied.
+**Release status:** v0.4.0 beta 21 is the final planned cleanup before the stable v0.4.0 release. Features through beta 20 have been accepted on one physical installation; the beta 21 build and display-test check remain pending. The published stable v0.3.0 remains available in [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases). Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified and are deferred by the owner. See [CHANGELOG.md](CHANGELOG.md) for validation details and [the roadmap](docs/roadmap.md) for remaining work.
 
 ## Contents
 
@@ -29,7 +29,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 | Feature | What you can do |
 | --- | --- |
-| Clock | Two Nixie artwork styles, digital clock, Digital Glow, VFD and Retro LED artwork clocks (beta 16), 12/24-hour format and hardware test pattern |
+| Clock | Six clock faces, configurable colon, independent Digital/Digital Glow RGB colors, 12/24-hour format |
 | Local controls | Three configurable physical buttons with short/long actions (beta 18), persistent clock settings, normal brightness from 10–100% and scheduled night brightness from 1–100% |
 | Live widgets | Five independently configured sensor, gauge, progress, status or graph widgets |
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
@@ -39,7 +39,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 | Notifications | Short, prioritized messages that automatically expire |
 | Visual editor | Five clickable live display previews, native entity picker, HA color wheel, scene editing and creation (0.3.0) |
 | Connectivity | Encrypted native ESPHome API, authenticated OTA, SNTP and HA time synchronization |
-| Diagnostics | Wi-Fi, uptime, internal heap, redraw duration, effective scene and layer |
+| Diagnostics | Display Test, Wi-Fi, uptime, internal heap, redraw duration, effective scene and layer |
 
 Sensor values are normally pushed shortly after a state change. A 500 ms batching window limits repeated writes, and a 15-second heartbeat refreshes widget data. Only the selected layout's entities are monitored. The clock keeps running after time synchronization even if HA or Wi-Fi is temporarily unavailable.
 
@@ -143,9 +143,14 @@ The persistent base face is the view shown when no temporary override or notific
 | Digital Glow | Original beta 9 cyan-green beveled digital clock with optional custom RGB color (beta 19) |
 | VFD | Reflection-free, borderless cyan phosphor artwork with soft glow and antialiased electrodes (beta 11) |
 | Retro LED | Red seven-segment radio-clock artwork with dim inactive segments and subtle bloom (beta 16) |
-| Test Pattern | Colored panels and dots for hardware diagnostics |
 
-Choose a face through the native ESPHome **Clock Face** select. Use **Clock Format** for 24h or 12h and **Clock Brightness** for 10–100% in ten-percent steps. Digital, Digital Glow, VFD and Retro LED 12h modes show AM/PM; Nixie does not. The beta 9 VFD is renamed Digital Glow at the same saved select index. Beta 10 appends a new segmented VFD with tapered luminous electrodes and visible inactive diagonal/center electrodes. Beta 11 uses twelve project-generated VFD PNGs through the existing tiled artwork pipeline, with the procedural renderer retained for missing artwork in optional local builds and special glyphs. In 12-hour mode the center panel is drawn procedurally for AM/PM. Both faces use the existing time, configurable colon and brightness settings. Beta 14 removes the experimental VFD Matrix after hardware review; select another face before updating and replace any rotation steps or automations using VFD Matrix. Beta 15 removes the legacy Nixie Info Orb menu entry as well; existing saved selections migrate from the old select index to stable render IDs. Removed faces fall back to Nixie. Replace any automation naming Nixie Info Orb with Nixie. The original upstream photos remain excluded. Beta 16 appends Retro LED with twelve separate PNGs and a red procedural fallback for special glyphs and the AM/PM center. Existing stable render IDs and preferences remain compatible. Existing automations explicitly naming the beta 9 VFD should use Digital Glow to retain that appearance; the name VFD now selects the new design. Brightness scales pixel colors rather than the physical backlight.
+Choose a face through the native ESPHome **Clock Face** select. Use **Clock Format** for 24h or 12h and **Clock Brightness** for 10–100% in ten-percent steps. Digital, Digital Glow, VFD and Retro LED show AM/PM in 12-hour mode; the Nixie faces do not. VFD and Retro LED use the artwork for digits and 24-hour colon, with procedural special glyphs and AM/PM. Brightness scales pixel colors rather than the physical backlight.
+
+### Display test (beta 21)
+
+Press **Display Test** in the ESPHome device's Diagnostic section to show five colored panels with one to five dots for 30 seconds. The test uses the existing temporary override layer, replaces any active override, respects current display brightness and returns to the saved clock when it expires. **Return to Default** cancels it early. Notifications retain priority and HA rotation can replace the override; stop rotation first for an uninterrupted diagnostic. The six clock faces remain in the regular menu and button navigation. A previously saved Test Pattern base selection falls back to Nixie. Other saved faces retain their identities. Existing `set_scene_override` calls naming Test Pattern still work, but automations using `select.select_option` with that value must use the diagnostic button or override action instead.
+
+For upgrades from older betas: removed Nixie Info Orb and VFD Matrix selections fall back to Nixie. The beta 9 VFD was renamed Digital Glow; use Digital Glow in older automations to retain that appearance.
 
 ### Clock colon (beta 20)
 
@@ -316,7 +321,7 @@ data:
   timeout_s: 30
 ```
 
-Allowed face names are the Clock Face options supported by your installed firmware and Widgets. A timeout of zero means until cleared or rebooted; otherwise 1–86400 seconds. Native low-level actions do not coordinate with the companion's rotation switch, so stop rotation first if you need exclusive manual control.
+Allowed face names are the Clock Face options supported by your installed firmware, Widgets, and Test Pattern (diagnostic override). A timeout of zero means until cleared or rebooted; otherwise 1–86400 seconds. Native low-level actions do not coordinate with the companion's rotation switch, so stop rotation first if you need exclusive manual control.
 
 | Native action/control | Purpose |
 | --- | --- |

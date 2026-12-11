@@ -189,7 +189,7 @@ g++ -std=c++17 -Wall -Wextra -pedantic tests/widget_layout_test.cpp -o /tmp/orbd
 
 ## Acceptance criteria
 
-- With Test Pattern selected, cold boot and reset: all five screens show colors (red, green, blue, amber, purple) and 1–5 white dots respectively; no blank panel or duplicated pattern.
+- From beta 21, press the native Display Test diagnostic button after boot: all five screens show colors (red, green, blue, amber, purple) and 1–5 white dots respectively for 30 seconds; no blank panel or duplicated pattern.
 - Test redraw from Home Assistant and confirm all panels remain independent.
 - Three physical buttons report correct states/labels; note inverted installation if applicable.
 - Logs show no display allocation errors, boot loops or watchdog resets; record free internal heap and Wi-Fi/HA connectivity.
@@ -311,3 +311,8 @@ g++ -std=c++17 -Wall -Wextra -pedantic tests/clock_colon_test.cpp -o /tmp/orbdec
 Physical acceptance: check all three modes on each of the six clock faces; Off must hide even dim dots. Check supported AM/PM in 12h mode, switching to 24h, brightness and night mode, custom Digital colors, scene override and return, notifications and Test Pattern. Verify persistence after 60 seconds and offline operation. Record flash and runtime heap; beta 19 reported 59769 bytes of partition headroom before possible padding. See the beta 20 acceptance results below; comprehensive stabilization remains separate.
 
 Beta 20 acceptance: the owner confirmed all ten feature checklist items and supplied build memory figures: flash 1775571/1835008 B (96.8%; 59437 B reported headroom before possible padding), static DRAM 60716/180736 B (33.6%). Compared with beta 19, the increase is 332 B flash and 56 B static DRAM. Runtime heap and long-term stability were not measured for this revision. All planned 0.4.0 functional additions are accepted. Proceed to the stabilization gate in the roadmap without expanding feature scope; stable release still requires completion or explicit deferral of outstanding acceptance checks and owner approval.
+
+
+## Display diagnostics cleanup (beta 21)
+
+The base select now contains six clock designs; Test Pattern keeps stable render ID 2 and the existing API override name. Stable persisted clock IDs are unchanged, with ID 2 normalized to Nixie. The older index migration uses an explicit historical lookup rather than the compacted menu. The new native diagnostic button activates the existing override for 30 seconds; it can be canceled with Return to Default, does not alter the base face and replaces an existing override. Notifications retain priority; stop HA rotation for an uninterrupted test. No new artwork or buffer. The extended scene-state host test covers mappings, legacy compatibility, expiry, cancellation and rollover. Final build and physical smoke test are pending. The owner approved deferring extended endurance, blank-device and multi-device validation and exhaustive migration/reconnect checks; do not mark those as passed.

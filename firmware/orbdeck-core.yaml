@@ -52,7 +52,11 @@ esphome:
               pref.save(&face);
             }
             int index = orbdeck::base_face_index(face);
-            if (index < 0) index = orbdeck::base_face_index(4);
+            if (index < 0) {
+              face = 4;
+              pref.save(&face);
+              index = orbdeck::base_face_index(face);
+            }
             id(clock_face).publish_state(static_cast<size_t>(index));
     - priority: -100
       then:
@@ -269,7 +273,6 @@ select:
     name: "Clock Face"
     options:
       - Digital
-      - Test Pattern
       - Nixie HD
       - Nixie
       - Digital Glow
@@ -773,6 +776,15 @@ sensor:
     update_interval: never
 
 button:
+  - platform: template
+    name: "Display Test"
+    icon: mdi:monitor-dashboard
+    entity_category: diagnostic
+    on_press:
+      - lambda: orbdeck::scene_state().show_display_test(millis());
+      - script.execute:
+          id: render_clock
+          force: false
   - platform: template
     name: "Return to Default"
     on_press:

@@ -1,5 +1,13 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 21 — Display diagnostics cleanup
+
+- Remove Test Pattern from the normal clock select and button navigation; retain its render ID, renderer and legacy override API.
+- Add a native diagnostic Display Test button with a 30-second override and automatic return to the saved clock.
+- Preserve stable face preferences and correct historical index migration independently of menu order. A saved diagnostic base face falls back to Nixie.
+- Update the user manual and adopt the owner-approved reduced release gate. Extended endurance, fresh-device, multi-device and exhaustive migration/reconnect testing are deferred, not passed.
+- Extend host scene-state regression coverage. Final firmware build and physical smoke test remain pending.
+
 ## 0.4.0 beta 20 — Configurable colon
 
 - Add a persistent native Clock Colon select with Blinking (default), Steady and Off modes for all clock faces.

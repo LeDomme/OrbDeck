@@ -148,3 +148,8 @@ The native ESPHome device exposes two virtual RGB lights, Digital Color and Digi
 ## Configurable colon (beta 20)
 
 The native ESPHome configuration select **Clock Colon** offers Blinking, Steady and Off for all clock faces. Blinking is the default; Off hides the dots without hiding supported AM/PM or switching off the backlight. Set it directly or use the standard HA select.select_option action. It persists using the existing 60-second flash interval and works offline. Other scene layers and Test Pattern are not affected. No companion behavior changes.
+
+
+## Display diagnostics (beta 21)
+
+Clock Face contains Digital, Nixie HD, Nixie, Digital Glow, VFD and Retro LED. Test Pattern is available through the native diagnostic **Display Test** button for 30 seconds, or through the unchanged `set_scene_override` API. A saved Test Pattern base face falls back to Nixie; other faces retain their stable IDs. Replace old selects of Test Pattern with the button or API. The test replaces the current temporary override, respects brightness, returns to the base clock at expiry and may be interrupted by notifications or HA rotation.
