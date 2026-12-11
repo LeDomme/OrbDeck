@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** v0.4.0 includes the shared scene library, atomic scene rotation, six clock faces, configurable clock controls and display diagnostics. The owner accepted the features and final beta 21 firmware on one physical installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified and remain deferred. See [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details.
+**Release status:** v0.4.0 is the published stable release; the 0.5.0 beta begins with lossless build-time artwork compression (measurements pending). v0.4.0 includes the shared scene library, atomic scene rotation, six clock faces, configurable clock controls and display diagnostics. The owner accepted the features and final beta 21 firmware on one physical installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified and remain deferred. See [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details.
 
 ## Contents
 

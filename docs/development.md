@@ -320,3 +320,14 @@ The base select now contains six clock designs; Test Pattern keeps stable render
 ## Stable 0.4.0 release acceptance
 
 The owner ran the complete host regression suite on `8734fc311920053013015f58cd79a6703d40c5d9`: 58 Python tests passed, both JavaScript scripts passed (preview geometry, font, RGB565, widget raster, rotation ordering, Recorder cache/fallback and colors), and all nine C++ test programs completed successfully. Expected simulated fallback/error logs did not cause test failures. The owner published [v0.4.0](https://github.com/LeDomme/OrbDeck/releases/tag/v0.4.0). Firmware source is unchanged from the accepted beta 21. Previously deferred validation remains outstanding; no additional physical tests are claimed.
+
+
+## 0.5.0 beta 1 — Lossless artwork compression
+
+The build-time encoder now compares the original eight-candidate greedy LZ4 parse against a deeper 32-candidate search with one-byte lazy parsing. It retains the smaller valid standard block; existing raw fallback, indexed pixels, palette, source resolution and C++ decoder remain unchanged. No new dependencies, runtime RAM or GPIO changes. Measure the complete four-set artwork before flashing:
+
+```sh
+python3 firmware/orbdeck_components/orbdeck_nixie_assets/prepare.py --compare-compression
+````
+
+This read-only comparison requires Pillow (already used by ESPHome). It prints exact packed data bytes for both encoders and does not write a header. Actual linked flash size may differ due to alignment. Host codec tests cover roundtrips, determinism and non-increasing compressed size; actual all-artwork measurements and device build/appearance checks remain pending.

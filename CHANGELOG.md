@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 1 — Lossless artwork compression
+
+- Compare the original LZ4 encoder with deeper match search and lazy parsing; keep the smaller block per tile.
+- Preserve all source artwork, indexed pixels, palettes, resolution, decoder, display behavior and OTA layout. No new dependencies.
+- Add a read-only complete-artwork compression comparison and codec regression coverage. Actual asset savings and firmware build/physical validation remain pending.
+
 ## 0.4.0 — Clock controls and shared scenes
 
 - Shared Home Assistant scene library, visual scene and rotation editor, firmware-matched previews, Recorder-backed graphs, persistent rotation enable state and atomic widget transitions.

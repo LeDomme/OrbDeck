@@ -10,7 +10,7 @@ Current baseline: [0.4.0 stable](https://github.com/LeDomme/OrbDeck/releases/tag
 - Preserve the original hardware, 4 MB flash, existing OTA layout, local-first operation, and stable device/scene identities. No PSRAM requirement, mandatory cloud or automatic recurring builds. Keep new clock artwork out of the current scope.
 - For firmware changes, check actual application partition usage and runtime heap on hardware. Do not equate successful linking with a successful partition check. Release only after the relevant tests and owner approval.
 
-## Current milestone: 0.4.0 — Complete clock controls and stabilize
+## Completed milestone: 0.4.0 — Complete clock controls and stabilize
 
 ### Delivered through beta 21
 
@@ -39,8 +39,9 @@ Related open issues: [#2](https://github.com/LeDomme/OrbDeck/issues/2) controls/
 
 ## 0.5.0 — Widget extensions
 
-After 0.4.0 stabilization:
+Before new widget work, the owner approved a flash-budget investigation. Stable firmware has 59169 reported bytes of app-partition headroom (before padding).
 
+0. **Beta 1 — Lossless artwork compression (implemented; measurement pending).** Improve build-time LZ4 match search and try lazy parsing, retain the smaller block per tile, preserve original PNGs, palette, 160x160 resolution, decoder and OTA layout. Compare all 48 glyphs against the stable encoder, run host tests and verify actual firmware size and rendering. Decide whether further optimization is needed before adding weather.
 1. Weather widget with local HA weather data, condition icons, temperature and bounded forecast data.
 2. Date/day-of-week widget; evaluate calendar event support with bounded text and explicit timezone handling.
 3. Reusable widget symbols/icons and additional useful display styles, with matching visual-editor previews.

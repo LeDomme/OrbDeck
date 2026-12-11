@@ -4,9 +4,9 @@ import argparse
 from pathlib import Path
 from PIL import Image
 try:
-    from .codec import compress_raw
+    from .codec import compress_raw, compress_baseline
 except ImportError:  # standalone maintenance script
-    from codec import compress_raw
+    from codec import compress_raw, compress_baseline
 
 FILES = tuple(str(i) for i in range(10)) + ("colon_on", "colon_off")
 ROOT = Path(__file__).resolve().parents[3]
@@ -21,7 +21,7 @@ def array(name, values, ctype="uint8_t"):
 OUTPUT_SIZE = 240
 TILE_LINES = 12
 
-def encode_glyph(parts, name, image, source_size):
+def encode_glyph(parts, name, image, source_size, compressor=compress_raw):
     image = image.convert("RGB")
     if image.size != (240, 240):
         raise ValueError(f"{name}: expected 240x240, got {image.size}")
@@ -37,7 +37,7 @@ def encode_glyph(parts, name, image, source_size):
         last = min(source_size, (y + TILE_LINES - 1) * source_size // OUTPUT_SIZE
                    + 1 + (source_size != OUTPUT_SIZE))
         raw = pixels[first * source_size:last * source_size]
-        chunk = compress_raw(raw)
+        chunk = compressor(raw)
         if len(chunk) >= len(raw):
             chunk = raw
         packed.extend(chunk)
@@ -49,7 +49,7 @@ def encode_glyph(parts, name, image, source_size):
     parts.append(array("offsets_" + name, offsets, "uint16_t"))
     return len(packed) + len(palette) + 2 * len(offsets)
 
-def build_header(root=ROOT, source_size=None, require_all=False):
+def build_header(root=ROOT, source_size=None, require_all=False, compressor=compress_raw):
     """Return generated C++ and exact packed byte count; never modify a Git checkout."""
     root = Path(root)
     optional = {}
@@ -74,7 +74,7 @@ def build_header(root=ROOT, source_size=None, require_all=False):
     for style, files in optional.items():
         for name, path in zip(FILES, files):
             with Image.open(path) as image:
-                total += encode_glyph(parts, style + "_" + name, image, source_size)
+                total += encode_glyph(parts, style + "_" + name, image, source_size, compressor)
             print(f"Prepared {style} {name}.png")
     for style in optional:
         parts.append("inline constexpr NixieGlyph nixie_" + style + "[] = {" + ",".join(
@@ -240,7 +240,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--asset-size", choices=[160, 240], type=int,
                         help="Stored artwork size; defaults to 160 with new Nixie assets, otherwise 240")
+    parser.add_argument("--compare-compression", action="store_true",
+                        help="Compare stable and optimized packed bytes without writing a header")
     args = parser.parse_args()
+    if args.compare_compression:
+        _, baseline = build_header(source_size=args.asset_size or 160, require_all=True,
+                                   compressor=compress_baseline)
+        _, optimized = build_header(source_size=args.asset_size or 160, require_all=True)
+        saved = baseline - optimized
+        print(f"Stable packed artwork:    {baseline:>9} bytes")
+        print(f"Optimized packed artwork: {optimized:>9} bytes")
+        print(f"Saved: {saved} bytes ({100 * saved / baseline:.2f}%)")
+        return
     header, total = build_header(source_size=args.asset_size)
     tmp = OUT.with_suffix(".tmp")
     tmp.write_text(header, encoding="utf-8")

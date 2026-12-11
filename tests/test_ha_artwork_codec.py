@@ -51,3 +51,21 @@ class CodecTest(unittest.TestCase):
 
     def test_repetitive_tile(self):
         self.assertLess(len(codec.compress_raw(b"x" * 1440)), 30)
+
+    def test_optimized_never_larger(self):
+        rng = random.Random(2026)
+        tiles = [bytes(range(160)) * 9, b"a" * 1440, b"abc" * 480,
+                 bytes([0] * 500 + [1] * 300 + [0] * 640)]
+        for _ in range(40):
+            row = rng.randbytes(160)
+            tile = bytearray(row * 9)
+            for _ in range(80):
+                tile[rng.randrange(len(tile))] = rng.randrange(256)
+            tiles.append(bytes(tile))
+        for raw in tiles:
+            baseline = codec.compress_baseline(raw)
+            optimized = codec.compress_raw(raw)
+            self.assertEqual(decode(baseline), raw)
+            self.assertEqual(decode(optimized), raw)
+            self.assertLessEqual(len(optimized), len(baseline))
+            self.assertEqual(optimized, codec.compress_raw(raw))
