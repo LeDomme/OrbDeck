@@ -82,3 +82,8 @@ Beta 5 adds a HA-side forecast period setting and a bounded shared cache of up t
 ## Date (0.5.0 beta 6)
 
 A companion-only Date slot sends the existing sensor kind, with bounded weekday label, DD.MM. value and year unit. HA computes the local date from its configured timezone during refresh, and the browser uses the HA timezone for the preview. Weekday language can follow HA (German or English fallback) or be explicit. No new firmware entities, state storage or framebuffer. Date slots need no entity subscriptions; TTL and atomic scene behavior are unchanged.
+
+
+## Calendar (0.5.0 beta 7)
+
+A companion-only Calendar slot subscribes to a calendar entity and reads the single current/next event attributes. Bounded title (or fixed label), local start time/date and all-day indicator use the existing sensor kind and atomic scene contract. Offset-aware timed starts are converted to HA timezone; local/all-day dates remain unshifted. Missing or malformed data is cleared or shown as NO DATA. No new firmware state or polling API. The browser mirrors the same formatting; source calendar limitations remain.

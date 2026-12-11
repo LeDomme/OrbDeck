@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 7 — Calendar widget
+
+- Add a Calendar widget for a HA calendar entity's single current or next event with bounded title, local start time/date and all-day support.
+- Optional fixed label hides the event title; no description or location is forwarded. Missing data shows NO DATA.
+- Use existing sensor renderer and matching designer preview, no additional calendar polling or firmware changes. Host and device validation pending.
+- Record owner acceptance of beta 6 date widget.
+
 ## 0.5.0 beta 6 — Date and weekday
 
 - Add an entity-free Date widget with weekday, day/month and year in the existing sensor layout.

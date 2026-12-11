@@ -13,6 +13,15 @@ editor = importlib.import_module(PACKAGE + ".editor_data")
 
 
 class EditorTest(unittest.TestCase):
+    def test_calendar_slot(self):
+        slots = {str(i): {"kind": "disabled"} for i in range(1, 6)}
+        slots["1"] = {"kind": "calendar", "entity_id": "calendar.home", "color": "teal", "label": "PRIVATE"}
+        options, key = editor.save_layout({}, "default", "Calendar", slots)
+        self.assertEqual(options["scenes"][key]["slots"]["1"], slots["1"])
+        slots["1"]["entity_id"] = "sensor.test"
+        with self.assertRaisesRegex(ValueError, "invalid_calendar_entity"):
+            editor.save_layout(options, key, "Calendar", slots)
+
     def test_date_without_entity(self):
         slots = {str(i): {"kind": "disabled"} for i in range(1, 6)}
         slots["1"] = {"kind": "date", "date_language": "de", "color": "teal"}

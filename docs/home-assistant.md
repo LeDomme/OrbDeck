@@ -163,3 +163,8 @@ Select Weather in either editor and choose a weather.* entity. Current condition
 ## Date (0.5.0 beta 6)
 
 Select Date in either editor. Choose the weekday language (automatic HA language, English, German) and accent. No entity is needed. The day/month and year use the existing sensor layout and HA timezone; updates arrive with the 15-second heartbeat. The widget is HA-driven and becomes stale on connection loss like other widgets; the standalone clock is unchanged. No firmware update is required.
+
+
+## Calendar (0.5.0 beta 7)
+
+Select Calendar and a calendar.* entity in either editor. The entity's current/next event appears with a title truncated to ten display glyphs, HH:MM or ALL DAY, and DD.MM. Set a fixed display label to hide the event title; the date and time remain visible. Choose an accent color. The configured HA timezone is used for timed starts, and missing data shows NO DATA. No extra provider credentials or firmware update are needed. The widget shows one event as exposed by the source entity, not an agenda or overlapping events list.

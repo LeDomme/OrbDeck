@@ -147,13 +147,12 @@ function calendarDisplay(slot,state,timezone) {
   let [,year,month,day,hour,minute,offset]=match;
   const allDay=a.all_day===true||!hour;
   try {
+    const check=new Date(year+"-"+month+"-"+day+"T00:00:00Z");
+    if(!Number.isFinite(check.getTime())||check.toISOString().slice(0,10)!==year+"-"+month+"-"+day||(hour&&(Number(hour)>23||Number(minute)>59)))return {empty:"NO DATA"};
     // All-day dates are floating local calendar dates, never shifted.
     if(!allDay&&offset){
       const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(raw.replace(" ","T"))).map(p=>[p.type,p.value]));
       ({year,month,day,hour,minute}=parts);
-    }else{
-      const check=new Date(year+"-"+month+"-"+day+"T00:00:00Z");
-      if(!Number.isFinite(check.getTime())||check.toISOString().slice(0,10)!==year+"-"+month+"-"+day||(!allDay&&(Number(hour)>23||Number(minute)>59)))return {empty:"NO DATA"};
     }
     const label=pixel(slot.label||a.message||"EVENT",10)||"EVENT";
     return {label,value:allDay?"ALL DAY":hour+":"+minute,unit:day+"."+month+".",color:colorHex(slot.color||"teal")};
