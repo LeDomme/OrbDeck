@@ -153,3 +153,8 @@ The native ESPHome configuration select **Clock Colon** offers Blinking, Steady 
 ## Display diagnostics (beta 21)
 
 Clock Face contains Digital, Nixie HD, Nixie, Digital Glow, VFD and Retro LED. Test Pattern is available through the native diagnostic **Display Test** button for 30 seconds, or through the unchanged `set_scene_override` API. A saved Test Pattern base face falls back to Nixie; other faces retain their stable IDs. Replace old selects of Test Pattern with the button or API. The test replaces the current temporary override, respects brightness, returns to the base clock at expiry and may be interrupted by notifications or HA rotation.
+
+
+## Current weather (0.5.0 beta 3)
+
+Select Weather in either editor and choose a weather.* entity. Current condition, temperature and temperature_unit are read from HA; no provider credentials are configured in OrbDeck. The label defaults to the condition, optional custom label and accent/threshold colors are supported. A custom unit changes the label only. Missing temperatures and unavailable states use the existing no-data/TTL behavior. Older firmware shows a plain sensor value instead of a condition icon. Update both companion and firmware for full rendering. Forecast support follows after current-weather acceptance.

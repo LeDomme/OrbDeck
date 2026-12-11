@@ -339,3 +339,10 @@ Beta 1 owner build/install report: flash 1769007/1835008 B (96.4%, 66001 B repor
 Store 24 output lines per independently compressed block rather than 12. The indexed decode buffer grows from 1440 to 2720 B at the default 160x160 source size (+1280 B). The 5760-byte RGB565 transfer buffer and 12-line SPI calls are unchanged. Each decoded block is rendered in two strips; bilinear interpolation uses the same absolute output coordinates and overlapping source row. At 240x240 the direct-index path offsets the second strip within the decoded block. No source PNG, quantization, palette, display resolution, or partition changes.
 
 Offline comparison using the available 24 VFD and Retro LED source PNGs and beta 1 encoder: VFD 184594 -> 170806 B; Retro LED 193174 -> 178519 B; combined 28443 B packed savings. This is a partial artwork measurement, not linked firmware size. Run the existing --compare-compression command for all four sets; it now reports stable, beta 1 and beta 2 packed totals. Verify firmware size, all artwork faces and redraw timing on hardware. Host geometry checks are included; full firmware build remains pending.
+
+
+Beta 2 owner acceptance: all-48 packed comparison 921596 / 914765 / 850163 B (stable / beta 1 / beta 2), 64602 B saved versus beta 1. Owner flashed firmware and accepted appearance. Flash 1704463/1835008 B (92.9%, 130545 B margin before padding), static DRAM 62020/180736 B (34.3%). Stop artwork changes for now.
+
+## 0.5.0 beta 3 — Current weather
+
+The Weather widget reads a HA weather entity's current condition, temperature and temperature_unit. The existing bounded progress field encodes condition ID 0–14 for this kind only. The dedicated set_weather_widget action is a capability marker with the same payload as styled widgets; older firmware receives a plain sensor fallback. Atomic scenes reuse the existing schema. Firmware and editor use original procedural icons, bounded text and existing TTL/brightness; no artwork arrays. Forecast retrieval is the next weather task after acceptance. Run host regression, build and test with a real weather entity, including missing temperature, unavailable state, and rotation.

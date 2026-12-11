@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 3 — Current weather
+
+- Add a Weather widget using HA current condition, temperature and temperature unit, with original procedural condition icons and mirrored editor preview.
+- Preserve the existing scene API and bounded widget storage, TTL, brightness and rotation. Older firmware receives a plain sensor fallback.
+- Add native/editor configuration and tests; build and hardware acceptance pending. Forecasts remain the next weather task.
+- Record beta 2 owner acceptance and complete packed-artwork measurement: 850163 B vs 921596 B stable; firmware flash 1704463/1835008 B, static DRAM 62020/180736 B.
+
 ## 0.5.0 beta 2 — Larger lossless artwork blocks
 
 - Compress 24 output lines per indexed block while retaining 12-line SPI transfers and identical pixels/palettes.

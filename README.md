@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** v0.4.0 is the published stable release; the 0.5.0 beta begins with lossless artwork compression and larger indexed blocks (beta 2 validation pending). v0.4.0 includes the shared scene library, atomic scene rotation, six clock faces, configurable clock controls and display diagnostics. The owner accepted the features and final beta 21 firmware on one physical installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified and remain deferred. See [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details.
+**Release status:** v0.4.0 is the published stable release; the 0.5.0 beta begins with accepted lossless artwork compression and current-weather widgets (beta 3 validation pending). v0.4.0 includes the shared scene library, atomic scene rotation, six clock faces, configurable clock controls and display diagnostics. The owner accepted the features and final beta 21 firmware on one physical installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified and remain deferred. See [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details.
 
 ## Contents
 
@@ -31,7 +31,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 | --- | --- |
 | Clock | Six clock faces, configurable colon, independent Digital/Digital Glow RGB colors, 12/24-hour format |
 | Local controls | Three configurable physical buttons with short/long actions (beta 18), persistent clock settings, normal brightness from 10–100% and scheduled night brightness from 1–100% |
-| Live widgets | Five independently configured sensor, gauge, progress, status or graph widgets |
+| Live widgets | Five independently configured sensor, gauge, progress, status, graph or current-weather widgets (weather in beta 3) |
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
 | History | Recorder-backed graphs from 15 minutes to 24 hours, with automatic or fixed scaling |
 | Scenes | Shared HA-side library, up to 100 named five-orb layouts; per-device selection and rotation |
@@ -190,6 +190,8 @@ Night mode is optional and runs on the ESP32 using its existing local time. No c
 The schedule supports midnight crossing and follows the configured device timezone, including local daylight-saving time. Identical start/end times disable the schedule; if the clock has not synchronized, normal brightness is used. When active, the lower of Clock Brightness and Night Brightness applies to all five displays, including widgets, notifications and Test Pattern. The normal setting is never overwritten by the schedule. The brightness buttons and Clock Brightness continue to change the normal setting; increases above the night limit become visible after night mode ends. To brighten the display at night, adjust Night Brightness or disable Night Mode. Configuration is persisted with the existing one-minute flash write interval; allow up to a minute for a change to reach flash before restarting or removing power. The 30% initial value only applies when no saved preference exists. After time sync the current interval is evaluated again. No physical backlight control is available, so even 1% scales pixels rather than switching off the backlight.
 
 ## Create widget scenes
+
+**Current weather (0.5.0 beta 3):** Choose Weather as the widget type and select a `weather.*` entity. The panel shows its current condition as a procedural icon and default label, plus temperature and unit. Set a custom label, decimals and accent or numeric threshold colors if desired. Auto unit uses the weather entity's temperature unit; custom units do not convert the number. Update both firmware and companion for icons; older firmware falls back to a plain sensor display. Forecasts are not included yet. No new weather service or credentials are required.
 
 Open the OrbDeck companion under **Settings → Devices & services → OrbDeck → Configure**. The scene management menu lets you edit, create, duplicate or delete a layout. Start with **Default**, or create a scene named Office, Energy or 3D Printing.
 

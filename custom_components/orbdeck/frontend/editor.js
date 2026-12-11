@@ -133,7 +133,7 @@ function display(slot, state) {
   }
   if(!validEntityId(slot.entity_id)||!state)return {empty:"NO DATA"};
   const raw=state.state, rawValue=slot.kind==="weather"?state.attributes?.temperature:raw, number=displayNumber(rawValue);
-  const [condition,conditionLabel]=WEATHER_CONDITIONS[raw]||[0,"WEATHER"];
+  const [condition,conditionLabel]=Object.hasOwn(WEATHER_CONDITIONS,raw)?WEATHER_CONDITIONS[raw]:[0,"WEATHER"];
   const label=pixel(slot.label||(slot.kind==="weather"?conditionLabel:state.attributes?.friendly_name||slot.entity_id),10)||"SENSOR";
   let color=slot.color;
   // A fresh draft with unavailable input has never dispatched a value.
@@ -148,7 +148,7 @@ function display(slot, state) {
   } else if(number!==null) {
     for(const rule of [...(slot.threshold_rules||[])].sort((a,b)=>a.threshold-b.threshold))if(number>=Number(rule.threshold))color=rule.color;
   }
-  return {label,value:val,unit:pixel(slot.unit||(slot.kind==="weather"?state.attributes?.temperature_unit:state.attributes?.unit_of_measurement)||"",7),color:colorHex(color),condition,
+  return {label,value:val,unit:pixel(slot.unit||(slot.kind==="weather"?state.attributes?.temperature_unit:state.attributes?.unit_of_measurement)||"",7),color:colorHex(color),...(slot.kind==="weather"?{condition}:{}),
     percent:percentValue(number,Number(slot.minimum),Number(slot.maximum)),number};
 }
 function fitWidgetText(length,band) {
@@ -475,7 +475,7 @@ class OrbDeckEditor extends HTMLElement {
         host.append(this.button("Retry native picker",()=>this.render()));
       });
     }
-    const check=el("label",undefined,"check-row");check.append(this.input(onlyNumeric,v=>{this.numericOnly.set(this.selectedSlot,v);this.render();},"checkbox"),el("span","Show numeric sources only"));wrap.append(check);
+    if(s.kind!=="weather"){const check=el("label",undefined,"check-row");check.append(this.input(onlyNumeric,v=>{this.numericOnly.set(this.selectedSlot,v);this.render();},"checkbox"),el("span","Show numeric sources only"));wrap.append(check);}
     wrap.append(el("span","Search by entity name or ID. Numeric widgets require a numeric state.","helper"));
   }
   unitField(parent,s){
@@ -484,7 +484,7 @@ class OrbDeckEditor extends HTMLElement {
     const autoLabel=()=>this._hass.states?.[s.entity_id]?.attributes?.[s.kind==="weather"?"temperature_unit":"unit_of_measurement"]||"no unit";
     const choice=this.selectControl([["auto","Auto from entity ("+autoLabel()+")"],["preset","Choose preset"],["custom","Custom text"]],mode,v=>{
       this.unitModes.set(this.selectedSlot,v);
-      const current=this._hass.states?.[s.entity_id]?.attributes?.unit_of_measurement;
+      const current=this._hass.states?.[s.entity_id]?.attributes?.[s.kind==="weather"?"temperature_unit":"unit_of_measurement"];
       if(v==="auto")s.unit="";
       else if(v==="preset")s.unit=presets.has(s.unit)?s.unit:presets.has(current)?current:"%";
       this.change();this.render();
@@ -493,7 +493,7 @@ class OrbDeckEditor extends HTMLElement {
     if(mode==="preset"){
       const select=el("select");
       select.setAttribute("aria-label","Preset unit");
-      const sourceUnit=this._hass.states?.[s.entity_id]?.attributes?.unit_of_measurement;
+      const sourceUnit=this._hass.states?.[s.entity_id]?.attributes?.[s.kind==="weather"?"temperature_unit":"unit_of_measurement"];
       const groups=[...supportedUnits].sort((a,b)=>Number(b[1].includes(sourceUnit))-Number(a[1].includes(sourceUnit)));
       for(const [name,units] of groups){const group=el("optgroup");group.label=name+(units.includes(sourceUnit)?" · entity unit":"");for(const unit of units){const o=el("option",unit);o.value=unit;group.append(o);}select.append(group);}
       select.value=s.unit;select.addEventListener("change",()=>{s.unit=select.value;this.change();});stack.append(select);
@@ -642,7 +642,7 @@ class OrbDeckEditor extends HTMLElement {
       if(s.empty_mode==="custom")this.field(fields,"Empty display text",this.input(s.empty_text||"",v=>{s.empty_text=v;this.change();},"text",{maxLength:8}),"Up to eight display glyphs.",true);
     }else{
       this.entityField(fields,s);
-      this.field(fields,"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:"Auto from entity name"}),"Text above the value (max. 10 glyphs). Leave blank to use the entity name.");
+      this.field(fields,"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:s.kind==="weather"?"Auto from weather condition":"Auto from entity name"}),"Text above the value (max. 10 glyphs). Leave blank to use the entity name or weather condition.");
       this.unitField(fields,s);
       this.field(fields,"Base accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Used when no color or status rule matches.");
       if(s.kind!=="status")this.decimalField(fields,s);
@@ -663,7 +663,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   redraw(){
     if(this.view!=="scenes"||!this.draft||!this.canvases||!this._hass)return;
-    if(this.autoUnitOption){const s=this.draft.slots[String(this.selectedSlot)];this.autoUnitOption.textContent="Auto from entity ("+(this._hass.states?.[s.entity_id]?.attributes?.unit_of_measurement||"no unit")+")";}
+    if(this.autoUnitOption){const s=this.draft.slots[String(this.selectedSlot)];this.autoUnitOption.textContent="Auto from entity ("+(this._hass.states?.[s.entity_id]?.attributes?.[s.kind==="weather"?"temperature_unit":"unit_of_measurement"]||"no unit")+")";}
     if(this.started)this.previewHistory.update(this.draft.slots,this._hass.states||{},
       (entity_id,minutes)=>this.ws("history",{entity_id,minutes}),()=>{if(this.started)this.redraw();});
     const sources=[];
