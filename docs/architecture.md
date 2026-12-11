@@ -105,3 +105,7 @@ Beta 11 replaces only the Water bitmap with the centered humidity droplet, omitt
 Beta 12 tightens shared option validation and improves designer save-error navigation without changing the persisted schema or firmware. Mixed-scene tests cover the new widget kinds and existing sensor contract.
 
 Beta 13 keeps scene-save feedback as transient frontend state and mirrors it beside the save controls. An orb-specific error marks its preview and selected settings panel. No persistence or firmware changes.
+
+## Portable scene files (0.6.0 beta 1)
+
+Versioned single-scene JSON contains only the name and five normalized editor-form slots. The admin-only import command validates size, format, fields and the existing slot contract against the current catalog revision, producing an unsaved draft with a collision-free name and no persistent ID. The normal save path allocates a fresh ID under optimistic revision checking; catalog replacement remains atomic. The format is not a full HA backup and never restores device rotation settings. No firmware protocol changes.

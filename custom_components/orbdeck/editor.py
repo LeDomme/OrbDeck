@@ -14,12 +14,12 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import DOMAIN, GRAPH_PERIODS
 from .history import async_graph_history
 from .weather import async_daily_forecast
-from .editor_data import delete_layout, rotation_revision, save_layout, save_rotation_options
+from .editor_data import delete_layout, import_scene_draft, rotation_revision, save_layout, save_rotation_options
 from .rotation import CLOCK_STEP, MAX_STEPS, MIN_DURATION, MAX_DURATION
 from .options import slot_form_values
 from .catalog import get_catalog
 
-VERSION = "0.5.0"
+VERSION = "0.6.0-beta.1"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -78,6 +78,26 @@ async def _save(hass, connection, msg):
         connection.send_error(msg["id"], "invalid_format", str(err))
         return
     connection.send_result(msg["id"], {"scene_id": scene_id})
+
+
+@websocket_api.websocket_command({
+    "type": "orbdeck/editor/import",
+    vol.Required("revision"): str,
+    vol.Required("document"): str,
+})
+@websocket_api.require_admin
+@callback
+def _import(hass, connection, msg):
+    catalog = get_catalog(hass)
+    if catalog.revision != msg["revision"]:
+        connection.send_error(msg["id"], "conflict", "Configuration changed. Reload the editor before importing.")
+        return
+    try:
+        draft = import_scene_draft(catalog.scenes, msg["document"])
+    except (ValueError, TypeError, OverflowError) as err:
+        connection.send_error(msg["id"], "invalid_format", str(err))
+        return
+    connection.send_result(msg["id"], draft)
 
 
 @websocket_api.websocket_command({
@@ -218,7 +238,7 @@ async def async_setup_editor(hass):
         StaticPathConfig("/orbdeck-editor-assets", str(Path(__file__).parent / "frontend"), False)
     ])
     frontend.add_extra_js_url(hass, f"/orbdeck-editor-assets/icons.js?v={VERSION}")
-    for command in (_list, _load, _save, _delete, _history, _forecast, _rotation_load, _rotation_save):
+    for command in (_list, _load, _save, _import, _delete, _history, _forecast, _rotation_load, _rotation_save):
         websocket_api.async_register_command(hass, command)
     await async_register_panel(
         hass, frontend_url_path="orbdeck-editor",

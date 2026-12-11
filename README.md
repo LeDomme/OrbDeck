@@ -256,6 +256,8 @@ Version 0.4.0 introduces a shared HA scene catalog (up to 100 newly created scen
 
 ## Visual scene editor
 
+**Scene files (v0.6.0 beta 1, validation pending):** Export scene downloads the selected saved five-orb layout as a versioned JSON file (not unsaved edits). Import scene validates a file up to 64 KiB and opens a new unsaved draft; review the entity IDs and use Save scene to add it. Conflicting names receive a numbered suffix. Existing scenes, IDs and rotation playlists are not overwritten or imported. The file contains scene configuration and entity IDs, not device credentials or live values; review it before sharing.
+
 > Requires v0.3.0-beta.1 or later. This is an experimental alternative to the native scene forms.
 
 After installing the beta and restarting HA, administrators should see **OrbDeck** in the sidebar. Beta 2 fixes an HTML element property collision that could prevent rendering. The integration gear opens native scene management instead of redirecting to the panel.

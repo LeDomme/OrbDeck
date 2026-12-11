@@ -1,5 +1,7 @@
 """Visual editor validation and optimistic revision tests."""
 import importlib
+import json
+from copy import deepcopy
 from pathlib import Path
 import sys
 import types
@@ -132,3 +134,55 @@ class EditorTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid_rotation_duration"):
             editor.save_rotation_options(old, scenes, [{"scene_id": "default", "duration": 4}], revision)
         self.assertEqual(editor.save_rotation_options(old, scenes, [], revision)["rotation"], [])
+
+    def test_scene_file_roundtrip_and_collision(self):
+        from orbdeck_editor_test.options import slot_form_values
+        forms = [
+            {"kind": "weather", "entity_id": "weather.home", "weather_period": "tomorrow"},
+            {"kind": "date", "date_language": "de"},
+            {"kind": "calendar", "entity_id": "calendar.home", "label": "PRIVATE"},
+            {"kind": "sensor", "entity_id": "sensor.print", "icon": "printer", "unit": "%"},
+            {"kind": "large", "entity_id": "sensor.power", "unit": "W"},
+        ]
+        slots = {str(i): slot_form_values(editor.normalize_slot(form)[0])
+                 for i, form in enumerate(forms, 1)}
+        scenes = {"existing": {"name": "Office", "slots": {}}}
+        before = deepcopy(scenes)
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "office", "slots": slots}})
+        draft = editor.import_scene_draft(scenes, raw)
+        self.assertIsNone(draft["id"])
+        self.assertEqual(draft["name"], "office (2)")
+        self.assertEqual(draft["slots"], slots)
+        self.assertEqual(scenes, before)
+        options, key = editor.save_layout({"scenes": scenes}, None, draft["name"], draft["slots"])
+        self.assertNotEqual(key, "existing")
+        self.assertEqual(options["scenes"]["existing"], before["existing"])
+        self.assertEqual(len(options["scenes"]), 2)
+
+    def test_scene_file_rejects_malformed_and_full(self):
+        from orbdeck_editor_test.options import slot_form_values
+        slots = {str(i): slot_form_values({}) for i in range(1, 6)}
+        payload = {"format": "orbdeck.scene", "version": 1,
+                   "scene": {"name": "Import", "slots": slots}}
+        for raw in ("{", "[]", " " * 65537, '{"version":1,"version":2}'):
+            with self.assertRaises(ValueError):
+                editor.import_scene_draft({}, raw)
+        for version in (2, True, 1.0):
+            with self.assertRaises(ValueError):
+                editor.import_scene_draft({}, json.dumps({**payload, "version": version}))
+        bad = deepcopy(payload)
+        bad["scene"]["slots"]["1"]["kind"] = "unknown"
+        with self.assertRaises(ValueError):
+            editor.import_scene_draft({}, json.dumps(bad))
+        bad = deepcopy(payload)
+        del bad["scene"]["slots"]["5"]
+        with self.assertRaises(ValueError):
+            editor.import_scene_draft({}, json.dumps(bad))
+        bad = deepcopy(payload)
+        bad["scene"]["slots"]["1"]["extra"] = "unexpected"
+        with self.assertRaises(ValueError):
+            editor.import_scene_draft({}, json.dumps(bad))
+        scenes = {str(i): {"name": str(i), "slots": {}} for i in range(100)}
+        with self.assertRaisesRegex(ValueError, "library is full"):
+            editor.import_scene_draft(scenes, json.dumps(payload))

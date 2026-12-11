@@ -66,7 +66,7 @@ Related issue: [#5](https://github.com/LeDomme/OrbDeck/issues/5).
 
 ## 0.6.0 — Advanced scenes and automation
 
-1. Scene export/import with versioned format, validation, collision handling and recovery; never overwrite existing scenes silently.
+1. **Beta 1 — Single-scene export/import (implemented; validation pending).** Export the selected saved scene as versioned JSON; import up to 64 KiB through admin-only validation into a new unsaved draft. Resolve duplicate names with a numbered suffix; require explicit Save scene with revision check. Preserve original IDs, scenes and rotation playlists. Full catalog backup/restore and entity remapping are not part of this first step. Test malformed files, mixed-widget roundtrip, name conflicts and browser workflow before proceeding.
 2. Coordinated display-spanning content, subject to physical gaps and the existing serial SPI pipeline.
 3. Richer notification presentation and automation controls; evaluate multiple identified overrides and explicit priorities only after defining expiry and cancellation semantics.
 4. Evaluate a dedicated **Text / Large Text widget** (owner suggestion, 2026-12-11): display static text or the state of a Home Assistant text-capable entity in a single orb, without a numeric value, unit, icon or separate label. Explore reusing the Large value layout, circle-aware scaling, bounded multiline wrapping, truncation and configurable color, with matching designer preview. Keep scene text distinct from temporary prioritized notifications. Define payload limits, stale/unavailable behavior, legacy fallback and memory budget before implementation.

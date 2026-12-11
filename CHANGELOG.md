@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 1 — Portable scene files
+
+- Export a saved scene to versioned JSON and import it as a new validated draft without changing existing scenes or rotations.
+- Resolve duplicate names with numbered suffixes; retain the normal revision check and explicit save step. Bound file size and reject malformed or unsupported formats.
+- Add host and frontend regression assertions. Companion-only change; automated and owner validation pending.
+
 ## 0.5.0 — Widget extensions
 
 - Improve lossless clock artwork compression without changing source pixels or the OTA layout.

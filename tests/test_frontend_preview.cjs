@@ -10,6 +10,10 @@ const ctx=vm.createContext({HTMLElement:class {}, customElements:{get:()=>true}}
 vm.runInContext(read("custom_components/orbdeck/frontend/editor.js"),ctx);
 const run=s=>vm.runInContext(s,ctx);
 const json=s=>JSON.parse(run("JSON.stringify("+s+")"));
+assert.deepEqual(JSON.parse(run('sceneFile({id:"private",name:"Office",slots:{"1":{kind:"disabled"}},rotation:[]})')),{
+  format:"orbdeck.scene",version:1,scene:{name:"Office",slots:{"1":{kind:"disabled"}}}
+});
+assert.equal(run('sceneFilename("Office / Test")'),"orbdeck-Office-Test.json");
 const cpp=read("firmware/clock_renderer.h"), layout=read("firmware/widget_layout.h");
 const font=Array.from(cpp.match(/static constexpr uint8_t font\[\]\[7\] = \{([\s\S]*?)\n  \};/)[1].matchAll(/\{([\d,]+)\}/g),m=>m[1].split(",").map(Number));
 const bands=Object.fromEntries(Array.from(layout.matchAll(/inline constexpr TextBand (\w+)\{([^}]+)\};/g),m=>[m[1],m[2].split(",").map(Number)]));

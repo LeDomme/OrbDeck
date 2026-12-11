@@ -396,6 +396,14 @@ function moveRotationStep(steps,index,delta){
   [steps[index],steps[next]]=[steps[next],steps[index]];return true;
 }
 
+const MAX_SCENE_FILE_BYTES=65536;
+function sceneFile(scene){
+  return JSON.stringify({format:"orbdeck.scene",version:1,scene:{name:scene.name,slots:scene.slots}},null,2)+"\n";
+}
+function sceneFilename(name){
+  return "orbdeck-"+(name.replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"scene")+".json";
+}
+
 class OrbDeckEditor extends HTMLElement {
   constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.unitModes=new Map();this.numericOnly=new Map();}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
@@ -709,7 +717,15 @@ class OrbDeckEditor extends HTMLElement {
     remove.disabled=this.busy||this.draft.id===null||this.scenes.length<=1;
     if(this.scenes.length<=1)remove.title="At least one scene must remain.";
     else if(this.draft.id===null)remove.title="Save this scene before deleting.";
-    sceneActions.append(remove);
+    const exportButton=this.button("Export scene",()=>this.exportScene());
+    exportButton.disabled=this.busy||!this.scenes.some(s=>s.id===this.draft.id);
+    exportButton.title="Download the saved scene (unsaved edits are not included).";
+    const file=el("input");file.type="file";file.accept=".json,application/json";file.hidden=true;
+    file.addEventListener("change",()=>{const selected=file.files?.[0];file.value="";if(selected)this.importScene(selected);});
+    const importButton=this.button("Import scene",()=>{if(!this.busy)file.click();});
+    importButton.disabled=this.busy||this.scenes.length>=100;
+    importButton.title="Open a JSON scene as a new draft; nothing is saved automatically.";
+    sceneActions.append(exportButton,importButton,remove,file);
     const preview=el("section",undefined,"panel");preview.append(el("h2","Live preview"));
     const grid=el("div",undefined,"orbs");this.canvases=[];this.orbButtons=[];
     for(let i=1;i<=5;i++){const b=this.button("",()=>{this.selectedSlot=i;this.render();});b.className="orb"+(i===this.selectedSlot?" active":"");const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);b.setAttribute("aria-pressed",String(i===this.selectedSlot));b.append(c,el("span","Orb "+i),el("span",KIND_NAMES[this.draft.slots[String(i)].kind],"orb-meta"));grid.append(b);this.canvases.push(c);this.orbButtons.push(b);}
@@ -844,6 +860,30 @@ class OrbDeckEditor extends HTMLElement {
       actions.append(reload,saveButton);body.append(actions);
     };
     this.content.append(panel);await refresh();
+  }
+  exportScene(){
+    if(this.busy)return;
+    const scene=this.scenes.find(s=>s.id===this.draft?.id);
+    if(!scene)return;
+    const url=URL.createObjectURL(new Blob([sceneFile(scene)],{type:"application/json"}));
+    const a=el("a");a.href=url;a.download=sceneFilename(scene.name);
+    document.body.append(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    this.status("Saved scene exported. Unsaved changes are not included.");
+  }
+  async importScene(file){
+    if(this.busy||this.view!=="scenes")return;
+    if(file.size>MAX_SCENE_FILE_BYTES){this.status("Scene file exceeds 64 KiB.",true);return;}
+    this.busy=true;this.render();
+    try{
+      const document=await file.text();
+      const draft=await this.ws("import",{revision:this.revision,document});
+      if(!this.allowDiscard())return;
+      this.open(draft);this.dirty=true;
+      this.status("Scene imported as a new draft. Check the entities and save to add it to the library.");
+      this.setSaveFeedback({text:"Imported draft. Review the entities, then save as a new scene.",error:false,slot:0});
+    }catch(e){this.status(e.message||String(e),true);}
+    finally{this.busy=false;this.render();}
   }
   async deleteScene(){
     if(this.busy||!this.draft?.id||this.scenes.length<=1)return;

@@ -7,7 +7,7 @@ import re
 
 from .const import GRAPH_PERIODS, KINDS
 from .colors import normalize_color
-from .options import normalize_slot
+from .options import normalize_slot, slot_form_values
 from .rotation import normalize_rotation
 from .scenes import MAX_SCENES, load_scenes, new_scene_id, scene_name_error, scene_options
 
@@ -66,6 +66,70 @@ def save_layout(options, scene_id, name, slots):
             result[key] = config
     scenes[scene_id] = {"name": name, "slots": result}
     return scene_options(options, scenes), scene_id
+
+
+SCENE_FILE_FORMAT = "orbdeck.scene"
+SCENE_FILE_VERSION = 1
+MAX_SCENE_FILE_BYTES = 65536
+
+
+def _unique_json_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError("Duplicate JSON field.")
+        result[key] = value
+    return result
+
+
+def _reject_json_constant(value):
+    raise ValueError("Non-finite JSON number.")
+
+
+def import_scene_draft(scenes, raw):
+    """Validate a portable scene and return a new draft without writing storage."""
+    if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_SCENE_FILE_BYTES:
+        raise ValueError("Scene file exceeds 64 KiB.")
+    try:
+        payload = json.loads(raw, object_pairs_hook=_unique_json_object,
+                             parse_constant=_reject_json_constant)
+    except (ValueError, RecursionError) as err:
+        raise ValueError("Invalid scene JSON.") from err
+    if not isinstance(payload, dict) or set(payload) != {"format", "version", "scene"}:
+        raise ValueError("Invalid OrbDeck scene file.")
+    if (payload["format"] != SCENE_FILE_FORMAT
+            or type(payload["version"]) is not int
+            or payload["version"] != SCENE_FILE_VERSION):
+        raise ValueError("Unsupported OrbDeck scene format or version.")
+    scene = payload["scene"]
+    if not isinstance(scene, dict) or set(scene) != {"name", "slots"}:
+        raise ValueError("Invalid scene structure.")
+    name = scene["name"]
+    if not isinstance(name, str) or not name.strip() or len(name.strip()) > 40:
+        raise ValueError("Invalid scene name.")
+    name = name.strip()
+    slots = scene["slots"]
+    if not isinstance(slots, dict) or set(slots) != {"1", "2", "3", "4", "5"}:
+        raise ValueError("Exactly five orb slots are required.")
+    fields = set(slot_form_values({}))
+    for key, slot in slots.items():
+        if not isinstance(slot, dict) or set(slot) != fields:
+            raise ValueError(f"Orb {key}: invalid scene file fields.")
+    if len(scenes) >= MAX_SCENES:
+        raise ValueError("Scene library is full.")
+    base = name
+    index = 2
+    while scene_name_error(name, scenes, None):
+        suffix = f" ({index})"
+        name = base[:40-len(suffix)] + suffix
+        index += 1
+    # Use the normal editor validation; discard the temporary ID and catalog.
+    options, key = save_layout({"scenes": scenes}, None, name, slots)
+    normalized = options["scenes"][key]["slots"]
+    return {"id": None, "name": name, "slots": {
+        str(i): slot_form_values(normalized.get(str(i), {}))
+        for i in range(1, 6)
+    }}
 
 
 def delete_layout(scenes, scene_id):

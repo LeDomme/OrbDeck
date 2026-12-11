@@ -191,3 +191,7 @@ Beta 11 uses the same droplet for Humidity and Water; only Humidity includes a p
 When a save error identifies an orb, its settings are selected automatically. A successful save followed by a failed reload reports that distinction. Both editors use bounded configuration validation. Firmware is unchanged.
 
 Beta 13 additionally displays save errors and success directly above the save controls. Orb-specific errors highlight the affected preview and settings panel in red; editing the draft clears the previous message.
+
+## Portable scene files (0.6.0 beta 1)
+
+The designer exports the selected saved scene as a JSON document with format `orbdeck.scene`, version 1, a name and five editor-form slots. Import validates up to 64 KiB through an admin-only WebSocket command using the normal scene validation. It returns a new draft without writing storage; Save scene performs the normal revision check and creates a new ID. Name conflicts receive a numbered suffix. Entity IDs are preserved and should be reviewed before saving in another HA installation. No device credentials, live values, scene IDs or rotation playlists are exported. No firmware changes; browser and host tests pending.
