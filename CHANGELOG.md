@@ -1,10 +1,18 @@
 # OrbDeck changelog
 
+## 0.5.0 — Widget extensions (release preparation; not published)
+
+- Improve lossless clock artwork compression without changing source pixels or the OTA layout.
+- Add current weather and daily forecasts, date/day-of-week and current/next calendar event widgets.
+- Add optional sensor symbols and large-value displays with matching designer previews and legacy firmware fallbacks.
+- Preserve the selected orb after saving; improve validation, error navigation and save feedback visibility.
+- Owner confirmed the large-value display, selection retention and beta 13 save feedback on 2026-12-11. Final host regression and firmware compilation/partition results are pending; no stable release has been published.
+
 ## 0.5.0 beta 13 — Save feedback visibility
 
 - Show scene-save errors and success directly above the save controls; retain top status.
 - Highlight the affected orb and settings panel in red, preserving feedback through rerenders and clearing it on edits or a new draft.
-- Record beta 12 navigation feedback. Companion only; host and browser validation pending.
+- Record beta 12 navigation feedback. Companion only; owner confirmed the improved feedback in the browser. Final host regression pending.
 
 ## 0.5.0 beta 12 — Designer validation
 

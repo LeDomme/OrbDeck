@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** v0.4.0 is the published stable release; the 0.5.0 beta begins with accepted lossless artwork compression and current-weather widgets (beta 4 appearance accepted) and daily forecasts (beta 5 owner accepted) and a date widget (beta 6 owner accepted) and a calendar widget (beta 8 owner accepted) and optional sensor symbols (beta 9 functional owner test) and large-value widgets (beta 10 validation pending) and the water symbol refinement (beta 11 owner accepted) and editor validation improvements (beta 12 navigation confirmed; beta 13 feedback visibility pending). v0.4.0 includes the shared scene library, atomic scene rotation, six clock faces, configurable clock controls and display diagnostics. The owner accepted the features and final beta 21 firmware on one physical installation. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified and remain deferred. See [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details.
+**Release status:** v0.4.0 remains the published stable release. The v0.5.0 release candidate adds lossless artwork compression, current weather and daily forecasts, date and calendar widgets, optional sensor symbols, a large-value layout and designer validation improvements. Feature-by-feature owner acceptance on one installation is complete; final host regression, firmware build/partition verification and release approval are pending. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases), [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md). Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified.
 
 ## Contents
 
@@ -31,7 +31,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 | --- | --- |
 | Clock | Six clock faces, configurable colon, independent Digital/Digital Glow RGB colors, 12/24-hour format |
 | Local controls | Three configurable physical buttons with short/long actions (beta 18), persistent clock settings, normal brightness from 10–100% and scheduled night brightness from 1–100% |
-| Live widgets | Five independently configured sensor, gauge, progress, status, graph, weather, date, calendar or large-value widgets (large value in beta 10) |
+| Live widgets | Five independently configured sensor, gauge, progress, status, graph, weather, date, calendar or large-value widgets |
 | Dynamic styles | Up to ten numeric color thresholds or status mappings per widget |
 | History | Recorder-backed graphs from 15 minutes to 24 hours, with automatic or fixed scaling |
 | Scenes | Shared HA-side library, up to 100 named five-orb layouts; per-device selection and rotation |
