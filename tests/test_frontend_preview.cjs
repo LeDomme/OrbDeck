@@ -111,3 +111,20 @@ assert.deepEqual(json('(()=>{const s=["a","b","c"];moveRotationStep(s,1,-1);move
 assert.equal(run('moveRotationStep(["a"],0,-1)'),false);
 assert.equal(run('moveRotationStep(["a"],0,1)'),false);
 console.log("Rotation step ordering tests passed.");
+
+(async()=>{
+  const Preview=run("WeatherPreview"), preview=new Preview(), requests=[];
+  const states={"weather.home":{state:"sunny",attributes:{temperature:30}}};
+  const a={kind:"weather",entity_id:"weather.home",weather_period:"today"}, b={...a,weather_period:"tomorrow"};
+  const request=id=>new Promise(resolve=>requests.push({id,resolve}));
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  preview.update({1:a,2:b},states,request,()=>{},1000);
+  preview.update({1:a,2:b},states,request,()=>{},2000);
+  await flush();assert.equal(requests.length,1);
+  assert.equal(preview.state(a,states["weather.home"]),null);
+  requests[0].resolve({tomorrow:{state:"rainy",attributes:{temperature:12}}});
+  await flush();assert.equal(preview.state(b,states["weather.home"]).state,"rainy");
+  assert.equal(preview.state(a,states["weather.home"]),null);
+  preview.clear();assert.equal(preview.state(b,states["weather.home"]),null);
+  console.log("Daily forecast preview cache tests passed.");
+})().catch(err=>{console.error(err);process.exitCode=1;});

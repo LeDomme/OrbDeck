@@ -6,8 +6,6 @@ import logging
 import time
 from zoneinfo import ZoneInfo
 
-from homeassistant.exceptions import HomeAssistantError
-
 from .formatting import finite_number
 from .const import WEATHER_PERIODS as PERIODS
 
@@ -25,7 +23,7 @@ def normalize_daily(rows, timezone, unit, today):
     result = {}
     if not isinstance(rows, list):
         return result
-    targets = {today + timedelta(days=i): i for i in range(3)}
+    targets = {today + timedelta(days=i) for i in range(3)}
     for row in rows[:64]:
         if not isinstance(row, dict):
             continue
@@ -66,7 +64,8 @@ class DailyForecastCache:
             )
             data = response.get(entity, {}) if isinstance(response, dict) else {}
             result = normalize_daily(data.get("forecast"), timezone, unit, today) if isinstance(data, dict) else {}
-        except (HomeAssistantError, TimeoutError, ValueError, TypeError) as err:
+        except Exception as err:
+            # Provider failures must not break scene rotation or the heartbeat.
             _LOGGER.debug("OrbDeck daily forecast unavailable for %s: %s", entity, err)
         finally:
             self.pending.pop(key, None)

@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 5 — Daily weather forecasts
+
+- Add a per-orb Weather period selector for current weather, today, tomorrow and the day after tomorrow.
+- Fetch bounded daily forecast data through Home Assistant, match local dates, share a ten-minute cache between devices and designer, and show NO DATA for missing forecasts.
+- Keep beta 4 firmware and widget layout unchanged. Add forecast selection, cache, dispatcher, configuration and preview tests. Host and real-provider validation pending.
+- Record owner acceptance of beta 4 weather spacing.
+
 ## 0.5.0 beta 4 — Weather spacing refinement
 
 - Move the weather temperature unit six logical pixels down on firmware and in the editor preview, based on owner feedback. Keep all other layout and data behavior unchanged.

@@ -136,7 +136,7 @@ function display(slot, state) {
   if(!validEntityId(slot.entity_id)||!state)return {empty:"NO DATA"};
   const raw=state.state, rawValue=slot.kind==="weather"?state.attributes?.temperature:raw, number=displayNumber(rawValue);
   const [condition,conditionLabel]=Object.hasOwn(WEATHER_CONDITIONS,raw)?WEATHER_CONDITIONS[raw]:[0,"WEATHER"];
-  const label=pixel(slot.label||(slot.kind==="weather"?(FORECAST_LABELS[slot.weather_period]||conditionLabel):state.attributes?.friendly_name||slot.entity_id),10)||"SENSOR";
+  const label=pixel(slot.label||(slot.kind==="weather"?((Object.hasOwn(FORECAST_LABELS,slot.weather_period)?FORECAST_LABELS[slot.weather_period]:conditionLabel)):state.attributes?.friendly_name||slot.entity_id),10)||"SENSOR";
   let color=slot.color;
   // A fresh draft with unavailable input has never dispatched a value.
   // Hardware can retain a previous value until TTL expires; the draft does not.
@@ -672,7 +672,7 @@ class OrbDeckEditor extends HTMLElement {
     }else{
       this.entityField(fields,s);
       if(s.kind==="weather")this.field(fields,"Weather period",this.selectControl(WEATHER_PERIODS,s.weather_period||"current",v=>{s.weather_period=v;this.change();this.render();}),"Daily forecast temperature, if the selected weather entity supports it.");
-      this.field(fields,"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:s.kind==="weather"?"Auto from weather condition":"Auto from entity name"}),"Text above the value (max. 10 glyphs). Leave blank to use the entity name or weather condition.");
+      this.field(fields,"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:s.kind==="weather"?(s.weather_period&&s.weather_period!=="current"?"Auto from forecast day":"Auto from weather condition"):"Auto from entity name"}),"Text above the value (max. 10 glyphs). Leave blank to use the entity name, weather condition or forecast day.");
       this.unitField(fields,s);
       this.field(fields,"Base accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Used when no color or status rule matches.");
       if(s.kind!=="status")this.decimalField(fields,s);

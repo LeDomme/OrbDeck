@@ -350,3 +350,9 @@ The Weather widget reads a HA weather entity's current condition, temperature an
 ## 0.5.0 beta 4 — Weather spacing refinement
 
 The owner reported current weather working and requested more separation between temperature and unit. Move WEATHER_UNIT from [185,204) to [191,210) in both renderers, leaving icon, label, value, font and data contracts unchanged. Extend layout tests to cover weather bands and enforce a seven-pixel minimum band gap. Final build, memory report and appearance verification remain pending.
+
+Beta 4 owner acceptance: the revised temperature/unit spacing was confirmed satisfactory; no new memory or complete regression output was supplied.
+
+## 0.5.0 beta 5 — Daily weather forecasts
+
+The existing weather slot protocol and beta 4 firmware are unchanged. Add optional weather_period (absent/current remains backward compatible). Today, tomorrow and day_after use the HA weather.get_forecasts daily response, selected by local calendar date rather than list offset. The returned temperature is used as supplied (daily high when templow is present); missing dates/temperature/conditions show NO DATA. A shared bounded 32-entry HA cache stores at most three dates per entity, refreshes successful results after 600 seconds and failures after 60 seconds, and deduplicates up to five concurrent requests. Calls time out after four seconds; forecast prefetch for an active refresh is concurrent across distinct sources. The admin editor forecast endpoint uses the same cache, polling at most once per minute for each active draft entity. No network calls originate from the ESP32. Host regression and actual HA provider tests remain pending.

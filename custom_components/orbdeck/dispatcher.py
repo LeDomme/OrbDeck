@@ -465,9 +465,9 @@ class OrbDeckDispatcher:
                 await self._call("clear_widget", {"slot": slot})
 
         selected = tuple(range(1, 6) if slots is None else sorted(slots))
-        forecast_entities = {cfg["entity_id"] for i in selected
+        forecast_entities = sorted({cfg["entity_id"] for i in selected
                              if (cfg := self.slots.get(str(i))) and cfg.get("kind") == "weather"
-                             and cfg.get("weather_period", "current") in FORECAST_LABELS}
+                             and cfg.get("weather_period", "current") in FORECAST_LABELS})
         forecasts = dict(zip(forecast_entities, await asyncio.gather(
             *(async_daily_forecast(self.hass, entity) for entity in forecast_entities))))
         for slot in selected:
@@ -496,6 +496,7 @@ class OrbDeckDispatcher:
                         await send("set_empty_widget", {"slot": slot, "mode": "no_data", "empty_text": "", "ttl_s": TTL_SECONDS})
                     else:
                         await clear(slot)
+                        self._sent.pop(slot, None)
                     continue
                 state = SimpleNamespace(state=forecast["state"], attributes=forecast["attributes"], name=state.name)
             raw_value = state.attributes.get("temperature") if state and kind == "weather" else state.state if state else None
