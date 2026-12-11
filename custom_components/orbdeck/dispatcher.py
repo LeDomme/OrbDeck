@@ -2,7 +2,8 @@
 
 import asyncio
 from collections import deque
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from types import SimpleNamespace
 import logging
 import time
@@ -18,6 +19,7 @@ from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, POLL_SECONDS, REQUIRED_A
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
 from .history import async_graph_history
 from .weather import async_daily_forecast, FORECAST_LABELS
+from .date_widget import date_fields
 from .styles import resolve_style
 from .colors import legacy_color
 from .scenes import load_scenes
@@ -470,6 +472,7 @@ class OrbDeckDispatcher:
                              and cfg.get("weather_period", "current") in FORECAST_LABELS})
         forecasts = dict(zip(forecast_entities, await asyncio.gather(
             *(async_daily_forecast(self.hass, entity) for entity in forecast_entities))))
+        today = None
         for slot in selected:
             cfg = self.slots.get(str(slot))
             if cfg and cfg.get("kind") == "disabled" and self.supports_extended_widgets():
@@ -485,6 +488,16 @@ class OrbDeckDispatcher:
                     self._cleared.add(slot)
                     self._sent.pop(slot, None)
                 self._reset_slots.discard(slot)
+                continue
+            if cfg["kind"] == "date":
+                if today is None:
+                    today = datetime.now(ZoneInfo(self.hass.config.time_zone)).date()
+                fields = date_fields(today, cfg.get("date_language", "auto"), getattr(self.hass.config, "language", "en"))
+                color = cfg.get("color", "teal")
+                if not self.supports_extended_widgets():
+                    color = legacy_color(color)
+                await send("set_widget_style", {"slot": slot, "kind": "sensor", **fields,
+                                                "color": color, "progress": -1, "ttl_s": TTL_SECONDS})
                 continue
             state = self.hass.states.get(cfg["entity_id"])
             kind = cfg["kind"]

@@ -5,7 +5,7 @@ import probatio as vol
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.helpers import selector
 
-from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES, WEATHER_PERIODS
+from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES, WEATHER_PERIODS, DATE_LANGUAGES
 from .options import EMPTY_MODES, normalize_slot, native_form_values
 from .colors import rgb_array
 from .scenes import MAX_SCENES, new_scene_id, scene_name_error
@@ -87,6 +87,7 @@ def _rule_selector(status):
 
 def _slot_schema(values):
     active = {"field": "kind", "operator": "not_eq", "value": "disabled"}
+    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather"]}
     numeric = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "graph", "weather"]}
     ranged = {"field": "kind", "operator": "in", "value": ["gauge", "progress", "graph"]}
     graph = {"field": "kind", "value": "graph"}
@@ -94,18 +95,20 @@ def _slot_schema(values):
     required = data_entry_flow.Required
     optional = data_entry_flow.Optional
     entity = (
-        optional("entity_id", default=values["entity_id"], visible=active)
+        optional("entity_id", default=values["entity_id"], visible=entity_based)
         if values.get("entity_id")
-        else optional("entity_id", visible=active)
+        else optional("entity_id", visible=entity_based)
     )
     return vol.Schema({
         vol.Required("kind", default=values.get("kind", "disabled")):
             selector.SelectSelector({"options": list(KINDS), "translation_key": "kind"}),
         entity: selector.EntitySelector(),
+        required("date_language", default=values.get("date_language", "auto"), visible={"field": "kind", "value": "date"}):
+            selector.SelectSelector({"options": list(DATE_LANGUAGES), "translation_key": "date_language"}),
         required("weather_period", default=values.get("weather_period", "current"), visible={"field": "kind", "value": "weather"}):
             selector.SelectSelector({"options": list(WEATHER_PERIODS), "translation_key": "weather_period"}),
-        optional("label", default=values.get("label", ""), visible=active): vol.All(str, vol.Length(max=10)),
-        optional("unit", default=values.get("unit", ""), visible=active): vol.All(str, vol.Length(max=7)),
+        optional("label", default=values.get("label", ""), visible=entity_based): vol.All(str, vol.Length(max=10)),
+        optional("unit", default=values.get("unit", ""), visible=entity_based): vol.All(str, vol.Length(max=7)),
         required("color", default=values.get("color", rgb_array("teal")), visible=active): _color_selector(),
         required("empty_mode", default=values.get("empty_mode", "no_data"),
                  visible={"field": "kind", "value": "disabled"}):

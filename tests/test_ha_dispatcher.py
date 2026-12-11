@@ -53,6 +53,24 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.dispatcher = self.mod.OrbDeckDispatcher(hass, entry)
         self.dispatcher._call = AsyncMock()
 
+    async def test_date_without_entity(self):
+        from datetime import date
+        d = self.dispatcher
+        d.hass.config = types.SimpleNamespace(time_zone="Europe/Berlin", language="de")
+        d.slots = {"1": {"kind": "date", "date_language": "auto", "color": "teal"}}
+        d.hass.states.get = Mock(side_effect=AssertionError("Date does not read an entity"))
+        with patch.object(self.mod, "datetime") as clock:
+            clock.now.return_value.date.return_value = date(2026, 12, 11)
+            await d._refresh(slots={1})
+            action, payload = d._call.await_args.args
+            self.assertEqual(action, "set_widget_style")
+            self.assertEqual((payload["kind"], payload["label"], payload["value"], payload["unit"], payload["progress"]),
+                             ("sensor", "FREITAG", "11.12.", "2026", -1))
+            batch = {}
+            await d._refresh(slots={1}, batch=batch)
+            self.assertEqual(batch[1][1], payload)
+        d.hass.states.get.assert_not_called()
+
     async def test_current_weather_and_old_firmware_fallback(self):
         d = self.dispatcher
         d.slots = {"1": {"kind": "weather", "entity_id": "weather.home", "color": "teal", "decimals": 1}}

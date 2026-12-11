@@ -16,6 +16,9 @@ const bands=Object.fromEntries(Array.from(layout.matchAll(/inline constexpr Text
 const ring=Array.from(cpp.match(/static constexpr int16_t ring\[\]\[2\] = \{(.*?)\};/)[1].matchAll(/\{(\d+),(\d+)\}/g),m=>[+m[1],+m[2]]);
 assert.deepEqual(json("PIXEL_FONT"),font);
 assert.deepEqual(json("TEXT_BANDS"),bands);
+assert.deepEqual(json('dateDisplay({date_language:"auto",color:"teal"},"Europe/Berlin","de",new Date("2026-12-11T23:30:00Z"))'),{label:"SAMSTAG",value:"12.12.",unit:"2026",color:"#35D6CA"});
+assert.equal(json('dateDisplay({date_language:"en",color:"teal"},"UTC","de",new Date("2026-12-11T23:30:00Z"))').label,"FRIDAY");
+assert.equal(json('dateDisplay({},"Not/AZone","en")').empty,"NO DATA");
 assert.ok(bands.WEATHER_UNIT[0]-bands.WEATHER_VALUE[1]>=7);
 assert.equal(run("fitWidgetText(2,TEXT_BANDS.WEATHER_UNIT).step"),2);
 assert.deepEqual(json("GAUGE_RING"),ring);

@@ -38,6 +38,7 @@
             "name": "Orb 1",
             "data": {
               "kind": "Widget type",
+              "date_language": "Weekday language",
               "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
               "label": "Label (max 10 characters)",
@@ -64,6 +65,7 @@
             "name": "Orb 2",
             "data": {
               "kind": "Widget type",
+              "date_language": "Weekday language",
               "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
               "label": "Label (max 10 characters)",
@@ -90,6 +92,7 @@
             "name": "Orb 3",
             "data": {
               "kind": "Widget type",
+              "date_language": "Weekday language",
               "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
               "label": "Label (max 10 characters)",
@@ -116,6 +119,7 @@
             "name": "Orb 4",
             "data": {
               "kind": "Widget type",
+              "date_language": "Weekday language",
               "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
               "label": "Label (max 10 characters)",
@@ -142,6 +146,7 @@
             "name": "Orb 5",
             "data": {
               "kind": "Widget type",
+              "date_language": "Weekday language",
               "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
               "label": "Label (max 10 characters)",
@@ -206,6 +211,7 @@
       "entity_required": "Select an entity.",
       "invalid_weather_entity": "Select a weather entity.",
       "invalid_weather_period": "Select a valid weather period.",
+      "invalid_date_language": "Select a valid weekday language.",
       "invalid_range": "Maximum must be greater than minimum; both must be finite.",
       "invalid_thresholds": "Threshold must be finite.",
       "invalid_status_states": "States must be distinct and non-empty.",
@@ -230,6 +236,7 @@
     }
   },
   "selector": {
+    "date_language": {"options": {"auto":"Home Assistant language","en":"English","de":"German"}},
     "weather_period": {"options": {"current":"Current","today":"Today","tomorrow":"Tomorrow","day_after":"Day after tomorrow"}},
     "kind": {
       "options": {
@@ -239,7 +246,8 @@
         "progress": "Progress",
         "status": "Status",
         "graph": "Graph",
-        "weather": "Weather"
+        "weather": "Weather",
+        "date": "Date"
       }
     },
     "color": {

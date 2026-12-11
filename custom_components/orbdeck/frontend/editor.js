@@ -41,9 +41,9 @@ async function ensureColorWheel(){
   await wheelLoad;
 }
 const EMPTY_LABELS = {no_data:"NO DATA",blank:"",disabled:"DISABLED"};
-const KINDS = ["disabled","sensor","gauge","progress","status","graph","weather"];
+const KINDS = ["disabled","sensor","gauge","progress","status","graph","weather","date"];
 const PERIODS = [15,30,60,180,360,720,1440];
-const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather"};
+const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date"};
 const UNIT_GROUPS = [
   ["Temperature", ["°C","°F","K"]],
   ["Power & energy", ["W","kW","MW","Wh","kWh","MWh","BTU/h","BTU"]],
@@ -77,7 +77,9 @@ async function ensureSelector() {
 }
 const WEATHER_PERIODS = [["current","Current"],["today","Today"],["tomorrow","Tomorrow"],["day_after","Day after tomorrow"]];
 const FORECAST_LABELS = {today:"TODAY",tomorrow:"TOMORROW",day_after:"DAY +2"};
-const fresh = () => ({kind:"disabled",weather_period:"current",empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
+const DATE_LANGUAGES = [["auto","Home Assistant language"],["en","English"],["de","Deutsch"]];
+const DATE_WEEKDAYS = {Monday:"MONTAG",Tuesday:"DIENSTAG",Wednesday:"MITTWOCH",Thursday:"DONNERSTAG",Friday:"FREITAG",Saturday:"SAMSTAG",Sunday:"SONNTAG"};
+const fresh = () => ({kind:"disabled",weather_period:"current",date_language:"auto",empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
 const clone = x => JSON.parse(JSON.stringify(x));
 const el = (tag, text, cls) => {const e=document.createElement(tag); if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const pixel = (v, n) => [...String(v??"").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂]/gu,"?").slice(0,n).trim();
@@ -127,6 +129,14 @@ function percentValue(n,min,max) {
   if(n<=min)return 0;
   if(n>=max)return 100;
   return roundEven(100*((n-min)/(max-min)));
+}
+function dateDisplay(slot, timezone, haLanguage, now=new Date()) {
+  if(!timezone)return {empty:"NO DATA"};
+  try {
+    const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:timezone,weekday:"long",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now).map(p=>[p.type,p.value]));
+    const language=slot.date_language==="auto"||!slot.date_language?String(haLanguage||"en").toLowerCase().split(/[-_]/)[0]:slot.date_language;
+    return {label:language==="de"?DATE_WEEKDAYS[parts.weekday]:parts.weekday.toUpperCase(),value:parts.day+"."+parts.month+".",unit:parts.year.padStart(4,"0"),color:colorHex(slot.color||"teal")};
+  }catch{return {empty:"NO DATA"};}
 }
 function display(slot, state) {
   if(slot.kind==="disabled"){
@@ -669,6 +679,9 @@ class OrbDeckEditor extends HTMLElement {
     if(s.kind==="disabled"){
       this.field(fields,"Empty display",this.selectControl([["no_data","NO DATA"],["blank","Black screen"],["disabled","DISABLED"],["custom","Custom text"]],s.empty_mode||"no_data",v=>{s.empty_mode=v;this.change();this.render();}),"Only applies to this disabled slot in this scene. Black is software blanking, not a backlight power-off.",true);
       if(s.empty_mode==="custom")this.field(fields,"Empty display text",this.input(s.empty_text||"",v=>{s.empty_text=v;this.change();},"text",{maxLength:8}),"Up to eight display glyphs.",true);
+    }else if(s.kind==="date"){
+      this.field(fields,"Weekday language",this.selectControl(DATE_LANGUAGES,s.date_language||"auto",v=>{s.date_language=v;this.change();}),"Uses Home Assistant local date; no entity required.");
+      this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the weekday label.");
     }else{
       this.entityField(fields,s);
       if(s.kind==="weather")this.field(fields,"Weather period",this.selectControl(WEATHER_PERIODS,s.weather_period||"current",v=>{s.weather_period=v;this.change();this.render();}),"Daily forecast temperature, if the selected weather entity supports it.");
@@ -701,7 +714,8 @@ class OrbDeckEditor extends HTMLElement {
     for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)],state=this.weatherPreview.state(s,this._hass.states?.[s.entity_id]);
       const samples=s.kind==="graph"?this.previewHistory.values(s):[];
       if(s.kind==="graph"&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
-      draw(this.canvases[i-1],s,state,samples);
+      if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),"sensor");
+      else draw(this.canvases[i-1],s,state,samples);
     }
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
   }
@@ -797,7 +811,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   async save(){
     if(this.busy||!this.dirty)return;
-    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&(!validEntityId(s.entity_id)||(s.kind==="weather"&&!s.entity_id.startsWith("weather.")))){this.status("Orb "+i+": select a valid source entity.",true);return;}}
+    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&(!validEntityId(s.entity_id)||(s.kind==="weather"&&!s.entity_id.startsWith("weather.")))){this.status("Orb "+i+": select a valid source entity.",true);return;}}
     this.busy=true;this.saveButton.disabled=true;this.status("Saving shared scene…");
     try{const result=await this.ws("save",{revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;await this.load(result.scene_id);this.status("Shared scene saved.");}
     catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;if(this.saveButton)this.saveButton.disabled=!this.dirty;}

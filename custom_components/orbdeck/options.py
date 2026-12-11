@@ -2,7 +2,7 @@
 
 import math
 
-from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS
+from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS, DATE_LANGUAGES
 from .styles import MAX_STYLE_RULES, get_style_rules
 from .colors import normalize_color, rgb_array
 from .formatting import pixel_text
@@ -17,6 +17,7 @@ def slot_form_values(config):
     return {
         "kind": kind,
         "weather_period": config.get("weather_period", "current"),
+        "date_language": config.get("date_language", "auto"),
         "empty_mode": config.get("empty_mode", "no_data"),
         "empty_text": config.get("empty_text", ""),
         "entity_id": config.get("entity_id", ""),
@@ -47,6 +48,14 @@ def normalize_slot(data):
             return None, None
         return {"kind": "disabled", "empty_mode": mode,
                 "empty_text": pixel_text(text, 8) if mode == "custom" else ""}, None
+    if kind == "date":
+        language = data.get("date_language", "auto")
+        if language not in DATE_LANGUAGES:
+            return None, "invalid_date_language"
+        color = normalize_color(data.get("color", "teal"))
+        if color is None:
+            return None, "invalid_color"
+        return {"kind": "date", "date_language": language, "color": color}, None
     if kind not in KINDS or not data.get("entity_id"):
         return None, "entity_required"
     if kind == "weather" and (not isinstance(data["entity_id"], str) or not data["entity_id"].startswith("weather.")):

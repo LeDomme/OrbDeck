@@ -34,7 +34,7 @@ def save_layout(options, scene_id, name, slots):
     for key, data in slots.items():
         if not isinstance(data, dict) or data.get("kind") not in KINDS:
             raise ValueError(f"Orb {key}: invalid kind")
-        if data["kind"] == "disabled":
+        if data["kind"] in ("disabled", "date"):
             config, error = normalize_slot(data)
             if error:
                 raise ValueError(f"Orb {key}: {error}")

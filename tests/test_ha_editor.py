@@ -13,6 +13,12 @@ editor = importlib.import_module(PACKAGE + ".editor_data")
 
 
 class EditorTest(unittest.TestCase):
+    def test_date_without_entity(self):
+        slots = {str(i): {"kind": "disabled"} for i in range(1, 6)}
+        slots["1"] = {"kind": "date", "date_language": "de", "color": "teal"}
+        options, key = editor.save_layout({}, "default", "Date", slots)
+        self.assertEqual(options["scenes"][key]["slots"]["1"], slots["1"])
+
     def test_create_and_preserve_rotation(self):
         old = {"slots": {}, "rotation": [{"scene_id": "default", "duration": 30}]}
         slots = {str(i): {"kind": "disabled"} for i in range(1, 6)}
