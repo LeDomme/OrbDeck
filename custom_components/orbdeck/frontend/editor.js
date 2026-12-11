@@ -62,7 +62,8 @@ const UNIT_GROUPS = [
 const supportedUnits = UNIT_GROUPS.map(([name,units])=>[name,units.filter(u=>u.length<=7&&!u.includes("Ω"))]);
 const presets = new Set(supportedUnits.flatMap(([,units])=>units));
 const unitMode = unit => !unit ? "auto" : presets.has(unit) ? "preset" : "custom";
-const validEntityId = id => /^[a-z0-9_]+\.[a-z0-9_]+$/.test(id||"");
+const validEntityId = id => typeof id==="string"&&id.length<=255&&/^[a-z0-9_]+\.[a-z0-9_]+$/.test(id);
+const errorOrb = message => Number(/^Orb ([1-5]):/.exec(String(message||""))?.[1]||0);
 let selectorLoad;
 async function ensureSelector() {
   if(customElements.get("ha-selector"))return;
@@ -852,12 +853,19 @@ class OrbDeckEditor extends HTMLElement {
     }catch(e){this.status(e.message||String(e),true);}
     finally{this.busy=false;this.render();}
   }
+  showSaveError(message){
+    const slot=errorOrb(message);
+    if(slot&&slot!==this.selectedSlot){this.selectedSlot=slot;this.render();}
+    this.status(message,true);
+  }
   async save(){
     if(this.busy||!this.dirty)return;
-    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.status("Orb "+i+": select a valid source entity.",true);return;}}
+    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.showSaveError("Orb "+i+": select a valid source entity.");return;}}
     this.busy=true;this.saveButton.disabled=true;this.status("Saving shared scene…");
-    try{const result=await this.ws("save",{revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;await this.load(result.scene_id,this.selectedSlot);this.status("Shared scene saved.");}
-    catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;if(this.saveButton)this.saveButton.disabled=!this.dirty;}
+    try{const result=await this.ws("save",{revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;this.draft.id=result.scene_id;
+      if(await this.load(result.scene_id,this.selectedSlot))this.status("Shared scene saved.");
+      else this.status("Scene saved, but reload failed. Reload the editor before editing again.",true);}
+    catch(e){this.showSaveError(e.message||String(e));}finally{this.busy=false;if(this.saveButton)this.saveButton.disabled=!this.dirty;}
   }
 }
 if(!customElements.get("orbdeck-editor-panel"))customElements.define("orbdeck-editor-panel",OrbDeckEditor);

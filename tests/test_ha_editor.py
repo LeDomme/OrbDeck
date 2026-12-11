@@ -13,6 +13,28 @@ editor = importlib.import_module(PACKAGE + ".editor_data")
 
 
 class EditorTest(unittest.TestCase):
+    def test_mixed_widget_roundtrip(self):
+        slots = {str(i): editor.normalize_slot({"kind": "disabled"})[0] or {"kind": "disabled"} for i in range(1, 6)}
+        forms = [
+            {"kind": "weather", "entity_id": "weather.home", "weather_period": "tomorrow"},
+            {"kind": "date", "date_language": "de"},
+            {"kind": "calendar", "entity_id": "calendar.home", "label": "PRIVATE"},
+            {"kind": "sensor", "entity_id": "sensor.print", "icon": "printer", "unit": "%"},
+            {"kind": "large", "entity_id": "sensor.power", "unit": "W"},
+        ]
+        from orbdeck_editor_test.options import slot_form_values
+        for i, form in enumerate(forms, 1):
+            cfg, error = editor.normalize_slot(form)
+            self.assertIsNone(error)
+            slots[str(i)] = slot_form_values(cfg)
+        options, key = editor.save_layout({}, "default", "Mixed", slots)
+        saved = options["scenes"][key]["slots"]
+        for i, form in enumerate(forms, 1):
+            self.assertEqual(saved[str(i)], editor.normalize_slot(form)[0])
+        slots["4"]["icon"] = "invalid"
+        with self.assertRaisesRegex(ValueError, "Orb 4: invalid_widget_icon"):
+            editor.save_layout(options, key, "Mixed", slots)
+
     def test_calendar_slot(self):
         slots = {str(i): {"kind": "disabled"} for i in range(1, 6)}
         slots["1"] = {"kind": "calendar", "entity_id": "calendar.home", "color": "teal", "label": "PRIVATE"}

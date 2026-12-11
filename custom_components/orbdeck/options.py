@@ -71,8 +71,16 @@ def normalize_slot(data):
         if not isinstance(label, str) or len(label) > 10:
             return None, "invalid_calendar_label"
         return {"kind": "calendar", "entity_id": entity, "color": color, "label": label}, None
-    if kind == "weather" and (not isinstance(data["entity_id"], str) or not data["entity_id"].startswith("weather.")):
+    entity = data["entity_id"]
+    valid_entity = isinstance(entity, str) and len(entity) <= 255 and re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", entity)
+    if kind == "weather" and (not valid_entity or not entity.startswith("weather.")):
         return None, "invalid_weather_entity"
+    if not valid_entity:
+        return None, "invalid_entity_id"
+    for field, limit in (("label", 10), ("unit", 7)):
+        value = data.get(field, "")
+        if not isinstance(value, str) or len(value) > limit:
+            return None, "invalid_widget_text"
     icon = data.get("icon", "none")
     if kind == "sensor" and (not isinstance(icon, str) or icon not in WIDGET_ICONS):
         return None, "invalid_widget_icon"
@@ -85,6 +93,9 @@ def normalize_slot(data):
     except (ValueError, TypeError, OverflowError):
         return None, "invalid_range"
     auto = data.get("graph_auto_scale", True)
+    minutes = data.get("graph_minutes", DEFAULT_GRAPH_MINUTES)
+    if not isinstance(auto, bool) or isinstance(minutes, bool) or minutes not in GRAPH_PERIODS:
+        return None, "invalid_graph_settings"
     if not math.isfinite(minimum) or not math.isfinite(maximum):
         return None, "invalid_range"
     if (kind in ("gauge", "progress") or (kind == "graph" and not auto)) and (
@@ -111,9 +122,12 @@ def normalize_slot(data):
         if not isinstance(rule, dict) or (color := normalize_color(rule.get("color"))) is None:
             return None, "invalid_rule"
         if kind == "status":
-            state = rule.get("state", "").strip()
+            state = rule.get("state", "")
+            text = rule.get("text", "")
+            if not isinstance(state, str) or not isinstance(text, str):
+                return None, "invalid_rule"
+            state, text = state.strip(), text.strip()
             folded = state.casefold()
-            text = rule.get("text", "").strip()
             if not folded or folded in seen or len(state) > 64 or len(text) > 8:
                 return None, "invalid_status_states"
             if folded in ("unknown", "unavailable"):
@@ -145,7 +159,7 @@ def normalize_slot(data):
         "minimum": minimum,
         "maximum": maximum,
         "graph_auto_scale": auto,
-        "graph_minutes": data.get("graph_minutes", DEFAULT_GRAPH_MINUTES),
+        "graph_minutes": int(minutes),
         "style_rules": normalized,
     }, None
 

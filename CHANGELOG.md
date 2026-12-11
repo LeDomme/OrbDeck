@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 12 — Designer validation
+
+- Select the affected orb on configuration errors and report reload failures after a successful save separately.
+- Strengthen shared entity ID, bounded text, graph settings and status-rule validation; test mixed-widget scene roundtrips.
+- Record beta 11 Water acceptance. Firmware unchanged; host and owner validation pending.
+
 ## 0.5.0 beta 11 — Water symbol refinement
 
 - Use the exact humidity droplet centered without the percent sign for Water, preserving the existing symbol ID and storage.

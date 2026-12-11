@@ -13,6 +13,22 @@ from orbdeck_options_test.options import normalize_slot, slot_form_values
 
 
 class OptionsTest(unittest.TestCase):
+    def test_shared_validation(self):
+        for kind in ("sensor", "gauge", "progress", "graph", "status", "large"):
+            data = {"kind": kind, "entity_id": "sensor.test"}
+            self.assertIsNone(normalize_slot(data)[1])
+            for entity in ("a", "sensor.", "sensor.x y", 123, "sensor." + "a" * 250):
+                self.assertEqual(normalize_slot({**data, "entity_id": entity})[1], "invalid_entity_id")
+            self.assertEqual(normalize_slot({**data, "label": "12345678901"})[1], "invalid_widget_text")
+            self.assertEqual(normalize_slot({**data, "unit": 12})[1], "invalid_widget_text")
+        self.assertEqual(normalize_slot({"kind": "weather", "entity_id": "weather."})[1], "invalid_weather_entity")
+        data = {"kind": "graph", "entity_id": "sensor.test"}
+        self.assertEqual(normalize_slot({**data, "graph_minutes": 17})[1], "invalid_graph_settings")
+        self.assertEqual(normalize_slot({**data, "graph_auto_scale": "false"})[1], "invalid_graph_settings")
+        data = {"kind": "status", "entity_id": "binary_sensor.test",
+                "status_rules": [{"state": 1, "color": "teal"}]}
+        self.assertEqual(normalize_slot(data)[1], "invalid_rule")
+
     def test_large_value(self):
         config, error = normalize_slot({"kind": "large", "entity_id": "sensor.test", "color": "teal", "icon": "power"})
         self.assertIsNone(error)

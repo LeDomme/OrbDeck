@@ -15,6 +15,14 @@ const font=Array.from(cpp.match(/static constexpr uint8_t font\[\]\[7\] = \{([\s
 const bands=Object.fromEntries(Array.from(layout.matchAll(/inline constexpr TextBand (\w+)\{([^}]+)\};/g),m=>[m[1],m[2].split(",").map(Number)]));
 const ring=Array.from(cpp.match(/static constexpr int16_t ring\[\]\[2\] = \{(.*?)\};/)[1].matchAll(/\{(\d+),(\d+)\}/g),m=>[+m[1],+m[2]]);
 assert.deepEqual(json("PIXEL_FONT"),font);
+assert.equal(run('validEntityId("sensor.test")'),true);
+assert.equal(run('validEntityId("sensor."+"a".repeat(250))'),false);
+assert.equal(run('validEntityId(123)'),false);
+assert.equal(run('errorOrb("Orb 4: invalid_widget_icon")'),4);
+assert.equal(run('errorOrb("Configuration changed")'),0);
+const mockEditor=Object.create(run("OrbDeckEditor.prototype"));
+mockEditor.selectedSlot=1;mockEditor.render=()=>{};mockEditor.status=(message,error)=>{assert.equal(message,"Orb 4: invalid_widget_icon");assert.equal(error,true);};
+mockEditor.showSaveError("Orb 4: invalid_widget_icon");assert.equal(mockEditor.selectedSlot,4);
 const icons=Array.from(cpp.match(/inline constexpr uint16_t WIDGET_ICONS\[\]\[16\] = \{([\s\S]*?)\n\};/)[1].matchAll(/\{([\d,]+)\}/g),m=>m[1].split(",").map(Number));
 assert.deepEqual(json("WIDGET_ICONS"),icons);
 assert.equal(icons.length,12);

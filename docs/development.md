@@ -393,3 +393,9 @@ Add Large value as a separate entity-backed widget kind. It uses existing text s
 ## 0.5.0 beta 11 — Water symbol refinement
 
 The owner accepted the beta 10 humidity symbol and requested the same drop for Water, without the percent mark. Copy the seven leftmost columns of the humidity mask and shift four cells right, preserving its exact silhouette and vertical position. Firmware and designer share the revised 16x16 mask; icon ID 11 and data size are unchanged. Add regression coverage for the exact translated shape. No other widget changes. Host, build and physical validation remain pending; large-value and selection-retention acceptance have not been separately reported.
+
+Beta 11 owner accepted the revised Water droplet. No separate confirmation of large-value, selection retention, build memory or detailed host regression was supplied.
+
+## 0.5.0 beta 12 — Designer validation
+
+Preserve normalized slot schema and defaults. Shared normalization rejects malformed/overlength entity IDs and label/unit fields, invalid history periods/automatic scale types, and non-string status-rule fields. The designer selects the affected orb for local source validation and server errors prefixed with Orb N, and distinguishes successful save with failed reload from complete success. Add mixed weather/date/calendar/symbol/large scene roundtrip and malformed-input tests. Existing widget layouts, firmware and APIs are unchanged. Host regression and owner acceptance pending.
