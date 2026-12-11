@@ -4,7 +4,7 @@
 
 - Add independent persistent virtual RGB controls for Digital and Digital Glow. Off restores the exact original palette; on uses the chosen RGB and intensity.
 - Preserve layered Digital Glow geometry, global/night brightness, all artwork faces and other scene colors. Redraw only when the effective face's color changes. No extra artwork, GPIOs or display buffers.
-- Pure host color and original-palette regression tests passed. Firmware compilation, native HA controls, partition fit, heap and physical acceptance remain pending. No companion behavior changes.
+- Pure host color and original-palette regression tests passed. The owner completed the ten-item feature acceptance checklist and reported a successful build: flash 1775239/1835008 B (96.7%), static DRAM 60660/180736 B (33.6%). Runtime heap for beta 19 was not supplied; extended regression and stabilization remain pending. No companion behavior changes.
 
 ## 0.4.0 beta 18 — Configurable physical buttons
 
