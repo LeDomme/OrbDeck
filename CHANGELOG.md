@@ -6,7 +6,7 @@
 - Six clock designs, including VFD and Retro LED, with stable face IDs and automatic local artwork preparation.
 - Persistent automatic night mode, configurable short/long button actions, independent Digital and Digital Glow RGB colors, and configurable clock colon.
 - Separate 30-second Display Test diagnostic; existing override API retained.
-- Final firmware is identical to accepted beta 21. Owner-reported build: flash 1775839/1835008 B (96.8%), static DRAM 60740/180736 B (33.6%). Feature-by-feature physical acceptance on one installation and final diagnostic smoke test are complete. Full final host regression confirmation remains pending at release preparation.
+- Final firmware is identical to accepted beta 21. Owner-reported build: flash 1775839/1835008 B (96.8%), static DRAM 60740/180736 B (33.6%). Feature-by-feature physical acceptance on one installation and final diagnostic smoke test are complete. The owner confirmed 58 Python tests, both JavaScript scripts and all nine C++ test programs passed on the release checkout and published v0.4.0.
 - Known validation limits: extended endurance, blank-device USB installation/recovery, multi-device operation and controlled legacy companion migration are deferred by the owner. Back up HA before migration. No automatic release or CI run is triggered by this preparation.
 
 ## 0.4.0 beta 21 — Display diagnostics cleanup

@@ -1,6 +1,6 @@
 # OrbDeck roadmap
 
-Current baseline: 0.4.0 release preparation (beta 21 firmware accepted on hardware; final release metadata prepared). All functional additions and the diagnostic cleanup are accepted. Final host regression confirmation and owner publication remain pending. The ordered plan below is the project's source of truth for scope and priority; deferred checks are not claimed passed.
+Current baseline: [0.4.0 stable](https://github.com/LeDomme/OrbDeck/releases/tag/v0.4.0), published by the owner after successful final host regression and beta 21 hardware acceptance. The reduced release gate is complete; deferred checks are not claimed passed. Next milestone: 0.5.0 widget extensions. The ordered plan below remains the project's source of truth.
 
 ## Development rules
 
@@ -29,10 +29,10 @@ Current baseline: 0.4.0 release preparation (beta 21 firmware accepted on hardwa
 4. **Beta 20 — Configurable colon (completed; owner acceptance).** Persistent global Blinking, Steady and Off modes; preserve the existing blinking default. Off hides inactive dots while retaining supported AM/PM. All clock faces supported; test pattern and transient layers unchanged. Pure host colon-mode tests passed for all seconds, invalid time and unknown indices. The owner confirmed all ten feature checklist items, including all six clock faces, the three colon modes, supported AM/PM, unaffected widgets/notifications, persistence and offline operation. Build summary: flash 1775571/1835008 B (96.8%, 59437 B reported headroom before possible padding); static DRAM 60716/180736 B (33.6%). Compared with beta 19, +332 B flash and +56 B static DRAM. No beta 20 runtime heap snapshot was supplied. Feature acceptance is complete; comprehensive stabilization remains next.
 5. **Beta 21 — Display diagnostics cleanup (completed; owner acceptance).** Move Test Pattern out of the base clock menu and preserve its render ID and legacy override API. Add a 30-second native diagnostic button. Existing saved clock IDs stay compatible; a saved test pattern falls back to Nixie. Owner confirmed all five smoke-test items (retained clock, menu cleanup, diagnostic button, 30-second return, build memory). Flash 1775839/1835008 B (96.8%, 59169 B reported margin before padding), static DRAM 60740/180736 B (33.6%). No new runtime heap snapshot supplied.
 6. **Reduced stabilization and release gate (owner approved).** Reuse prior feature-by-feature physical acceptance rather than repeat the full matrix. Before stable release:
-   - [ ] Confirm the complete host regression suite on the final release checkout (not yet reported).
+   - [x] Complete host regression on release commit `8734fc311920053013015f58cd79a6703d40c5d9`: 58 Python tests, both JavaScript test scripts and all nine C++ test programs passed (owner terminal output).
    - [x] Final ESPHome build and static memory report supplied by owner; firmware installed and beta 21 smoke test accepted. Release metadata changes do not modify firmware source.
    - [x] Finalize README, release version and changelog.
-   - [ ] Publish v0.4.0 after final host regression confirmation and owner approval.
+   - [x] Owner published v0.4.0 after successful final regression.
    - Deferred to later milestones (not claimed passed): extended endurance/heap monitoring, exhaustive outage/reconnect and overlap regression, blank-device installation and USB recovery rehearsal, independent multi-device operation and controlled legacy companion migration. Keep the existing related issues open where verification remains outstanding.
 
 Related open issues: [#2](https://github.com/LeDomme/OrbDeck/issues/2) controls/connectivity/recovery, [#6](https://github.com/LeDomme/OrbDeck/issues/6) notification acceptance, [#7](https://github.com/LeDomme/OrbDeck/issues/7) configuration/release validation.
