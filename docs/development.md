@@ -370,3 +370,9 @@ Beta 6 owner acceptance: all 68 Python tests passed on the initial run; the date
 ## 0.5.0 beta 7 — Calendar event widget
 
 Calendar slots use the existing HA entity subscription and sensor payload. Read only the single event exposed by the calendar entity via message/start_time/all_day. Use a ten-glyph title or optional fixed label, HH:MM (ALL DAY for date-only or all-day events), and DD.MM. Offset-aware timed starts convert to the configured HA timezone; naive timestamps and all-day dates remain local. Missing/unavailable/invalid starts produce NO DATA or a clear on legacy firmware. The browser mirrors formatting using Intl and existing raster; calendar event text is never persisted in OrbDeck configuration or forwarded with descriptions/locations. Source integration refresh cadence and single-event limitations apply; no separate calendar.get_events calls. Host and device validation pending.
+
+Beta 7 owner feedback: calendar event time and date render on the preview and device; long titles are cut abruptly. Small preview text looks pixelated at overview scale but acceptable zoomed and on device. Owner requested ellipsis and optional custom title.
+
+## 0.5.0 beta 8 — Calendar title refinement
+
+Calendar titles preserve up to ten normalized glyphs; longer titles reserve the last cell for U+2026. A dedicated internal 0x81 glyph and its UTF-8 decoder extend the existing 5x7 bitmap font to 55 glyphs. The set_calendar_widget action indicates firmware support; older devices receive seven glyphs plus three ASCII periods, retaining the same sensor kind and atomic scene contract. The existing label field is retained as Custom title (optional); blank or whitespace follows the event title. Browser preview models the latest firmware font. Other widget text truncation, layout, storage and clock faces are unchanged. Host tests and firmware compilation remain pending; preview downscaling is deferred.

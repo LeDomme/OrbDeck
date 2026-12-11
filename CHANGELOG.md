@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 8 — Calendar title refinement
+
+- Replace abrupt calendar title truncation with a single ellipsis glyph after at most nine characters; retain short titles unchanged.
+- Clarify the existing optional custom title field. Whitespace-only overrides use the event title.
+- Extend firmware and designer bitmap fonts with the ellipsis glyph, including legacy ASCII-dot fallback and atomic scenes.
+- Add glyph decoding, title truncation, preview and dispatcher regression coverage. Host, build and device validation pending.
+
 ## 0.5.0 beta 7 — Calendar widget
 
 - Add a Calendar widget for a HA calendar entity's single current or next event with bounded title, local start time/date and all-day support.

@@ -87,3 +87,5 @@ A companion-only Date slot sends the existing sensor kind, with bounded weekday 
 ## Calendar (0.5.0 beta 7)
 
 A companion-only Calendar slot subscribes to a calendar entity and reads the single current/next event attributes. Bounded title (or fixed label), local start time/date and all-day indicator use the existing sensor kind and atomic scene contract. Offset-aware timed starts are converted to HA timezone; local/all-day dates remain unshifted. Missing or malformed data is cleared or shown as NO DATA. No new firmware state or polling API. The browser mirrors the same formatting; source calendar limitations remain.
+
+Beta 8 adds a single-cell U+2026 ellipsis to the shared bitmap font and the bounded UTF-8 decoder. Calendar titles use it when longer than ten normalized glyphs; the new calendar action advertises glyph support and uses the existing sensor payload. Older firmware receives ASCII dots instead, including atomic scenes. The existing optional label remains the custom title; no schema migration is necessary. The preview mirrors the updated font. The historical 54-glyph font is extended to 55 glyphs.

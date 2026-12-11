@@ -168,3 +168,8 @@ Select Date in either editor. Choose the weekday language (automatic HA language
 ## Calendar (0.5.0 beta 7)
 
 Select Calendar and a calendar.* entity in either editor. The entity's current/next event appears with a title truncated to ten display glyphs, HH:MM or ALL DAY, and DD.MM. Set a fixed display label to hide the event title; the date and time remain visible. Choose an accent color. The configured HA timezone is used for timed starts, and missing data shows NO DATA. No extra provider credentials or firmware update are needed. The widget shows one event as exposed by the source entity, not an agenda or overlapping events list.
+
+
+## Calendar titles (0.5.0 beta 8)
+
+Leave Custom title (optional) blank to follow the current/next event title, or enter a fixed title of up to ten characters. Longer normalized event titles display nine glyphs and an ellipsis (…); older firmware receives seven glyphs and three dots. Update firmware and companion for the single-glyph ellipsis and matching preview. The calendar time and date layout is unchanged.
