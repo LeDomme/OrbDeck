@@ -1,10 +1,16 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 2 — Larger lossless artwork blocks
+
+- Compress 24 output lines per indexed block while retaining 12-line SPI transfers and identical pixels/palettes.
+- Increase the default indexed buffer by 1280 B; retain the shared RGB565 buffer and partition layout.
+- Partial offline comparison (24 VFD and Retro LED source images): 28443 B packed savings versus beta 1. Complete artwork measurement and hardware verification pending.
+
 ## 0.5.0 beta 1 — Lossless artwork compression
 
 - Compare the original LZ4 encoder with deeper match search and lazy parsing; keep the smaller block per tile.
 - Preserve all source artwork, indexed pixels, palettes, resolution, decoder, display behavior and OTA layout. No new dependencies.
-- Add a read-only complete-artwork compression comparison and codec regression coverage. Actual asset savings and firmware build/physical validation remain pending.
+- Add a read-only complete-artwork compression comparison and codec regression coverage. Owner installed firmware: 6832 B linked flash saved versus 0.4.0, unchanged static RAM. Separate artwork comparison and physical appearance confirmation not supplied.
 
 ## 0.4.0 — Clock controls and shared scenes
 

@@ -19,9 +19,17 @@ def array(name, values, ctype="uint8_t"):
     ) + "\n};\n"
 
 OUTPUT_SIZE = 240
-TILE_LINES = 12
+STRIP_LINES = 12
+TILE_LINES = 24
 
-def encode_glyph(parts, name, image, source_size, compressor=compress_raw):
+
+def tile_bounds(y, source_size, tile_lines):
+    first = y * source_size // OUTPUT_SIZE
+    last = min(source_size, (y + tile_lines - 1) * source_size // OUTPUT_SIZE
+               + 1 + (source_size != OUTPUT_SIZE))
+    return first, last
+
+def encode_glyph(parts, name, image, source_size, compressor=compress_raw, tile_lines=TILE_LINES):
     image = image.convert("RGB")
     if image.size != (240, 240):
         raise ValueError(f"{name}: expected 240x240, got {image.size}")
@@ -32,10 +40,8 @@ def encode_glyph(parts, name, image, source_size, compressor=compress_raw):
     pixels = indexed.tobytes()
     packed = bytearray()
     offsets = [0]
-    for y in range(0, OUTPUT_SIZE, TILE_LINES):
-        first = y * source_size // OUTPUT_SIZE
-        last = min(source_size, (y + TILE_LINES - 1) * source_size // OUTPUT_SIZE
-                   + 1 + (source_size != OUTPUT_SIZE))
+    for y in range(0, OUTPUT_SIZE, tile_lines):
+        first, last = tile_bounds(y, source_size, tile_lines)
         raw = pixels[first * source_size:last * source_size]
         chunk = compressor(raw)
         if len(chunk) >= len(raw):
@@ -49,8 +55,11 @@ def encode_glyph(parts, name, image, source_size, compressor=compress_raw):
     parts.append(array("offsets_" + name, offsets, "uint16_t"))
     return len(packed) + len(palette) + 2 * len(offsets)
 
-def build_header(root=ROOT, source_size=None, require_all=False, compressor=compress_raw):
+def build_header(root=ROOT, source_size=None, require_all=False, compressor=compress_raw,
+                 tile_lines=TILE_LINES):
     """Return generated C++ and exact packed byte count; never modify a Git checkout."""
+    if tile_lines not in (12, 24):
+        raise ValueError("Artwork tile height must be 12 or 24 output lines")
     root = Path(root)
     optional = {}
     for style, directory in [("hd", root / "assets" / "nixie-hd"), ("glow", root / "assets" / "nixie"), ("vfd", root / "assets" / "vfd"), ("retro_led", root / "assets" / "retro-led")]:
@@ -68,13 +77,14 @@ def build_header(root=ROOT, source_size=None, require_all=False, compressor=comp
         "// Generated from project-owned clock artwork; no upstream JPEGs.\n",
         "namespace orbdeck {\n",
         f"inline constexpr int NIXIE_SOURCE_SIZE = {source_size};\n",
+        f"inline constexpr int NIXIE_TILE_LINES = {tile_lines};\n",
         "struct NixieGlyph { const uint8_t *pixels; const uint8_t *palette; const uint16_t *offsets; };\n",
     ]
     total = 0
     for style, files in optional.items():
         for name, path in zip(FILES, files):
             with Image.open(path) as image:
-                total += encode_glyph(parts, style + "_" + name, image, source_size, compressor)
+                total += encode_glyph(parts, style + "_" + name, image, source_size, compressor, tile_lines)
             print(f"Prepared {style} {name}.png")
     for style in optional:
         parts.append("inline constexpr NixieGlyph nixie_" + style + "[] = {" + ",".join(
@@ -143,16 +153,17 @@ inline uint16_t mix_nixie565(uint16_t a, uint16_t b, unsigned w) {
   return (r << 11) | (g << 5) | blue;
 }
 
-// Interleave 12-line strips across dirty orbs, using a shared aligned
-// RGB565 tile, one indexed tile and five palette tables.
+// Decode a larger indexed block per orb, but keep the same 12-line SPI
+// transfers and shared RGB565 buffer. Interleave blocks across dirty orbs.
 inline void draw_nixie_group(esphome::display::Display *const panels[5],
                              const int glyphs[5], const bool dirty[5],
                              int brightness, int face, bool handled[5]) {
   constexpr int WIDTH = 240, HEIGHT = 240, LINES = 12;
-  constexpr int S = NIXIE_SOURCE_SIZE;
+  constexpr int S = NIXIE_SOURCE_SIZE, BLOCK_LINES = NIXIE_TILE_LINES;
   static_assert(S == 160 || S == 240);
+  static_assert(BLOCK_LINES % LINES == 0 && HEIGHT % BLOCK_LINES == 0);
   alignas(4) static uint8_t tile[WIDTH * LINES * 2];
-  static uint8_t indices[S * (S == 160 ? 9 : LINES)];
+  static uint8_t indices[S * (BLOCK_LINES * S / HEIGHT + (S != WIDTH))];
   static uint16_t colors[5][256];
   const NixieGlyph *assets[5] = {};
   bool any = false;
@@ -185,49 +196,51 @@ inline void draw_nixie_group(esphome::display::Display *const panels[5],
     any = true;
   }
   if (!any) return;
-  for (int y = 0; y < HEIGHT; y += LINES) {
-    const int block = y / LINES;
+  for (int block_y = 0; block_y < HEIGHT; block_y += BLOCK_LINES) {
+    const int block = block_y / BLOCK_LINES;
     for (int slot = 0; slot < 5; ++slot) {
       const auto *asset = assets[slot];
       if (!asset) continue;
       const auto begin = asset->offsets[block];
       const auto size = asset->offsets[block+1] - begin;
-      const int first = y * S / HEIGHT;
-      const int last = std::min(S, (y + LINES - 1) * S / HEIGHT + 1 + (S != WIDTH));
+      const int first = block_y * S / HEIGHT;
+      const int last = std::min(S, (block_y + BLOCK_LINES - 1) * S / HEIGHT + 1 + (S != WIDTH));
       const size_t count = (last - first) * S;
       if (!decode_nixie_tile(asset->pixels + begin, size, indices, count)) {
         handled[slot] = false;
         assets[slot] = nullptr;
         continue;
       }
-      if constexpr (S == WIDTH) {
-        for (int i = 0; i < WIDTH * LINES; ++i) {
-          const auto color = colors[slot][indices[i]];
-          tile[2*i] = color >> 8;
-          tile[2*i+1] = color & 0xFF;
-        }
-      } else {
-        // 160 -> 240: bilinear interpolation, with one overlap row in each source tile.
-        const auto *pal = colors[slot];
-        for (int j = 0; j < LINES; ++j) {
-          const int sy = (y + j) * 2 / 3 - first;
-          const int sy1 = std::min(sy + 1, last - first - 1);
-          const unsigned fy = (y + j) * 2 % 3;
-          for (int x = 0; x < WIDTH; ++x) {
-            const int sx = x * 2 / 3;
-            const int sx1 = std::min(sx + 1, S - 1);
-            const unsigned fx = x * 2 % 3;
-            const auto upper = mix_nixie565(pal[indices[sy*S+sx]], pal[indices[sy*S+sx1]], fx);
-            const auto lower = mix_nixie565(pal[indices[sy1*S+sx]], pal[indices[sy1*S+sx1]], fx);
-            const auto color = mix_nixie565(upper, lower, fy);
-            const int i = j * WIDTH + x;
+      for (int y = block_y; y < block_y + BLOCK_LINES; y += LINES) {
+        if constexpr (S == WIDTH) {
+          for (int i = 0; i < WIDTH * LINES; ++i) {
+            const auto color = colors[slot][indices[(y - block_y) * S + i]];
             tile[2*i] = color >> 8;
             tile[2*i+1] = color & 0xFF;
           }
+        } else {
+          // 160 -> 240: bilinear interpolation, with one overlap row in each source tile.
+          const auto *pal = colors[slot];
+          for (int j = 0; j < LINES; ++j) {
+            const int sy = (y + j) * 2 / 3 - first;
+            const int sy1 = std::min(sy + 1, last - first - 1);
+            const unsigned fy = (y + j) * 2 % 3;
+            for (int x = 0; x < WIDTH; ++x) {
+              const int sx = x * 2 / 3;
+              const int sx1 = std::min(sx + 1, S - 1);
+              const unsigned fx = x * 2 % 3;
+              const auto upper = mix_nixie565(pal[indices[sy*S+sx]], pal[indices[sy*S+sx1]], fx);
+              const auto lower = mix_nixie565(pal[indices[sy1*S+sx]], pal[indices[sy1*S+sx1]], fx);
+              const auto color = mix_nixie565(upper, lower, fy);
+              const int i = j * WIDTH + x;
+              tile[2*i] = color >> 8;
+              tile[2*i+1] = color & 0xFF;
+            }
+          }
         }
+        panels[slot]->draw_pixels_at(0, y, WIDTH, LINES, tile,
+                                    esphome::display::COLOR_BITNESS_565, true);
       }
-      panels[slot]->draw_pixels_at(0, y, WIDTH, LINES, tile,
-                                  esphome::display::COLOR_BITNESS_565, true);
     }
   }
 }
@@ -245,11 +258,14 @@ def main():
     args = parser.parse_args()
     if args.compare_compression:
         _, baseline = build_header(source_size=args.asset_size or 160, require_all=True,
-                                   compressor=compress_baseline)
+                                   compressor=compress_baseline, tile_lines=12)
+        _, beta1 = build_header(source_size=args.asset_size or 160, require_all=True, tile_lines=12)
         _, optimized = build_header(source_size=args.asset_size or 160, require_all=True)
         saved = baseline - optimized
         print(f"Stable packed artwork:    {baseline:>9} bytes")
-        print(f"Optimized packed artwork: {optimized:>9} bytes")
+        print(f"Beta 1 (12-line blocks):  {beta1:>9} bytes")
+        print(f"Beta 2 (24-line blocks):  {optimized:>9} bytes")
+        print(f"Block size savings: {beta1 - optimized} bytes")
         print(f"Saved: {saved} bytes ({100 * saved / baseline:.2f}%)")
         return
     header, total = build_header(source_size=args.asset_size)

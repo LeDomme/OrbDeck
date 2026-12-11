@@ -331,3 +331,11 @@ python3 firmware/orbdeck_components/orbdeck_nixie_assets/prepare.py --compare-co
 ````
 
 This read-only comparison requires Pillow (already used by ESPHome). It prints exact packed data bytes for both encoders and does not write a header. Actual linked flash size may differ due to alignment. Host codec tests cover roundtrips, determinism and non-increasing compressed size; actual all-artwork measurements and device build/appearance checks remain pending.
+
+Beta 1 owner build/install report: flash 1769007/1835008 B (96.4%, 66001 B reported margin); static DRAM 60740/180736 B, unchanged from 0.4.0. Flash reduction is 6832 B. Separate complete-artwork comparison and appearance confirmation were not supplied.
+
+## 0.5.0 beta 2 — Larger artwork compression blocks
+
+Store 24 output lines per independently compressed block rather than 12. The indexed decode buffer grows from 1440 to 2720 B at the default 160x160 source size (+1280 B). The 5760-byte RGB565 transfer buffer and 12-line SPI calls are unchanged. Each decoded block is rendered in two strips; bilinear interpolation uses the same absolute output coordinates and overlapping source row. At 240x240 the direct-index path offsets the second strip within the decoded block. No source PNG, quantization, palette, display resolution, or partition changes.
+
+Offline comparison using the available 24 VFD and Retro LED source PNGs and beta 1 encoder: VFD 184594 -> 170806 B; Retro LED 193174 -> 178519 B; combined 28443 B packed savings. This is a partial artwork measurement, not linked firmware size. Run the existing --compare-compression command for all four sets; it now reports stable, beta 1 and beta 2 packed totals. Verify firmware size, all artwork faces and redraw timing on hardware. Host geometry checks are included; full firmware build remains pending.
