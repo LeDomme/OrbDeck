@@ -10,6 +10,7 @@
 #include "clock_vfd.h"
 #include "clock_vfd_segment.h"
 #include "night_mode.h"
+#include "clock_colors.h"
 
 namespace orbdeck {
 
@@ -23,6 +24,7 @@ enum Glyph : int { COLON_ON = 10, COLON_OFF = 11, DASH = 12, BLANK = 13 };
 struct ClockFrame {
   int face = -1;
   int brightness = 100;
+  uint32_t color = ORIGINAL_CLOCK_COLOR;
   int glyph[5] = {DASH, DASH, COLON_OFF, DASH, DASH};
   WidgetSlot widgets[5];
   int ampm = 0; // 0 = not shown, 1 = AM, 2 = PM
@@ -65,12 +67,16 @@ inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float 
 inline bool slot_changed(const ClockFrame &a, const ClockFrame &b, int slot) {
   if (a.face == WIDGET_FACE && b.face == WIDGET_FACE)
     return a.brightness != b.brightness || a.widgets[slot].revision != b.widgets[slot].revision;
-  return a.face != b.face || a.brightness != b.brightness ||
+  return a.face != b.face || a.brightness != b.brightness || a.color != b.color ||
          a.glyph[slot] != b.glyph[slot] || (slot == 2 && a.ampm != b.ampm);
 }
 
 inline Color dim(Color c, int brightness) {
   return Color(c.r * brightness / 100, c.g * brightness / 100, c.b * brightness / 100);
+}
+
+inline Color clock_rgb(uint32_t rgb) {
+  return Color((rgb >> 16) & 255u, (rgb >> 8) & 255u, rgb & 255u);
 }
 
 inline void draw_segments(Display &d, int glyph, Color lit, Color unlit) {
@@ -313,10 +319,11 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
   }
   if (frame.face == DIGITAL_GLOW_FACE) {
     // Layered phosphor-like bars and a cyan-green center, no image assets.
-    const auto halo = dim(Color(0,48,43),bright);
-    const auto glow = dim(Color(25,184,148),bright);
-    const auto core = dim(Color(154,255,218),bright);
-    const auto off = dim(Color(4,18,17),bright);
+    const auto palette = digital_glow_palette(frame.color);
+    const auto halo = dim(clock_rgb(palette.halo),bright);
+    const auto glow = dim(clock_rgb(palette.glow),bright);
+    const auto core = dim(clock_rgb(palette.core),bright);
+    const auto off = dim(clock_rgb(palette.off),bright);
     if (slot == 2) {
       for (int y : {87,153}) {
         if (glyph == COLON_ON) {
@@ -382,8 +389,8 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     return;
   }
   const bool nixie = is_nixie_face(frame.face);
-  const Color lit = dim(nixie ? Color(255,132,22) : Color(245,245,245),bright);
-  const Color unlit = dim(nixie ? Color(32,8,1) : Color(14,14,14),bright);
+  const Color lit = dim(nixie ? Color(255,132,22) : clock_rgb(digital_lit(frame.color)),bright);
+  const Color unlit = dim(nixie ? Color(32,8,1) : clock_rgb(digital_unlit(frame.color)),bright);
   if (slot == 2) {
     for (int y : {87,153}) {
       if (nixie) d.filled_circle(120,y,14,unlit);

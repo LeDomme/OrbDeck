@@ -138,3 +138,8 @@ Update firmware to expose Night Mode, Night Mode Start, Night Mode End and Night
 ## Configurable physical buttons (beta 18)
 
 Update firmware to access the six native configuration selects on the ESPHome device. Each button supports a short and long press (800 ms or more), dispatched once on release. The default short actions remain brightness down, next clock face and brightness up; long presses default to None. Assign local clock/brightness/scene-control actions from the native dropdowns. The same binding can be executed in an automation using the native ESPHome action with suffix `press_configured_button`, fields `button_number: 1` (left), `2` (middle) or `3` (right), and `long_press: false` or `true`. Choose the actual device-specific action in HA. The original GPIO binary sensors still expose physical state; remote execution does not synthesize a press. Named widget scenes and rotation remain managed by HA. Clearing a firmware override does not disable a companion rotation. Allow the existing 60-second flash interval before restarting after a binding change. No companion behavior changes.
+
+
+## Configurable clock colors (beta 19)
+
+The native ESPHome device exposes two virtual RGB lights, Digital Color and Digital Glow Color. Open the light's more-info dialog for the HA color wheel. On enables the custom color and intensity; off restores the original clock palette while preserving the custom setting. These entities are not physical lighting and do not switch off the clock. Clock Brightness and the night limit continue to dim the selected color. No other faces or scene layers are recolored. Changes use the existing 60-second flash interval. No companion behavior change is needed.

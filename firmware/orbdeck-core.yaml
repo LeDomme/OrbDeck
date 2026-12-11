@@ -26,6 +26,7 @@ esphome:
     - clock_vfd_segment.h
     - night_mode.h
     - button_controls.h
+    - clock_colors.h
     - clock_renderer.h
     - ${nixie_assets_header}
   on_boot:
@@ -473,6 +474,50 @@ number:
     restore_value: true
     initial_value: 30
 
+# Virtual RGB controls: no GPIOs or physical light outputs are connected.
+# The render pass reads each light's independent persisted target values.
+output:
+  - platform: template
+    type: float
+    id: clock_color_sink
+    write_action:
+      - lambda: (void) state;
+
+light:
+  - platform: rgb
+    id: digital_clock_color
+    name: "Digital Color"
+    icon: mdi:palette
+    red: clock_color_sink
+    green: clock_color_sink
+    blue: clock_color_sink
+    restore_mode: RESTORE_DEFAULT_OFF
+    gamma_correct: 1.0
+    default_transition_length: 0s
+    initial_state:
+      state: false
+      brightness: 100%
+      red: 100%
+      green: 100%
+      blue: 100%
+
+  - platform: rgb
+    id: digital_glow_clock_color
+    name: "Digital Glow Color"
+    icon: mdi:palette
+    red: clock_color_sink
+    green: clock_color_sink
+    blue: clock_color_sink
+    restore_mode: RESTORE_DEFAULT_OFF
+    gamma_correct: 1.0
+    default_transition_length: 0s
+    initial_state:
+      state: false
+      brightness: 100%
+      red: 60.4%
+      green: 100%
+      blue: 85.5%
+
 interval:
   - interval: 250ms
     then:
@@ -807,6 +852,14 @@ script:
               id(effective_display_brightness).state != brightness)
             id(effective_display_brightness).publish_state(brightness);
           auto next = orbdeck::make_frame(now, face, twelve_hour, brightness);
+          // Off means the exact original palette, not a dark display.
+          // Only the currently visible face contributes to dirty detection.
+          if (face == 1 || face == orbdeck::DIGITAL_GLOW_FACE) {
+            const auto &color = (face == 1 ? id(digital_clock_color) : id(digital_glow_clock_color))->remote_values;
+            float r = 0, g = 0, b = 0;
+            color.as_rgb(&r, &g, &b);
+            next.color = orbdeck::clock_color(color.is_on(), r, g, b);
+          }
           if (choice.layer == orbdeck::SceneLayer::NOTIFICATION) {
             for (int i = 0; i < 5; ++i)
               next.glyph[i] = orbdeck::scene_state().message()[i];
@@ -858,7 +911,7 @@ script:
             if (dirty[i] && !handled[i] && !panels[i]->is_failed())
               panels[i]->update();
           }
-          if (force || old.face != next.face || old.brightness != next.brightness) {
+          if (force || old.face != next.face || old.brightness != next.brightness || old.color != next.color) {
             const uint32_t elapsed = millis() - started;
             id(redraw_duration).publish_state(elapsed);
             ESP_LOGI("orbdeck", "Full redraw duration: %u ms", static_cast<unsigned>(elapsed));

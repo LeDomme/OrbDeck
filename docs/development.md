@@ -279,3 +279,17 @@ g++ -std=c++17 -Wall -Wextra -pedantic tests/button_controls_test.cpp -o /tmp/or
 ```
 
 Physical acceptance: verify default short actions, independently remap all six bindings, check short/long boundary and one execution per release, test previous/next wrap, brightness limits and active night cap, format toggle, redraw, separate scene/notification clearing, persistence after waiting at least one minute, and local operation with Wi-Fi blocked. Exercise the remote action with both press types and invalid button numbers. Local clearing does not cancel HA rotation. Record flash/app partition size and runtime heap; beta 17 had only 74617 reported flash bytes of headroom. The owner subsequently confirmed all nine user-facing acceptance checklist items on physical hardware (native configuration, defaults, short/long remapping, no duplicate execution, remote execution, persistence, offline control and memory check). Runtime snapshot at uptime 34 s: free internal heap 105480 B, minimum free internal heap 94292 B, largest free block 102400 B, full redraw 308 ms and Wi-Fi -70 dBm. This is not a long-term measurement and is not directly comparable to beta 17 at a different uptime. The numeric flash build summary is still missing; obtain it before proceeding to clock colors. Detailed edge-case regression and stabilization checks remain separate.
+
+
+## Configurable clock colors (beta 19)
+
+Native RGB lights share a no-op float output. Their state, color and intensity use ESPHome's standard light preferences (60-second flush interval); off is an original-palette selector rather than display power. Only Digital (render ID 1) and Digital Glow (render ID 7) use these colors. The pure palette helpers in `firmware/clock_colors.h` keep original RGB bytes intact and derive custom inactive/halo/glow colors using integer scaling. The existing render snapshot includes the active color and triggers dirty redraws on change; artwork and other scene layers remain unchanged. No extra image data or display buffers.
+
+Host test (passed during development):
+
+```sh
+g++ -std=c++17 -Wall -Wextra -pedantic tests/clock_colors_test.cpp -o /tmp/orbdeck-color-test
+/tmp/orbdeck-color-test
+```
+
+Physical acceptance: verify two native RGB controls appear; choose distinct colors and check digits, colon and AM/PM in each face. Check global brightness and night limit, off restores exact original colors, independent settings survive restart after 60 seconds, and configured colors work without HA/Wi-Fi. Verify artwork, Test Pattern, widgets and notifications retain their colors. Check that changing the inactive face does not redraw the current face. Record flash and heap: beta 17 had 74617 reported flash bytes free; beta 18 exact flash summary was not captured. The owner deferred that measurement to this build. Full pinned firmware validation and physical tests remain pending.

@@ -139,13 +139,17 @@ The persistent base face is the view shown when no temporary override or notific
 | --- | --- |
 | Nixie | Soft-glow Nixie design |
 | Nixie HD | Detailed mesh design |
-| Digital | Seven-segment clock |
-| Digital Glow | Original beta 9 cyan-green beveled digital clock |
+| Digital | Seven-segment clock with optional custom RGB color (beta 19) |
+| Digital Glow | Original beta 9 cyan-green beveled digital clock with optional custom RGB color (beta 19) |
 | VFD | Reflection-free, borderless cyan phosphor artwork with soft glow and antialiased electrodes (beta 11) |
 | Retro LED | Red seven-segment radio-clock artwork with dim inactive segments and subtle bloom (beta 16) |
 | Test Pattern | Colored panels and dots for hardware diagnostics |
 
 Choose a face through the native ESPHome **Clock Face** select. Use **Clock Format** for 24h or 12h and **Clock Brightness** for 10–100% in ten-percent steps. Digital, Digital Glow, VFD and Retro LED 12h modes show AM/PM; Nixie does not. The beta 9 VFD is renamed Digital Glow at the same saved select index. Beta 10 appends a new segmented VFD with tapered luminous electrodes and visible inactive diagonal/center electrodes. Beta 11 uses twelve project-generated VFD PNGs through the existing tiled artwork pipeline, with the procedural renderer retained for missing artwork in optional local builds and special glyphs. In 12-hour mode the center panel is drawn procedurally for AM/PM. Both faces use the existing time, blinking colon and brightness settings. Beta 14 removes the experimental VFD Matrix after hardware review; select another face before updating and replace any rotation steps or automations using VFD Matrix. Beta 15 removes the legacy Nixie Info Orb menu entry as well; existing saved selections migrate from the old select index to stable render IDs. Removed faces fall back to Nixie. Replace any automation naming Nixie Info Orb with Nixie. The original upstream photos remain excluded. Beta 16 appends Retro LED with twelve separate PNGs and a red procedural fallback for special glyphs and the AM/PM center. Existing stable render IDs and preferences remain compatible. Existing automations explicitly naming the beta 9 VFD should use Digital Glow to retain that appearance; the name VFD now selects the new design. Brightness scales pixel colors rather than the physical backlight.
+
+### Clock colors (beta 19)
+
+Two native virtual RGB light entities, **Digital Color** and **Digital Glow Color**, provide independent Home Assistant color wheels. They control rendering only, not a physical light or backlight. Both start off with the exact original palettes. Turn one on and choose a color to customize that face; turn it off to restore its original palette without losing your chosen RGB setting. The entity's brightness slider adjusts the custom color intensity; Clock Brightness and the nighttime limit still scale the entire display. Digits, colon, AM/PM and inactive segments use the corresponding palette; Digital Glow keeps its layered bar geometry. Nixie HD, Nixie, VFD, Retro LED, Test Pattern, notifications and widgets are unaffected. Changes to the inactive face do not force a redraw. The light states and colors use the existing 60-second preference flush interval and continue to work offline.
 
 ### Configurable physical buttons (beta 18)
 

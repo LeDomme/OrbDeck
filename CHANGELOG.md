@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.4.0 beta 19 — Configurable clock colors
+
+- Add independent persistent virtual RGB controls for Digital and Digital Glow. Off restores the exact original palette; on uses the chosen RGB and intensity.
+- Preserve layered Digital Glow geometry, global/night brightness, all artwork faces and other scene colors. Redraw only when the effective face's color changes. No extra artwork, GPIOs or display buffers.
+- Pure host color and original-palette regression tests passed. Firmware compilation, native HA controls, partition fit, heap and physical acceptance remain pending. No companion behavior changes.
+
 ## 0.4.0 beta 18 — Configurable physical buttons
 
 - Add six persistent native action selects for the short/long press of the three original GPIO buttons. Keep existing short defaults; long presses default to None.
