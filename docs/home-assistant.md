@@ -183,3 +183,5 @@ In either editor select Sensor, then Symbol. None preserves the original layout.
 ## Large value (0.5.0 beta 10)
 
 Choose Large value as a widget type and select a source entity, optional unit, decimals and accent or numeric threshold colors. The large value uses the accent color. The fallback label is only visible for stale data or legacy firmware. Update firmware and companion to use the new layout. Saving a scene retains the selected orb in the designer. Humidity and Water symbols have revised shapes.
+
+Beta 11 uses the same droplet for Humidity and Water; only Humidity includes a percent sign. Update companion and firmware for the revised Water symbol.

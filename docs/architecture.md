@@ -99,3 +99,5 @@ The companion stores an optional stable symbol name for Sensor slots. Firmware I
 ## Large value (0.5.0 beta 10)
 
 LARGE extends the existing widget enum and styled/atomic scene payload, requires progress -1 and reuses bounded slot storage. A dedicated set_large_widget action advertises support. Fresh values use wider circle-aware bands, accent color and optional muted unit, without title; old firmware falls back to SENSOR. The humidity and water bitmap masks are replaced without changing stable IDs. The designer retains selection when reopening the saved scene and resets it when opening another scene. No new framebuffer or per-slot storage.
+
+Beta 11 replaces only the Water bitmap with the centered humidity droplet, omitting the percent sign. Stable icon IDs, storage and rendering geometry remain unchanged; firmware and editor use identical masks.

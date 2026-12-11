@@ -388,3 +388,8 @@ Beta 9 owner feedback: sensor symbols work, but humidity and water are difficult
 ## 0.5.0 beta 10 — Large value and symbol refinement
 
 Add Large value as a separate entity-backed widget kind. It uses existing text storage, circle-fit geometry, threshold colors and the existing scene payload with progress -1; the dedicated action advertises support and older firmware receives a normal sensor. Fresh data hides the label and displays a larger accent-colored value plus optional muted unit. Stale data uses existing labeled stale rendering. Two existing 16x16 icon masks are replaced: humidity uses a drop and separate percent mark; water uses a larger filled drop with a highlight. Stable icon IDs remain unchanged. The designer mirrors the bitmap and text bands. Save/reload passes the selected orb to the same scene; switching scenes resets to orb 1. Host regression and build/physical validation pending.
+
+
+## 0.5.0 beta 11 — Water symbol refinement
+
+The owner accepted the beta 10 humidity symbol and requested the same drop for Water, without the percent mark. Copy the seven leftmost columns of the humidity mask and shift four cells right, preserving its exact silhouette and vertical position. Firmware and designer share the revised 16x16 mask; icon ID 11 and data size are unchanged. Add regression coverage for the exact translated shape. No other widget changes. Host, build and physical validation remain pending; large-value and selection-retention acceptance have not been separately reported.

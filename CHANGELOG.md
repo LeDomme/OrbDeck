@@ -1,5 +1,10 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 11 — Water symbol refinement
+
+- Use the exact humidity droplet centered without the percent sign for Water, preserving the existing symbol ID and storage.
+- Keep firmware and designer bitmap masks identical; add an exact shape regression assertion. Host, build and physical validation pending.
+
 ## 0.5.0 beta 10 — Large values and designer refinements
 
 - Add a minimal Large value widget with optional unit, threshold-colored value and legacy sensor fallback.

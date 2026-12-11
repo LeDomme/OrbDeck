@@ -18,6 +18,9 @@ assert.deepEqual(json("PIXEL_FONT"),font);
 const icons=Array.from(cpp.match(/inline constexpr uint16_t WIDGET_ICONS\[\]\[16\] = \{([\s\S]*?)\n\};/)[1].matchAll(/\{([\d,]+)\}/g),m=>m[1].split(",").map(Number));
 assert.deepEqual(json("WIDGET_ICONS"),icons);
 assert.equal(icons.length,12);
+// Water is precisely the humidity droplet, excluding the percent mark,
+// translated four cells to the center of the 16x16 canvas.
+assert.deepEqual(icons[10],icons[1].map(row=>(row&0xfe00)>>>4));
 assert.equal(json('display({kind:"sensor",entity_id:"sensor.test",icon:"power",color:"teal",decimals:1},{state:"10",attributes:{}})').icon,3);
 for(let id=1;id<=12;id++){
   const commands=json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"TEST",value:"10",unit:"W",color:"teal",icon:${id}},"sensor");return calls;})()`);
