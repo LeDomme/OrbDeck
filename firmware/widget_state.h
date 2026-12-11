@@ -6,7 +6,7 @@
 
 namespace orbdeck {
 
-enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER };
+enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON };
 inline constexpr size_t MAX_GRAPH_SAMPLES = 32;
 
 // Bounded volatile data; never persist live sensor values.
@@ -92,10 +92,12 @@ class WidgetState {
     else if (kind == "progress") type = WidgetKind::PROGRESS;
     else if (kind == "status") type = WidgetKind::STATUS;
     else if (kind == "weather") type = WidgetKind::WEATHER;
+    else if (kind == "icon") type = WidgetKind::ICON;
     else return false;
     if ((type == WidgetKind::GAUGE || type == WidgetKind::PROGRESS) && progress < 0)
       return false;
     if (type == WidgetKind::WEATHER && (progress < 0 || progress > 14)) return false;
+    if (type == WidgetKind::ICON && (progress < 1 || progress > 12)) return false;
     return set_impl(slot, label, value, unit, progress, color, ttl_s, now, type, nullptr, 0);
   }
 

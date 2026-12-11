@@ -79,7 +79,9 @@ const WEATHER_PERIODS = [["current","Current"],["today","Today"],["tomorrow","To
 const FORECAST_LABELS = {today:"TODAY",tomorrow:"TOMORROW",day_after:"DAY +2"};
 const DATE_LANGUAGES = [["auto","Home Assistant language"],["en","English"],["de","Deutsch"]];
 const DATE_WEEKDAYS = {Monday:"MONTAG",Tuesday:"DIENSTAG",Wednesday:"MITTWOCH",Thursday:"DONNERSTAG",Friday:"FREITAG",Saturday:"SAMSTAG",Sunday:"SONNTAG"};
-const fresh = () => ({kind:"disabled",weather_period:"current",date_language:"auto",empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
+const WIDGET_ICON_CHOICES = [["none","None"],["temperature","Temperature"],["humidity","Humidity"],["power","Power"],["battery","Battery"],["wifi","Wi-Fi"],["computer","Computer"],["server","Server"],["printer","3D printer"],["fan","Fan"],["light","Light"],["water","Water"],["air","Air quality"]];
+const WIDGET_ICONS = [[0,992,556,544,672,684,672,672,1004,2032,1712,3224,1712,1904,992,128],[0,128,448,448,992,2032,4088,3960,7516,7324,2184,3416,3096,1904,128,0],[0,240,496,496,1008,1008,2032,2032,4080,2032,2016,1984,1920,1792,1536,0],[0,0,0,0,32764,16388,24564,24566,24566,24566,24564,16388,32764,0,0,0],[0,0,2016,14364,24582,32769,4080,14364,8196,960,1056,0,128,448,128,0],[0,0,32766,16386,16386,16386,16386,16386,16386,16386,16386,32766,384,384,4080,0],[0,32766,22770,22770,32766,0,32766,22770,22770,32766,0,32766,22770,22770,32766,0],[0,32766,16386,17346,17346,24570,17346,16770,16514,16706,16930,18418,24570,16386,32766,0],[0,32,112,248,7416,16120,32752,16320,8188,1022,2047,4030,3996,3968,1792,512],[0,128,2032,3960,3096,3096,6156,3096,3096,4088,2032,992,0,992,0,448],[0,128,448,448,992,2032,4088,4088,8188,7164,3064,3064,3576,2032,128,0],[0,0,8,22,32740,0,8,22,32740,0,8,22,32740,0,0,0]];
+const fresh = () => ({kind:"disabled",icon:"none",weather_period:"current",date_language:"auto",empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
 const clone = x => JSON.parse(JSON.stringify(x));
 const el = (tag, text, cls) => {const e=document.createElement(tag); if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const pixel = (v, n) => [...String(v??"").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂]/gu,"?").slice(0,n).trim();
@@ -185,7 +187,7 @@ function display(slot, state) {
   } else if(number!==null) {
     for(const rule of [...(slot.threshold_rules||[])].sort((a,b)=>a.threshold-b.threshold))if(number>=Number(rule.threshold))color=rule.color;
   }
-  return {label,value:val,unit:pixel(slot.unit||(slot.kind==="weather"?state.attributes?.temperature_unit:state.attributes?.unit_of_measurement)||"",7),color:colorHex(color),...(slot.kind==="weather"?{condition}:{}),
+  return {label,value:val,unit:pixel(slot.unit||(slot.kind==="weather"?state.attributes?.temperature_unit:state.attributes?.unit_of_measurement)||"",7),color:colorHex(color),...(slot.kind==="weather"?{condition}:{}),...(slot.kind==="sensor"&&slot.icon&&slot.icon!=="none"?{icon:WIDGET_ICON_CHOICES.findIndex(([id])=>id===slot.icon)}:{}),
     percent:percentValue(number,Number(slot.minimum),Number(slot.maximum)),number};
 }
 function fitWidgetText(length,band) {
@@ -264,6 +266,12 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100) {
   if(v.stale){text(v.label,"WIDGET_LABEL",accent);text("--","WIDGET_VALUE",muted);text("STALE","WIDGET_UNIT",muted);return;}
   if(kind==="graph"&&normalizedSamples.length<2)kind="sensor";
   const hasUnit=!!v.unit;
+  if(kind==="sensor"&&v.icon>0&&v.icon<=WIDGET_ICONS.length){
+    text(v.label,"WEATHER_LABEL",accent);
+    const rows=WIDGET_ICONS[v.icon-1];
+    for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(rows[y]&(0x8000>>x))p.rect(88+4*x,72+4*y,4,4,accent);
+    text(v.value,"WEATHER_VALUE",white);text(v.unit,"WEATHER_UNIT",muted);return;
+  }
   if(kind==="weather") {
     text(v.label,"WEATHER_LABEL",accent);
     const commands=WEATHER_ICONS[v.condition]||[];
@@ -716,6 +724,7 @@ class OrbDeckEditor extends HTMLElement {
       if(s.kind==="weather")this.field(fields,"Weather period",this.selectControl(WEATHER_PERIODS,s.weather_period||"current",v=>{s.weather_period=v;this.change();this.render();}),"Daily forecast temperature, if the selected weather entity supports it.");
       this.field(fields,"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:s.kind==="weather"?(s.weather_period&&s.weather_period!=="current"?"Auto from forecast day":"Auto from weather condition"):"Auto from entity name"}),"Text above the value (max. 10 glyphs). Leave blank to use the entity name, weather condition or forecast day.");
       this.unitField(fields,s);
+      if(s.kind==="sensor")this.field(fields,"Symbol",this.selectControl(WIDGET_ICON_CHOICES,s.icon||"none",v=>{s.icon=v;this.change();}),"Optional symbol, using the configured accent and threshold colors.");
       this.field(fields,"Base accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Used when no color or status rule matches.");
       if(s.kind!=="status")this.decimalField(fields,s);
       if(["gauge","progress","graph"].includes(s.kind))for(const [key,title] of [["minimum","Minimum"],["maximum","Maximum"]])this.field(fields,title,this.input(s[key],v=>{s[key]=v;this.change();},"number",{step:"any"}));

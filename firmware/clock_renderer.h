@@ -389,6 +389,29 @@ inline void draw_weather_icon(Display &d, int condition, Color accent) {
   }
 }
 
+// Stable icon IDs 1–12, original 16x16 monochrome row masks.
+inline constexpr uint16_t WIDGET_ICONS[][16] = {
+  {0,992,556,544,672,684,672,672,1004,2032,1712,3224,1712,1904,992,128}, // temperature
+  {0,128,448,448,992,2032,4088,3960,7516,7324,2184,3416,3096,1904,128,0}, // humidity
+  {0,240,496,496,1008,1008,2032,2032,4080,2032,2016,1984,1920,1792,1536,0}, // power
+  {0,0,0,0,32764,16388,24564,24566,24566,24566,24564,16388,32764,0,0,0}, // battery
+  {0,0,2016,14364,24582,32769,4080,14364,8196,960,1056,0,128,448,128,0}, // wifi
+  {0,0,32766,16386,16386,16386,16386,16386,16386,16386,16386,32766,384,384,4080,0}, // computer
+  {0,32766,22770,22770,32766,0,32766,22770,22770,32766,0,32766,22770,22770,32766,0}, // server
+  {0,32766,16386,17346,17346,24570,17346,16770,16514,16706,16930,18418,24570,16386,32766,0}, // printer
+  {0,32,112,248,7416,16120,32752,16320,8188,1022,2047,4030,3996,3968,1792,512}, // fan
+  {0,128,2032,3960,3096,3096,6156,3096,3096,4088,2032,992,0,992,0,448}, // light
+  {0,128,448,448,992,2032,4088,4088,8188,7164,3064,3064,3576,2032,128,0}, // water
+  {0,0,8,22,32740,0,8,22,32740,0,8,22,32740,0,0,0}, // air
+};
+inline void draw_sensor_icon(Display &d, int id, Color accent) {
+  if (id < 1 || id > 12) return;
+  for (int y=0; y<16; ++y)
+    for (int x=0; x<16; ++x)
+      if (WIDGET_ICONS[id-1][y] & (0x8000u >> x))
+        d.filled_rectangle(88+4*x,72+4*y,4,4,accent);
+}
+
 inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
   const auto muted = dim(Color(130,145,155),brightness);
   const auto accent = dim(Color((slot.rgb >> 16)&255, (slot.rgb >> 8)&255, slot.rgb&255),brightness);
@@ -412,6 +435,13 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
     return;
   }
   const bool has_unit = slot.unit[0] != '\0';
+  if (slot.kind == WidgetKind::ICON) {
+    draw_widget_text(d,slot.label,WEATHER_LABEL,accent);
+    draw_sensor_icon(d,slot.progress,accent);
+    draw_widget_text(d,slot.value,WEATHER_VALUE,white);
+    draw_widget_text(d,slot.unit,WEATHER_UNIT,muted);
+    return;
+  }
   if (slot.kind == WidgetKind::WEATHER) {
     draw_widget_text(d,slot.label,WEATHER_LABEL,accent);
     draw_weather_icon(d,slot.progress,accent);

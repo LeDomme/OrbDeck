@@ -53,6 +53,20 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.dispatcher = self.mod.OrbDeckDispatcher(hass, entry)
         self.dispatcher._call = AsyncMock()
 
+    async def test_sensor_icon_delivery(self):
+        d = self.dispatcher
+        d.slots = {"1": {"kind": "sensor", "entity_id": "sensor.test", "color": "teal", "icon": "power"}}
+        await d._refresh(slots={1})
+        action, payload = d._call.await_args.args
+        self.assertEqual((action, payload["kind"], payload["progress"]), ("set_icon_widget", "icon", 3))
+        batch = {}
+        await d._refresh(slots={1}, batch=batch)
+        self.assertEqual(batch[1][1], payload)
+        d.hass.services.has_service = lambda domain, service: not service.endswith("_set_icon_widget")
+        await d._refresh(slots={1})
+        action, payload = d._call.await_args.args
+        self.assertEqual((action, payload["kind"], payload["progress"]), ("set_widget_style", "sensor", -1))
+
     async def test_calendar_delivery(self):
         d = self.dispatcher
         d.hass.config = types.SimpleNamespace(time_zone="Europe/Berlin")

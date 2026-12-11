@@ -61,6 +61,12 @@ int main() {
   assert(std::strlen(title) == 10 && static_cast<unsigned char>(title[9]) == ELLIPSIS_GLYPH);
   assert(!copy_widget_text(title, std::string("1234567890…"), false));
   assert(!copy_widget_text(title, std::string("\xE2\x80"), false));
+  WidgetState icons;
+  for(int id=1; id<=12; ++id) {
+    assert(icons.set_styled(1,std::string("icon"),std::string("TEMP"),std::string("21"),std::string("C"),id,std::string("teal"),60,0));
+    assert(icons.get(0).kind == WidgetKind::ICON && icons.get(0).progress == id);
+  }
+  assert(!icons.set_styled(1,std::string("icon"),std::string("TEMP"),std::string("21"),std::string("C"),13,std::string("teal"),60,0));
   WidgetState styles;
   auto styled = [&](std::string kind, int progress) {
     return styles.set_styled(1, kind, std::string("CO₂"), std::string("820"),
@@ -142,6 +148,9 @@ int main() {
   kinds[0] = "weather"; progress[0] = 5;
   assert(batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,35));
   assert(batch.get(0).kind == WidgetKind::WEATHER && batch.get(0).progress == 5);
+  kinds[0] = "icon"; progress[0] = 12;
+  assert(batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,36));
+  assert(batch.get(0).kind == WidgetKind::ICON && batch.get(0).progress == 12);
   samples.push_back(20);
   assert(!batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,40));
   SceneState scene;

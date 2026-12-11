@@ -15,6 +15,15 @@ const font=Array.from(cpp.match(/static constexpr uint8_t font\[\]\[7\] = \{([\s
 const bands=Object.fromEntries(Array.from(layout.matchAll(/inline constexpr TextBand (\w+)\{([^}]+)\};/g),m=>[m[1],m[2].split(",").map(Number)]));
 const ring=Array.from(cpp.match(/static constexpr int16_t ring\[\]\[2\] = \{(.*?)\};/)[1].matchAll(/\{(\d+),(\d+)\}/g),m=>[+m[1],+m[2]]);
 assert.deepEqual(json("PIXEL_FONT"),font);
+const icons=Array.from(cpp.match(/inline constexpr uint16_t WIDGET_ICONS\[\]\[16\] = \{([\s\S]*?)\n\};/)[1].matchAll(/\{([\d,]+)\}/g),m=>m[1].split(",").map(Number));
+assert.deepEqual(json("WIDGET_ICONS"),icons);
+assert.equal(icons.length,12);
+assert.equal(json('display({kind:"sensor",entity_id:"sensor.test",icon:"power",color:"teal",decimals:1},{state:"10",attributes:{}})').icon,3);
+for(let id=1;id<=12;id++){
+  const commands=json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"TEST",value:"10",unit:"W",color:"teal",icon:${id}},"sensor");return calls;})()`);
+  const pixels=commands.filter(([x,y,w,h])=>x>=88&&x<152&&y>=72&&y<136&&w===4&&h===4);
+  assert.equal(pixels.length,icons[id-1].reduce((n,row)=>n+row.toString(2).replaceAll("0","").length,0));
+}
 assert.deepEqual(json("TEXT_BANDS"),bands);
 const datePreview=json('dateDisplay({date_language:"auto",color:"teal"},"Europe/Berlin","de",new Date("2026-12-11T23:30:00Z"))');
 // Hex letter case does not change the represented RGB color.

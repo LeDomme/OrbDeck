@@ -38,6 +38,7 @@
             "name": "Orb 1",
             "data": {
               "kind": "Widget type",
+              "icon": "Symbol",
               "date_language": "Weekday language",
               "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
@@ -65,6 +66,7 @@
             "name": "Orb 2",
             "data": {
               "kind": "Widget type",
+              "icon": "Symbol",
               "date_language": "Weekday language",
               "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
@@ -92,6 +94,7 @@
             "name": "Orb 3",
             "data": {
               "kind": "Widget type",
+              "icon": "Symbol",
               "date_language": "Weekday language",
               "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
@@ -119,6 +122,7 @@
             "name": "Orb 4",
             "data": {
               "kind": "Widget type",
+              "icon": "Symbol",
               "date_language": "Weekday language",
               "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
@@ -146,6 +150,7 @@
             "name": "Orb 5",
             "data": {
               "kind": "Widget type",
+              "icon": "Symbol",
               "date_language": "Weekday language",
               "weather_period": "Weather period",
               "entity_id": "Home Assistant entity",
@@ -214,6 +219,7 @@
       "invalid_date_language": "Select a valid weekday language.",
       "invalid_calendar_entity": "Select a calendar entity.",
       "invalid_calendar_label": "The label must contain at most 10 characters.",
+      "invalid_widget_icon": "Select a valid widget symbol.",
       "invalid_range": "Maximum must be greater than minimum; both must be finite.",
       "invalid_thresholds": "Threshold must be finite.",
       "invalid_status_states": "States must be distinct and non-empty.",
@@ -238,6 +244,7 @@
     }
   },
   "selector": {
+    "widget_icon": {"options": {"none":"None","temperature":"Temperature","humidity":"Humidity","power":"Power","battery":"Battery","wifi":"Wi-Fi","computer":"Computer","server":"Server","printer":"3D printer","fan":"Fan","light":"Light","water":"Water","air":"Air quality"}},
     "date_language": {"options": {"auto":"Home Assistant language","en":"English","de":"German"}},
     "weather_period": {"options": {"current":"Current","today":"Today","tomorrow":"Tomorrow","day_after":"Day after tomorrow"}},
     "kind": {

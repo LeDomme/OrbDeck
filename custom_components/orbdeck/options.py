@@ -3,7 +3,7 @@
 import math
 import re
 
-from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS, DATE_LANGUAGES
+from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS, DATE_LANGUAGES, WIDGET_ICONS
 from .styles import MAX_STYLE_RULES, get_style_rules
 from .colors import normalize_color, rgb_array
 from .formatting import pixel_text
@@ -17,6 +17,7 @@ def slot_form_values(config):
     kind = config.get("kind", "disabled")
     return {
         "kind": kind,
+        "icon": config.get("icon", "none"),
         "weather_period": config.get("weather_period", "current"),
         "date_language": config.get("date_language", "auto"),
         "empty_mode": config.get("empty_mode", "no_data"),
@@ -72,6 +73,9 @@ def normalize_slot(data):
         return {"kind": "calendar", "entity_id": entity, "color": color, "label": label}, None
     if kind == "weather" and (not isinstance(data["entity_id"], str) or not data["entity_id"].startswith("weather.")):
         return None, "invalid_weather_entity"
+    icon = data.get("icon", "none")
+    if kind == "sensor" and (not isinstance(icon, str) or icon not in WIDGET_ICONS):
+        return None, "invalid_widget_icon"
     weather_period = data.get("weather_period", "current")
     if kind == "weather" and weather_period not in WEATHER_PERIODS:
         return None, "invalid_weather_period"
@@ -131,6 +135,7 @@ def normalize_slot(data):
         normalized.sort(key=lambda r: r["threshold"])
     return {
         "kind": kind,
+        **({"icon": icon} if kind == "sensor" and icon != "none" else {}),
         **({"weather_period": weather_period} if kind == "weather" and weather_period != "current" else {}),
         "entity_id": data["entity_id"],
         "label": data.get("label", ""),

@@ -5,7 +5,7 @@ import probatio as vol
 from homeassistant import config_entries, data_entry_flow
 from homeassistant.helpers import selector
 
-from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES, WEATHER_PERIODS, DATE_LANGUAGES
+from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES, WEATHER_PERIODS, DATE_LANGUAGES, WIDGET_ICONS
 from .options import EMPTY_MODES, normalize_slot, native_form_values
 from .colors import rgb_array
 from .scenes import MAX_SCENES, new_scene_id, scene_name_error
@@ -104,6 +104,8 @@ def _slot_schema(values):
         vol.Required("kind", default=values.get("kind", "disabled")):
             selector.SelectSelector({"options": list(KINDS), "translation_key": "kind"}),
         entity: selector.EntitySelector(),
+        required("icon", default=values.get("icon", "none"), visible={"field": "kind", "value": "sensor"}):
+            selector.SelectSelector({"options": list(WIDGET_ICONS), "translation_key": "widget_icon"}),
         required("date_language", default=values.get("date_language", "auto"), visible={"field": "kind", "value": "date"}):
             selector.SelectSelector({"options": list(DATE_LANGUAGES), "translation_key": "date_language"}),
         required("weather_period", default=values.get("weather_period", "current"), visible={"field": "kind", "value": "weather"}):

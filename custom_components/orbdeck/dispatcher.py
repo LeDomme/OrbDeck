@@ -15,7 +15,7 @@ from homeassistant.helpers.event import (
 )
 
 from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, POLL_SECONDS, REQUIRED_ACTIONS,
-                    TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS)
+                    TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS, WIDGET_ICONS)
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
 from .history import async_graph_history
 from .weather import async_daily_forecast, FORECAST_LABELS
@@ -95,6 +95,9 @@ class OrbDeckDispatcher:
 
     def supports_calendar_ellipsis(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_calendar_widget")
+
+    def supports_icon_widgets(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_icon_widget")
 
     def supports_atomic_rotation(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_widget_scene")
@@ -562,6 +565,9 @@ class OrbDeckDispatcher:
                     await send("set_weather_widget", {**payload, "kind": "weather", "progress": condition})
                 else:
                     await send("set_widget_style", {**payload, "kind": "sensor", "progress": -1})
+                continue
+            if kind == "sensor" and (icon := WIDGET_ICONS.get(cfg.get("icon", "none"), 0)) and self.supports_icon_widgets():
+                await send("set_icon_widget", {**payload, "kind": "icon", "progress": icon})
                 continue
             if kind == "graph":
                 history = self._history[slot]

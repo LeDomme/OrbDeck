@@ -20,3 +20,20 @@ DEFAULT_GRAPH_MINUTES = 60
 WEATHER_PERIODS = ("current", "today", "tomorrow", "day_after")
 
 DATE_LANGUAGES = ("auto", "en", "de")
+
+# Stable numeric firmware IDs. Append new icons rather than reordering.
+WIDGET_ICONS = {
+    "none": 0,
+    "temperature": 1,
+    "humidity": 2,
+    "power": 3,
+    "battery": 4,
+    "wifi": 5,
+    "computer": 6,
+    "server": 7,
+    "printer": 8,
+    "fan": 9,
+    "light": 10,
+    "water": 11,
+    "air": 12,
+}

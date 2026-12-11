@@ -38,6 +38,7 @@
             "name": "Orb 1",
             "data": {
               "kind": "Widget-Typ",
+              "icon": "Symbol",
               "date_language": "Sprache des Wochentags",
               "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
@@ -65,6 +66,7 @@
             "name": "Orb 2",
             "data": {
               "kind": "Widget-Typ",
+              "icon": "Symbol",
               "date_language": "Sprache des Wochentags",
               "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
@@ -92,6 +94,7 @@
             "name": "Orb 3",
             "data": {
               "kind": "Widget-Typ",
+              "icon": "Symbol",
               "date_language": "Sprache des Wochentags",
               "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
@@ -119,6 +122,7 @@
             "name": "Orb 4",
             "data": {
               "kind": "Widget-Typ",
+              "icon": "Symbol",
               "date_language": "Sprache des Wochentags",
               "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
@@ -146,6 +150,7 @@
             "name": "Orb 5",
             "data": {
               "kind": "Widget-Typ",
+              "icon": "Symbol",
               "date_language": "Sprache des Wochentags",
               "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
@@ -214,6 +219,7 @@
       "invalid_date_language": "Wähle eine gültige Sprache für den Wochentag.",
       "invalid_calendar_entity": "Wähle eine Kalenderentität aus.",
       "invalid_calendar_label": "Die Beschriftung darf höchstens 10 Zeichen enthalten.",
+      "invalid_widget_icon": "Wähle ein gültiges Symbol.",
       "invalid_range": "Maximum muss größer als Minimum sein; beide Werte müssen endlich sein.",
       "invalid_thresholds": "Der Grenzwert muss endlich sein.",
       "invalid_status_states": "Zustände müssen eindeutig und nicht leer sein.",
@@ -238,6 +244,7 @@
     }
   },
   "selector": {
+    "widget_icon": {"options": {"none":"Kein Symbol","temperature":"Temperatur","humidity":"Luftfeuchte","power":"Leistung","battery":"Batterie","wifi":"WLAN","computer":"Computer","server":"Server","printer":"3D-Drucker","fan":"Lüfter","light":"Licht","water":"Wasser","air":"Luftqualität"}},
     "date_language": {"options": {"auto":"Home-Assistant-Sprache","en":"Englisch","de":"Deutsch"}},
     "weather_period": {"options": {"current":"Aktuell","today":"Heute","tomorrow":"Morgen","day_after":"Übermorgen"}},
     "kind": {
