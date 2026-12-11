@@ -382,3 +382,9 @@ Beta 8 owner acceptance: correct calendar ellipsis truncation and custom title c
 ## 0.5.0 beta 9 — Sensor symbols
 
 Add optional sensor icon IDs 1–12; none/absent retains existing layout. Original monochrome 16x16 bitmap row masks occupy 384 bytes of raw icon data and render as 64x64 shapes in the existing weather text bands. New ICON kind uses the existing progress field as a validated icon ID, and set_icon_widget advertises support; older firmware receives a normal sensor payload. Atomic scenes retain the same bounded schema. Numeric formatting, threshold accent color, heartbeat and stale handling are unchanged. Editor uses the identical masks and placement; native options use a bounded selector. No changes to gauge, graph, progress, status, weather, calendar or date layout. Host tests and firmware compilation remain pending.
+
+Beta 9 owner feedback: sensor symbols work, but humidity and water are difficult to recognize; saving a scene resets the selected orb to the first one. No beta 9 build statistics or detailed host test output supplied.
+
+## 0.5.0 beta 10 — Large value and symbol refinement
+
+Add Large value as a separate entity-backed widget kind. It uses existing text storage, circle-fit geometry, threshold colors and the existing scene payload with progress -1; the dedicated action advertises support and older firmware receives a normal sensor. Fresh data hides the label and displays a larger accent-colored value plus optional muted unit. Stale data uses existing labeled stale rendering. Two existing 16x16 icon masks are replaced: humidity uses a drop and separate percent mark; water uses a larger filled drop with a highlight. Stable icon IDs remain unchanged. The designer mirrors the bitmap and text bands. Save/reload passes the selected orb to the same scene; switching scenes resets to orb 1. Host regression and build/physical validation pending.

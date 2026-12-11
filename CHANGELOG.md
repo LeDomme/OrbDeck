@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.5.0 beta 10 — Large values and designer refinements
+
+- Add a minimal Large value widget with optional unit, threshold-colored value and legacy sensor fallback.
+- Redraw Humidity and Water symbols with clearer shapes while preserving IDs and storage.
+- Keep the selected orb when saving the same scene in the designer.
+- Record beta 9 functional feedback. Host, firmware build and physical validation pending.
+
 ## 0.5.0 beta 9 — Optional sensor symbols
 
 - Add twelve original monochrome symbols for Sensor widgets, with a matching designer preview and native selector.
