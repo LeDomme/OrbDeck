@@ -53,6 +53,25 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.dispatcher = self.mod.OrbDeckDispatcher(hass, entry)
         self.dispatcher._call = AsyncMock()
 
+    async def test_current_weather_and_old_firmware_fallback(self):
+        d = self.dispatcher
+        d.slots = {"1": {"kind": "weather", "entity_id": "weather.home", "color": "teal", "decimals": 1}}
+        self.state.state = "rainy"
+        self.state.attributes = {"temperature": -2.5, "temperature_unit": "°C"}
+        await d._refresh(slots={1})
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_weather_widget")
+        self.assertEqual((payload["kind"], payload["progress"], payload["value"], payload["unit"], payload["label"]),
+                         ("weather", 5, "-2.5", "°C", "RAIN"))
+        batch = {}
+        await d._refresh(slots={1}, batch=batch)
+        self.assertEqual(batch[1][1]["progress"], 5)
+        d.hass.services.has_service = lambda domain, service: not service.endswith("_set_weather_widget")
+        await d._refresh(slots={1})
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_widget_style")
+        self.assertEqual((payload["kind"], payload["progress"]), ("sensor", -1))
+
     async def test_event_batches_and_heartbeat(self):
         d = self.dispatcher
         event = types.SimpleNamespace(data={"entity_id": "input_number.test"})

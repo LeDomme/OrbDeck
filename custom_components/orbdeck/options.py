@@ -48,6 +48,8 @@ def normalize_slot(data):
                 "empty_text": pixel_text(text, 8) if mode == "custom" else ""}, None
     if kind not in KINDS or not data.get("entity_id"):
         return None, "entity_required"
+    if kind == "weather" and (not isinstance(data["entity_id"], str) or not data["entity_id"].startswith("weather.")):
+        return None, "invalid_weather_entity"
     try:
         minimum = float(data.get("minimum", 0.0))
         maximum = float(data.get("maximum", 100.0))

@@ -70,6 +70,13 @@ int main() {
   assert(styles.get(0).revision == 2);
   assert(styled("status", -1));
   assert(styles.get(0).kind == WidgetKind::STATUS);
+  WidgetState weather;
+  auto weather_update = [&](int condition) {
+    return weather.set_styled(1, std::string("weather"), std::string("RAIN"), std::string("-2.5"), std::string("°C"), condition, std::string("teal"), 10, 0);
+  };
+  for (int i = 0; i <= 14; ++i) assert(weather_update(i));
+  assert(weather.get(0).kind == WidgetKind::WEATHER && weather.get(0).progress == 14);
+  assert(!weather_update(-1) && !weather_update(15));
   auto graph = [&](std::vector<int> points) {
     return styles.set_graph(1, std::string("TEMP"), std::string("21.5"), std::string("°C"),
                             std::string("teal"), 10, points, 0);
@@ -127,6 +134,9 @@ int main() {
   progress[4] = 75;
   assert(batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,30));
   assert(std::string(batch.get(0).value) == "21" && batch.get(0).revision == original_revision + 1);
+  kinds[0] = "weather"; progress[0] = 5;
+  assert(batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,35));
+  assert(batch.get(0).kind == WidgetKind::WEATHER && batch.get(0).progress == 5);
   samples.push_back(20);
   assert(!batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,40));
   SceneState scene;

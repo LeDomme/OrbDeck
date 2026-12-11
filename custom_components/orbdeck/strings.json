@@ -199,6 +199,7 @@
     },
     "error": {
       "entity_required": "Select an entity.",
+      "invalid_weather_entity": "Select a weather entity.",
       "invalid_range": "Maximum must be greater than minimum; both must be finite.",
       "invalid_thresholds": "Threshold must be finite.",
       "invalid_status_states": "States must be distinct and non-empty.",
@@ -230,7 +231,8 @@
         "gauge": "Gauge",
         "progress": "Progress",
         "status": "Status",
-        "graph": "Graph"
+        "graph": "Graph",
+        "weather": "Weather"
       }
     },
     "color": {

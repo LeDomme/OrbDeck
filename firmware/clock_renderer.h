@@ -237,6 +237,157 @@ inline void draw_widget_text(Display &d, const char *text, TextBand band, Color 
                      pos.x+i*6*pos.step, pos.y, pos.step, pos.dot, color);
 }
 
+// Weather icon geometry: original procedural shapes, no image assets.
+inline void draw_weather_icon(Display &d, int condition, Color accent) {
+  const Color black(0,0,0);
+  switch (condition) {
+    case 1:
+      d.filled_circle(120,105,19,accent);
+      d.line(120,81,120,73,accent);
+      d.line(120,129,120,137,accent);
+      d.line(96,105,88,105,accent);
+      d.line(144,105,152,105,accent);
+      d.line(103,88,97,82,accent);
+      d.line(137,88,143,82,accent);
+      d.line(103,122,97,128,accent);
+      d.line(137,122,143,128,accent);
+      break;
+    case 2:
+      d.filled_circle(119,103,30,accent);
+      d.filled_circle(133,90,27,black);
+      break;
+    case 3:
+      d.filled_circle(100,91,15,accent);
+      d.line(100,71,100,63,accent);
+      d.line(100,111,100,119,accent);
+      d.line(80,91,72,91,accent);
+      d.line(120,91,128,91,accent);
+      d.line(86,77,80,71,accent);
+      d.line(114,77,120,71,accent);
+      d.line(86,105,80,111,accent);
+      d.line(114,105,120,111,accent);
+      d.filled_circle(108,113,18,black);
+      d.filled_circle(125,100,26,black);
+      d.filled_circle(152,111,22,black);
+      d.filled_rectangle(105,111,49,20,black);
+      d.filled_circle(108,113,15,accent);
+      d.filled_circle(125,100,23,accent);
+      d.filled_circle(152,111,19,accent);
+      d.filled_rectangle(107,111,48,17,accent);
+      break;
+    case 4:
+      d.filled_circle(96,105,15,accent);
+      d.filled_circle(113,92,23,accent);
+      d.filled_circle(140,103,19,accent);
+      d.filled_rectangle(95,103,48,17,accent);
+      break;
+    case 5:
+      d.filled_circle(96,97,15,accent);
+      d.filled_circle(113,84,23,accent);
+      d.filled_circle(140,95,19,accent);
+      d.filled_rectangle(95,95,48,17,accent);
+      d.line(91,120,85,132,accent);
+      d.line(119,120,113,132,accent);
+      d.line(147,120,141,132,accent);
+      break;
+    case 6:
+      d.filled_circle(96,97,15,accent);
+      d.filled_circle(113,84,23,accent);
+      d.filled_circle(140,95,19,accent);
+      d.filled_rectangle(95,95,48,17,accent);
+      d.line(91,120,85,132,accent);
+      d.line(110,120,104,132,accent);
+      d.line(129,120,123,132,accent);
+      d.line(148,120,142,132,accent);
+      d.line(103,125,97,137,accent);
+      d.line(139,125,133,137,accent);
+      break;
+    case 7:
+      d.filled_circle(96,97,15,accent);
+      d.filled_circle(113,84,23,accent);
+      d.filled_circle(140,95,19,accent);
+      d.filled_rectangle(95,95,48,17,accent);
+      d.line(94,124,106,124,accent);
+      d.line(100,118,100,130,accent);
+      d.line(96,120,104,128,accent);
+      d.line(96,128,104,120,accent);
+      d.line(134,124,146,124,accent);
+      d.line(140,118,140,130,accent);
+      d.line(136,120,144,128,accent);
+      d.line(136,128,144,120,accent);
+      break;
+    case 8:
+      d.filled_circle(96,97,15,accent);
+      d.filled_circle(113,84,23,accent);
+      d.filled_circle(140,95,19,accent);
+      d.filled_rectangle(95,95,48,17,accent);
+      d.line(91,120,85,132,accent);
+      d.line(134,124,146,124,accent);
+      d.line(140,118,140,130,accent);
+      d.line(136,120,144,128,accent);
+      d.line(136,128,144,120,accent);
+      break;
+    case 9:
+      d.filled_circle(96,97,15,accent);
+      d.filled_circle(113,84,23,accent);
+      d.filled_circle(140,95,19,accent);
+      d.filled_rectangle(95,95,48,17,accent);
+      d.line(124,113,111,125,accent);
+      d.line(111,125,124,125,accent);
+      d.line(124,125,115,137,accent);
+      break;
+    case 10:
+      d.filled_circle(96,97,15,accent);
+      d.filled_circle(113,84,23,accent);
+      d.filled_circle(140,95,19,accent);
+      d.filled_rectangle(95,95,48,17,accent);
+      d.line(124,113,111,125,accent);
+      d.line(111,125,124,125,accent);
+      d.line(124,125,115,137,accent);
+      d.line(91,120,85,132,accent);
+      d.line(150,120,144,132,accent);
+      break;
+    case 11:
+      d.filled_circle(96,97,15,accent);
+      d.filled_circle(113,84,23,accent);
+      d.filled_circle(140,95,19,accent);
+      d.filled_rectangle(95,95,48,17,accent);
+      d.filled_circle(96,126,4,accent);
+      d.filled_circle(120,132,4,accent);
+      d.filled_circle(144,126,4,accent);
+      break;
+    case 12:
+      d.filled_circle(96,93,15,accent);
+      d.filled_circle(113,80,23,accent);
+      d.filled_circle(140,91,19,accent);
+      d.filled_rectangle(95,91,48,17,accent);
+      d.line(80,115,160,115,accent);
+      d.line(90,125,150,125,accent);
+      d.line(100,135,140,135,accent);
+      break;
+    case 13:
+      d.line(79,98,152,98,accent);
+      d.line(152,98,159,91,accent);
+      d.line(159,91,152,84,accent);
+      d.line(93,110,164,110,accent);
+      d.line(164,110,171,117,accent);
+      d.line(171,117,164,124,accent);
+      d.line(76,123,128,123,accent);
+      break;
+    case 14:
+      d.filled_circle(86,91,15,accent);
+      d.filled_circle(103,78,23,accent);
+      d.filled_circle(130,89,19,accent);
+      d.filled_rectangle(85,89,48,17,accent);
+      d.line(80,113,160,113,accent);
+      d.line(160,113,168,120,accent);
+      d.line(168,120,160,127,accent);
+      d.line(90,128,140,128,accent);
+      break;
+    default: draw_widget_text(d,"?",{70,138,8,90},accent); break;
+  }
+}
+
 inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
   const auto muted = dim(Color(130,145,155),brightness);
   const auto accent = dim(Color((slot.rgb >> 16)&255, (slot.rgb >> 8)&255, slot.rgb&255),brightness);
@@ -260,6 +411,13 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
     return;
   }
   const bool has_unit = slot.unit[0] != '\0';
+  if (slot.kind == WidgetKind::WEATHER) {
+    draw_widget_text(d,slot.label,WEATHER_LABEL,accent);
+    draw_weather_icon(d,slot.progress,accent);
+    draw_widget_text(d,slot.value,WEATHER_VALUE,white);
+    draw_widget_text(d,slot.unit,WEATHER_UNIT,muted);
+    return;
+  }
   if (slot.kind == WidgetKind::GAUGE) {
     static constexpr int16_t ring[][2] = {{50,190},{42,181},{35,171},{30,161},{25,149},{23,138},{21,126},{21,114},{23,102},{25,91},{30,79},{35,69},{42,59},{50,50},{59,42},{69,35},{79,30},{91,25},{102,23},{114,21},{126,21},{138,23},{149,25},{161,30},{171,35},{181,42},{190,50},{198,59},{205,69},{210,79},{215,91},{217,102},{219,114},{219,126},{217,138},{215,149},{210,161},{205,171},{198,181},{190,190}};
     const int active = (slot.progress * 40 + 50) / 100;

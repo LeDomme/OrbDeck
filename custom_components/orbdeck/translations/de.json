@@ -199,6 +199,7 @@
     },
     "error": {
       "entity_required": "Wähle eine Entität aus.",
+      "invalid_weather_entity": "Wähle eine Wetterentität aus.",
       "invalid_range": "Maximum muss größer als Minimum sein; beide Werte müssen endlich sein.",
       "invalid_thresholds": "Der Grenzwert muss endlich sein.",
       "invalid_status_states": "Zustände müssen eindeutig und nicht leer sein.",
@@ -230,7 +231,8 @@
         "gauge": "Rundanzeige",
         "progress": "Fortschritt",
         "status": "Status",
-        "graph": "Verlauf"
+        "graph": "Verlauf",
+        "weather": "Wetter"
       }
     },
     "color": {

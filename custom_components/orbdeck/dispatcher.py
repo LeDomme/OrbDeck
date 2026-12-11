@@ -23,6 +23,23 @@ from .rotation import CLOCK_STEP, load_rotation
 
 _LOGGER = logging.getLogger(__name__)
 ROTATION_HANDOFF_SECONDS = 5
+WEATHER_CONDITIONS = {
+    "sunny": (1, "SUNNY"),
+    "clear-night": (2, "CLEAR"),
+    "partlycloudy": (3, "PART CLOUD"),
+    "cloudy": (4, "CLOUDY"),
+    "rainy": (5, "RAIN"),
+    "pouring": (6, "POURING"),
+    "snowy": (7, "SNOW"),
+    "snowy-rainy": (8, "SLEET"),
+    "lightning": (9, "LIGHTNING"),
+    "lightning-rainy": (10, "STORM"),
+    "hail": (11, "HAIL"),
+    "fog": (12, "FOG"),
+    "windy": (13, "WINDY"),
+    "windy-variant": (14, "WINDY"),
+    "exceptional": (0, "WEATHER"),
+}
 
 
 class OrbDeckDispatcher:
@@ -67,6 +84,9 @@ class OrbDeckDispatcher:
 
     def supports_extended_widgets(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_empty_widget")
+
+    def supports_weather(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_weather_widget")
 
     def supports_atomic_rotation(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_widget_scene")
@@ -460,9 +480,10 @@ class OrbDeckDispatcher:
                 continue
             state = self.hass.states.get(cfg["entity_id"])
             kind = cfg["kind"]
-            number = finite_number(state.state) if state else None
+            raw_value = state.attributes.get("temperature") if state and kind == "weather" else state.state if state else None
+            number = finite_number(raw_value)
             if (state is None or state.state in ("unknown", "unavailable")
-                or (kind in ("gauge", "progress", "graph") and number is None)):
+                or (kind in ("gauge", "progress", "graph", "weather") and number is None)):
                 # Do not keep refreshing the previous value's TTL.
                 self._history[slot].clear()
                 self._recorder_cache.pop(slot, None)
@@ -471,17 +492,24 @@ class OrbDeckDispatcher:
                     await clear(slot)
                     self._reset_slots.discard(slot)
                 continue
-            label = pixel_text(cfg.get("label") or state.name, 10, "SENSOR")
-            unit = pixel_text(cfg.get("unit") or state.attributes.get("unit_of_measurement") or "", 7)
+            condition, condition_label = WEATHER_CONDITIONS.get(state.state, (0, "WEATHER"))
+            label = pixel_text(cfg.get("label") or (condition_label if kind == "weather" else state.name), 10, "SENSOR")
+            unit = pixel_text(cfg.get("unit") or state.attributes.get("temperature_unit" if kind == "weather" else "unit_of_measurement") or "", 7)
             custom_text, color = resolve_style(cfg, state.state, number)
             if not self.supports_extended_widgets():
                 color = legacy_color(color)
             payload = {
                 "slot": slot, "label": label,
                 "value": (pixel_text(custom_text, 8, "--") if custom_text is not None
-                          else pixel_value(state.state, cfg.get("decimals", 1))),
+                          else pixel_value(raw_value, cfg.get("decimals", 1))),
                 "unit": unit, "color": color, "ttl_s": TTL_SECONDS,
             }
+            if kind == "weather":
+                if self.supports_weather():
+                    await send("set_weather_widget", {**payload, "kind": "weather", "progress": condition})
+                else:
+                    await send("set_widget_style", {**payload, "kind": "sensor", "progress": -1})
+                continue
             if kind == "graph":
                 history = self._history[slot]
                 if sample_history:

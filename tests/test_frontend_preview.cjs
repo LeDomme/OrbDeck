@@ -52,6 +52,13 @@ assert.ok(commands.some(c=>c[0]===55&&c[1]===190&&c[2]===130&&c[3]===12));
 assert.ok(commands.some(c=>c[0]===55&&c[1]===190&&c[2]===65&&c[3]===12));
 assert.ok(commands.every(c=>c.slice(0,4).every(Number.isInteger)));
 assert.deepEqual(json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{blank:true},"disabled");return calls;})()`),[[0,0,240,240]]);
+const weather=json('display({kind:"weather",entity_id:"weather.home",decimals:1,color:"teal"},{state:"rainy",attributes:{temperature:-2.5,temperature_unit:"°C"}})');
+assert.equal(weather.condition,5);assert.equal(weather.label,"RAIN");assert.equal(weather.value,"-2.5");assert.equal(weather.unit,"°C");
+assert.equal(json('display({kind:"weather",entity_id:"weather.home",color:"teal"},{state:"cloudy",attributes:{}})').empty,"NO DATA");
+for(let condition=0;condition<=14;condition++){
+  const output=json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"WEATHER",value:"12",unit:"°C",color:"teal",condition:${condition}},"weather");return calls;})()`);
+  assert.ok(output.length>100);
+}
 console.log("Firmware preview geometry, font, RGB565 and widget raster tests passed.");
 
 
