@@ -1,12 +1,12 @@
 # OrbDeck changelog
 
-## 0.5.0 — Widget extensions (release preparation; not published)
+## 0.5.0 — Widget extensions
 
 - Improve lossless clock artwork compression without changing source pixels or the OTA layout.
 - Add current weather and daily forecasts, date/day-of-week and current/next calendar event widgets.
 - Add optional sensor symbols and large-value displays with matching designer previews and legacy firmware fallbacks.
 - Preserve the selected orb after saving; improve validation, error navigation and save feedback visibility.
-- Owner confirmed the large-value display, selection retention and beta 13 save feedback on 2026-12-11. Final host regression and firmware compilation/partition results are pending; no stable release has been published.
+- Owner confirmed the large-value display, selection retention and beta 13 save feedback on 2026-12-11. Owner-reported final validation on 2026-12-11 at `9b141eb3363653fee96239ca1a39053c0b2f83da`: 78 Python tests, JavaScript syntax check, both JavaScript test programs and all nine C++ host test programs passed. Firmware compiled and was flashed successfully. Flash 1709251/1835008 B (93.1%, 125757 B reported margin before padding); static DRAM 62164/180736 B (34.4%). Runtime heap and extended validation were not measured.
 
 ## 0.5.0 beta 13 — Save feedback visibility
 

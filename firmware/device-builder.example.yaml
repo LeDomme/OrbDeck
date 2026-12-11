@@ -30,8 +30,8 @@ substitutions:
 packages:
   orbdeck:
     url: https://github.com/LeDomme/OrbDeck
-    # Final beta 21 firmware confirmed on hardware; identical to v0.4.0.
-    ref: 71304774c0e7fd405ef43c32fd91da915193a79e
+    # v0.5.0 firmware validated and flashed by the owner.
+    ref: 9b141eb3363653fee96239ca1a39053c0b2f83da
     files:
       - firmware/orbdeck-core.yaml
     refresh: 1d

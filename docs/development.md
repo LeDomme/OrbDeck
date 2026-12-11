@@ -404,4 +404,10 @@ Beta 12 owner confirmed missing-source validation and navigation to the affected
 
 ## 0.5.0 beta 13 — Save feedback visibility
 
-Retain the top status and mirror scene-save feedback into a full-width status region immediately above the sticky save controls. Errors use the HA error color, a visible border, and an outline around the affected orb and its settings panel. Success also appears beside the save controls. Keep the feedback in editor state through renders; clear on draft edits, opening another scene or retrying. No firmware or schema changes. Added regression assertions for feedback text, visibility, selection and clearing; the owner installed beta 13 and confirmed correct browser feedback on 2026-12-11. The owner also confirmed the large-value display and selected-orb retention. Final host regression and full artwork firmware compilation remain pending.
+Retain the top status and mirror scene-save feedback into a full-width status region immediately above the sticky save controls. Errors use the HA error color, a visible border, and an outline around the affected orb and its settings panel. Success also appears beside the save controls. Keep the feedback in editor state through renders; clear on draft edits, opening another scene or retrying. No firmware or schema changes. Added regression assertions for feedback text, visibility, selection and clearing; the owner installed beta 13 and confirmed correct browser feedback on 2026-12-11. The owner also confirmed the large-value display and selected-orb retention. Final host regression and firmware compilation are recorded below.
+
+## 0.5.0 final release validation
+
+Owner-reported final validation on 2026-12-11 at `9b141eb3363653fee96239ca1a39053c0b2f83da`: 78 Python tests, JavaScript syntax check, both JavaScript test programs and all nine C++ host test programs passed. Firmware compiled and was flashed successfully. Flash 1709251/1835008 B (93.1%, 125757 B reported margin before padding); static DRAM 62164/180736 B (34.4%). Runtime heap and extended validation were not measured.
+
+The finalization commit updates documentation and example package references only. The runtime source and tests are identical to the validated revision. The previously deferred validation remains outstanding; no additional physical tests are claimed. Publication requires owner approval.

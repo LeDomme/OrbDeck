@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** v0.4.0 remains the published stable release. The v0.5.0 release candidate adds lossless artwork compression, current weather and daily forecasts, date and calendar widgets, optional sensor symbols, a large-value layout and designer validation improvements. Feature-by-feature owner acceptance on one installation is complete; final host regression, firmware build/partition verification and release approval are pending. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases), [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md). Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified.
+**Release status:** v0.5.0 adds lossless artwork compression, current weather and daily forecasts, date and calendar widgets, optional sensor symbols, a large-value layout and designer validation improvements. Feature-by-feature owner acceptance on one installation and final host regression, firmware compilation and installation are complete. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions, [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified.
 
 ## Contents
 
@@ -54,7 +54,7 @@ The firmware can be used as a standalone clock without installing the companion.
 
 ## Quick start
 
-**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, manually generated artwork or local Linux/WSL environment is required. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. The development package prepares the two Nixie artwork styles, VFD and Retro LED automatically during code generation using the four included generated PNG sets. Beta 13 removes the original Info Orbs JPEGs and their build-time download to reduce flash usage. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The example pins the final beta 21 firmware revision confirmed on one installation, identical in firmware content to v0.4.0. The local build below remains the fallback; its wrapper continues using the same four local secrets.
+**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, manually generated artwork or local Linux/WSL environment is required. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. The development package prepares the two Nixie artwork styles, VFD and Retro LED automatically during code generation using the four included generated PNG sets. Beta 13 removes the original Info Orbs JPEGs and their build-time download to reduce flash usage. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The examples pin the validated v0.5.0 firmware revision. The local build below remains the fallback; its wrapper continues using the same four local secrets.
 
 ### 1. Download and configure the firmware
 
@@ -123,7 +123,7 @@ Use the actual device name if you changed the default. If mDNS is unavailable, u
 ### 5. Install the OrbDeck companion
 
 1. Open the Marketplace badge above, or go to **Settings → Marketplace → Add from link** and enter `https://github.com/LeDomme/OrbDeck`. Select Integration if prompted.
-2. Install the published v0.4.0 release (or a newer compatible release).
+2. Install the latest published compatible stable release. Use v0.5.0 or later for the new widget types.
 3. Restart Home Assistant Core.
 4. Go to **Settings → Devices & services → Add integration → OrbDeck**.
 5. Select the detected ESPHome action prefix (normally `orbdeck_test`).
