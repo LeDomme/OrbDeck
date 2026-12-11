@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-**Release status:** v0.5.0 adds lossless artwork compression, current weather and daily forecasts, date and calendar widgets, optional sensor symbols, a large-value layout and designer validation improvements. Feature-by-feature owner acceptance on one installation and final host regression, firmware compilation and installation are complete. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions, [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified.
+**Release status:** [v0.5.0 stable](https://github.com/LeDomme/OrbDeck/releases/tag/v0.5.0) is published and adds lossless artwork compression, current weather and daily forecasts, date and calendar widgets, optional sensor symbols, a large-value layout and designer validation improvements. Feature-by-feature owner acceptance on one installation and final host regression, firmware compilation and installation are complete. See [GitHub Releases](https://github.com/LeDomme/OrbDeck/releases) for published versions, [CHANGELOG.md](CHANGELOG.md) and [the roadmap](docs/roadmap.md) for validation details. Extended endurance, blank-device installation, multi-device operation and legacy companion migration are not comprehensively verified.
 
 ## Contents
 
