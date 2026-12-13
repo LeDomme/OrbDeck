@@ -4,42 +4,53 @@
 
 using namespace orbdeck;
 int main() {
+  const std::string token(32, 'a'), other_token(32, 'b');
   SceneState s;
   assert(s.resolve(4, 0).face == 4);
   assert(!s.set_override(std::string("Invalid"), 20, 0));
   assert(!s.set_override(std::string("Digital"), -1, 0));
   assert(s.set_override(std::string("Digital"), 10, 100));
   assert(s.resolve(4, 200).face == 1);
-  assert(s.notify(std::string("druck"), 2, 300));
-  assert(std::string(s.message(), 5) == "DRUCK");
+  assert(s.set_notification(token, 2, 300));
   assert(s.resolve(4, 301).layer == SceneLayer::NOTIFICATION);
-  assert(!s.notify(std::string("TOOLONG"), 2, 400));
+  assert(!s.set_notification(std::string("TOOLONG"), 2, 400));
   assert(s.resolve(4, 2300).face == 1);
   assert(s.resolve(3, 10100).face == 3);
   assert(s.set_override(std::string("Test Pattern"), 0, 10000));
   assert(s.resolve(4, 900000).face == 2);
-  assert(s.notify(std::string("OK"), 2, 1000000));
-  assert(std::string(s.message(), 5) == " OK  ");
+  assert(s.set_notification(other_token, 2, 1000000));
   s.dismiss_notification();
   assert(s.resolve(4, 1000010).face == 2);
+  assert(s.set_notification(other_token, 2, 1000011));
+  assert(s.resolve(4, 1000012).face == 2); // same-token heartbeat cannot resurrect local dismissal
+  assert(s.set_notification(token, 2, 1000013));
+  assert(s.resolve(4, 1000014).face == NOTIFICATION_FACE);
+  s.clear_notification();
   s.clear_override();
   assert(s.resolve(4, 1000020).face == 4);
   assert(s.set_override(std::string("Digital"), 1, 0xffffff00u));
   assert(s.resolve(4, 0x00000010u).face == 1);
   assert(s.resolve(4, 0x000002e8u).face == 4);
-  assert(s.notify(std::string("!"), 1, 10));
+  assert(s.set_notification(other_token, 1, 10));
   assert(s.set_override(std::string("Digital"), 1, 10));
   s.clear_all();
   assert(s.resolve(4, 20).layer == SceneLayer::BASE);
-  assert(!s.notify(std::string("     "), 1, 0));
-  assert(!s.notify(std::string("OK"), 0, 0));
-  assert(!s.notify(std::string("OK"), 301, 0));
-  assert(!s.notify(std::string("A@"), 2, 0));
+  assert(!s.set_notification(std::string(32, ' '), 1, 0));
+  assert(!s.set_notification(token, 0, 0));
+  assert(!s.set_notification(token, 31, 0));
+  assert(!s.set_notification(std::string(32, 'g'), 2, 0));
   // Override expires while hidden; no resurrection when notification ends.
   assert(s.set_override(std::string("Digital"), 1, 0));
-  assert(s.notify(std::string("HELLO"), 2, 0));
+  assert(s.set_notification(token, 2, 0));
   assert(s.resolve(4, 1500).face == NOTIFICATION_FACE);
   assert(s.resolve(3, 2000).face == 3);
+
+  SceneState lease;
+  assert(lease.set_notification(token, 30, 0xffffff00u));
+  assert(lease.resolve(4, 0x00000010u).face == NOTIFICATION_FACE);
+  assert(lease.set_notification(token, 30, 0x00000020u));
+  assert(lease.resolve(4, 0x00000020u + 29999u).face == NOTIFICATION_FACE);
+  assert(lease.resolve(4, 0x00000020u + 30000u).face == 4);
 
   // Current menu indices differ from the stable render IDs.
   constexpr int expected_faces[] = {1, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE, RETRO_LED_FACE};
@@ -77,7 +88,7 @@ int main() {
   assert(s.resolve(4, 4001).face == VFD_FACE);
   assert(s.resolve(4, 9000).face == 4);
   assert(s.set_override(std::string("Widgets"), 5, 10000));
-  assert(s.notify(std::string("TEST"), 1, 10000));
+  assert(s.set_notification(other_token, 1, 10000));
   assert(s.resolve(VFD_FACE, 10001).face == NOTIFICATION_FACE);
   assert(s.resolve(VFD_FACE, 11000).face == WIDGET_FACE);
   assert(s.resolve(VFD_FACE, 15000).face == VFD_FACE);
@@ -94,7 +105,7 @@ int main() {
   assert(diag.resolve(RETRO_LED_FACE, 30999).layer == SceneLayer::OVERRIDE);
   assert(diag.resolve(RETRO_LED_FACE, 31000).face == RETRO_LED_FACE);
   diag.show_display_test(40000);
-  assert(diag.notify(std::string("OK"), 2, 40001));
+  assert(diag.set_notification(token, 2, 40001));
   assert(diag.resolve(4, 40002).face == NOTIFICATION_FACE);
   assert(diag.resolve(4, 42001).face == DISPLAY_TEST_FACE);
   diag.clear_override();

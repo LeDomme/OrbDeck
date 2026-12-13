@@ -499,6 +499,65 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(batch[3][1]["samples"], [0,100])
             self.assertTrue(all(batch[i][1]["mode"] == "blank" for i in (1,2,4,5)))
 
+    async def test_unified_notification_priority_and_rotation_isolation(self):
+        d = self.dispatcher
+        d.rotation = [{"scene_id": "__clock__", "duration": 30},
+                      {"scene_id": d.scene_id, "duration": 30}]
+        await d.start_rotation()
+        original_id = d.scene_id
+        original_slots = d.slots
+        original_history = d._history
+        generation = d._rotation_generation
+        await d.show_notification(notification_id="printer", content_type="scene",
+                                  scene=original_id, duration=0)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_notification_scene")
+        self.assertEqual(payload["timeout_s"], 30)
+        self.assertEqual(payload["widget_kinds"][0], "progress")
+        low_token = payload["notification_token"]
+        await d.show_notification(notification_id="door", content_type="text",
+                                  message="DRUCK FERTIG", priority="high", duration=60,
+                                  color=[255,0,0])
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_notification_scene")
+        self.assertEqual(payload["widget_kinds"], ["marquee"]*5)
+        self.assertEqual(payload["widget_values"], ["DRUCK FERTIG"]*5)
+        self.assertEqual(payload["widget_colors"], ["#FF0000"]*5)
+        self.assertNotEqual(payload["notification_token"], low_token)
+        self.assertIs(d.slots, original_slots)
+        self.assertIs(d._history, original_history)
+        self.assertEqual(d.scene_id, original_id)
+        self.assertTrue(d.rotation_active)
+        await d._advance_rotation(generation)
+        self.assertEqual(d._call.await_args.args[0], "set_widget_scene")
+        await d.dismiss_notification("door")
+        self.assertEqual(d._call.await_args.args[1]["notification_token"], low_token)
+        await d.dismiss_notification()
+        d._call.assert_awaited_with("clear_notification_scene", {})
+        self.assertTrue(d.rotation_active)
+        self.assertEqual(d._rotation_generation, generation)
+
+    async def test_notification_update_and_expiry(self):
+        d = self.dispatcher
+        with patch.object(self.mod, "time", Mock(monotonic=Mock(return_value=100))):
+            await d.show_notification(notification_id="a", content_type="text", message="OK", duration=10)
+            token = d._call.await_args.args[1]["notification_token"]
+            await d.show_notification(notification_id="a", content_type="text", message="NEW", duration=20)
+            self.assertNotEqual(d._call.await_args.args[1]["notification_token"], token)
+            self.assertEqual(len(d._notifications.items), 1)
+        with patch.object(self.mod, "time", Mock(monotonic=Mock(return_value=121))):
+            await d._expire_notifications(None)
+        d._call.assert_awaited_with("clear_notification_scene", {})
+        self.assertEqual(d._notifications.items, {})
+
+    async def test_notification_missing_firmware(self):
+        d = self.dispatcher
+        d.supports_notifications = lambda: False
+        with self.assertRaisesRegex(Exception, "Update OrbDeck firmware"):
+            await d.show_notification(notification_id="a", content_type="text", message="OK")
+        self.assertEqual(d._notifications.items, {})
+        d._call.assert_not_awaited()
+
 
 if __name__ == "__main__":
     unittest.main()

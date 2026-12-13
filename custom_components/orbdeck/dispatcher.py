@@ -2,6 +2,8 @@
 
 import asyncio
 from collections import deque
+from copy import copy
+from math import ceil
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from types import SimpleNamespace
@@ -25,6 +27,7 @@ from .styles import resolve_style
 from .colors import legacy_color
 from .scenes import load_scenes
 from .rotation import CLOCK_STEP, load_rotation
+from .notifications import NotificationQueue, LEASE_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
 ROTATION_HANDOFF_SECONDS = 5
@@ -82,10 +85,19 @@ class OrbDeckDispatcher:
         self._had_error = False
         self._recorder_cache = {}
         self._graph_sources = {}
+        self._notifications = NotificationQueue()
+        self._notification_sent = False
+        self._notification_render = None
+        self._notification_render_token = None
+        self._cancel_notification = None
 
     def available(self):
         return all(self.hass.services.has_service("esphome", f"{self.prefix}_{a}")
                    for a in REQUIRED_ACTIONS)
+
+    def supports_notifications(self):
+        return all(self.hass.services.has_service("esphome", f"{self.prefix}_{action}")
+                   for action in ("set_notification_scene", "clear_notification_scene"))
 
     def supports_extended_widgets(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_empty_widget")
@@ -185,6 +197,11 @@ class OrbDeckDispatcher:
                 if self._unsubscribe is not None:
                     self._schedule_batch()
             self._notify_state()
+            if self._notifications.items or self._notification_sent:
+                try:
+                    await self._sync_notifications()
+                except HomeAssistantError as err:
+                    self._report_error(err)
 
     @property
     def scene_names(self):
@@ -404,8 +421,17 @@ class OrbDeckDispatcher:
             self._cancel_batch()
             self._cancel_batch = None
         self._pending_slots.clear()
+        if self._cancel_notification is not None:
+            self._cancel_notification()
+            self._cancel_notification = None
         async with self._lock:
-            pass
+            self._notifications.clear()
+            if self._notification_sent and self.supports_notifications():
+                try:
+                    await self._call("clear_notification_scene", {})
+                except Exception:
+                    # The bounded lease still expires if the device is unreachable.
+                    pass
 
     async def _tick(self, now):
         if self._stopped or self._lock.locked():
@@ -433,16 +459,15 @@ class OrbDeckDispatcher:
                         self._had_error = False
                         return
                 await self._refresh(sample_history=True)
+                if self._notifications.items or self._notification_sent:
+                    await self._sync_notifications(sample_history=True)
             self._had_error = False
         except HomeAssistantError as err:
             self._report_error(err)
 
-    async def _apply_widget_scene(self, timeout):
-        """Collect all five slots, then commit a single firmware scene action."""
-        batch = {}
-        await self._refresh(batch=batch)
-        if self._stopped:
-            return
+    @staticmethod
+    def _scene_payload(batch, timeout):
+        """Encode a bounded five-slot atomic scene for either widget bank."""
         data = {"widget_kinds": [], "widget_labels": [], "widget_values": [],
                 "widget_units": [], "widget_colors": [], "widget_progress": [],
                 "widget_counts": [], "widget_samples": [],
@@ -462,6 +487,15 @@ class OrbDeckDispatcher:
             points = payload.get("samples", [])
             data["widget_counts"].append(len(points))
             data["widget_samples"].extend(points)
+        return data
+
+    async def _apply_widget_scene(self, timeout):
+        """Collect all five slots, then commit a single firmware scene action."""
+        batch = {}
+        await self._refresh(batch=batch)
+        if self._stopped:
+            return
+        data = self._scene_payload(batch, timeout)
         try:
             await self._call("set_widget_scene", data)
         except Exception:
@@ -724,15 +758,103 @@ class OrbDeckDispatcher:
                         if kind in ("gauge", "progress") else -1)
             await send("set_widget_style", {**payload, "kind": kind, "progress": progress})
 
-    async def show(self, timeout_s):
+    async def show_notification(self, **data):
+        """Create or replace one transient notification without changing selection."""
         async with self._lock:
-            if self._stopped or not self.available():
-                raise HomeAssistantError("OrbDeck ESPHome actions are unavailable")
-            if not self.slots:
-                raise HomeAssistantError("Configure at least one OrbDeck widget first")
-            self._stop_rotation()
-            await self._refresh()
-            await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": timeout_s})
+            if self._stopped or not self.supports_notifications():
+                raise HomeAssistantError("Update OrbDeck firmware and connect the device for notifications")
+            try:
+                self._notifications.put(data, self.scenes, time.monotonic())
+            except ValueError as err:
+                raise HomeAssistantError(str(err)) from err
+            await self._sync_notifications()
+
+    async def dismiss_notification(self, notification_id=None):
+        """Dismiss one ID, or all IDs if None. Leave rotation untouched."""
+        async with self._lock:
+            if self._stopped:
+                raise HomeAssistantError("OrbDeck is not loaded")
+            if notification_id is None:
+                self._notifications.clear()
+            else:
+                try:
+                    self._notifications.dismiss(notification_id)
+                except ValueError as err:
+                    raise HomeAssistantError(str(err)) from err
+            await self._sync_notifications()
+
+    def _schedule_notification_expiry(self):
+        if self._cancel_notification is not None:
+            self._cancel_notification()
+            self._cancel_notification = None
+        deadline = self._notifications.deadline()
+        if deadline is not None and not self._stopped:
+            self._cancel_notification = async_call_later(
+                self.hass, max(0, deadline - time.monotonic()), self._expire_notifications)
+
+    async def _expire_notifications(self, _now):
+        async with self._lock:
+            if self._stopped:
+                return
+            try:
+                await self._sync_notifications()
+            except HomeAssistantError as err:
+                self._report_error(err)
+
+    async def _sync_notifications(self, sample_history=False):
+        """Publish the winner with a renewable lease; must hold the dispatcher lock."""
+        try:
+            while not self._stopped:
+                now = time.monotonic()
+                item = self._notifications.winner(now, self.scenes)
+                if item is None:
+                    self._notification_render = None
+                    self._notification_render_token = None
+                    if self._notification_sent:
+                        await self._call("clear_notification_scene", {})
+                        self._notification_sent = False
+                    return
+                if not self.supports_notifications():
+                    raise HomeAssistantError("OrbDeck notification transport is unavailable")
+                if item["content_type"] == "text":
+                    cfg = {"kind": "span_text", "entity_id": "", "label": item["message"],
+                           "color": item["color"]}
+                    slots = {str(i): dict(cfg) for i in range(1, 6)}
+                else:
+                    slots = self.scenes[item["scene"]]["slots"]
+                # Render in a separate context: no mutation of selected scene,
+                # rotation, regular subscriptions, history or sent signatures.
+                render = self._notification_render
+                if (render is None or self._notification_render_token != item["token"]
+                        or render.slots != slots):
+                    render = copy(self)
+                    render.slots = dict(slots)
+                    render._history = {i: deque(maxlen=32) for i in range(1, 6)}
+                    render._recorder_cache = {}
+                    render._graph_sources = {}
+                    render._notification_render = None
+                    self._notification_render = render
+                    self._notification_render_token = item["token"]
+                render._sent = {}
+                render._cleared = set()
+                render._reset_slots = set(range(1, 6))
+                batch = {}
+                await render._refresh(batch=batch, sample_history=sample_history)
+                if self._stopped:
+                    return
+                now = time.monotonic()
+                # Slow history queries must not present an expired notification.
+                if self._notifications.winner(now, self.scenes) is not item:
+                    continue
+                remaining = item["expires"] - now if item["expires"] is not None else LEASE_SECONDS
+                lease = max(1, min(LEASE_SECONDS, ceil(remaining)))
+                payload = self._scene_payload(batch, lease)
+                payload["notification_token"] = item["token"]
+                await self._call("set_notification_scene", payload)
+                self._notification_sent = True
+                return
+        finally:
+            self._schedule_notification_expiry()
 
     async def return_to_clock(self):
         async with self._lock:

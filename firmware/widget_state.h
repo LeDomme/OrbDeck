@@ -260,6 +260,7 @@ class WidgetState {
     }
   }
   const WidgetSlot &get(int index) const { return slots_[index]; }
+  void restart_marquee(uint32_t now) { marquee_start_ = now; }
   WidgetSlot render_slot(int index, uint32_t now) const {
     WidgetSlot frame = slots_[index];
     if (frame.kind != WidgetKind::MARQUEE) return frame;
@@ -288,6 +289,11 @@ class WidgetState {
 };
 
 inline WidgetState &widget_state() {
+  static WidgetState state;
+  return state;
+}
+// Separate volatile widget bank: notifications never overwrite rotation data.
+inline WidgetState &notification_widget_state() {
   static WidgetState state;
   return state;
 }

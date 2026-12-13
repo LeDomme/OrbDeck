@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 6 — Unified Notification System
+
+- Register native OrbDeck automation actions for text or widget scenes, targeted per device, with IDs, colors, durations and four priorities. Dynamic scene selector uses stable catalog IDs; no notification editor.
+- Keep a bounded volatile queue in HA, resume the next valid notification on expiration or dismissal, and continue normal selection/rotation. Render in an independent firmware widget bank with a renewable maximum 30-second lease.
+- Remove the old temporary show buttons and five-character ESPHome notification actions; keep internal base/rotation transport. Physical dismissal suppresses the current presentation token, not the HA queue. Update firmware and companion together. Host, native automation UI, firmware and physical validation pending.
+
 ## 0.6.0 beta 5 — Multi-Orb Graph
 
 - Add one five-panel graph with shared Recorder history, one scale, equal time segments and matched adjacent endpoint heights. Center shows current value and unit.

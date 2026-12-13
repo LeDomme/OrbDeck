@@ -21,6 +21,7 @@ class SceneCatalog:
         self.store = Store(hass, 1, CATALOG_KEY, private=True, atomic_writes=True)
         self.data = {"scenes": {}, "imports": {}}
         self.lock = asyncio.Lock()
+        self.on_change = None
 
     @property
     def scenes(self):
@@ -86,6 +87,8 @@ class SceneCatalog:
                 await dispatcher.async_replace_catalog(self.scenes, self.rotation(entry))
             except Exception:
                 _LOGGER.exception("Could not update OrbDeck %s after catalog change", entry.title)
+        if self.on_change is not None:
+            self.on_change()
 
 
 def get_catalog(hass):

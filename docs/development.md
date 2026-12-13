@@ -89,7 +89,7 @@ Preview acceptance: check automatic first time display after power-on, time and 
 
 ## Scene layers preview
 
-Clock Face remains the persistent base selection. Effective Scene and Scene Layer report the actual display and active layer. Return to Default clears both transient layers without modifying the base. The newest request replaces the existing request within its own layer. A notification temporarily hides an override; both timers continue to run. No transient state is stored in flash.
+Historical initial scene-layer API (superseded for notifications by 0.6.0 beta 6; see the current Unified Notification System section below). Clock Face remains the persistent base selection. Effective Scene and Scene Layer report the actual display and active layer. Return to Default clears both transient layers without modifying the base. The newest request replaces the existing request within its own layer. A notification temporarily hides an override; both timers continue to run. No transient state is stored in flash.
 
 Native Home Assistant actions (device name orbdeck-test):
 
@@ -433,3 +433,7 @@ Owner confirmed beta 4 functionality on 2026-12-13, including long-text export/i
 A coordinated graph reuses existing bounded history and firmware sample arrays. Interpolation produces 31 points with five segments of seven points, sharing four endpoints. The center displays the current value and unit while outer payloads retain fixed text so unchanged segments do not redraw merely because the live value changes. The new firmware graph kind is appended, with an optional capability action and atomic scene support. Verify one Recorder query, shared scale and endpoint continuity, fallback, browser/firmware geometry, all existing tests, device flash fit and runtime heap. JavaScript syntax and segment smoke checks passed in isolation; full regression and owner acceptance pending.
 
 Owner confirmed all eleven practical checklist items on 2026-12-13: widget selection, five-panel Recorder curve, adjacent segment continuity, automatic and fixed scaling, center value/unit, threshold colors, preview/device parity, save/export/import, scene rotation and regression checks of independent graphs and marquee. Detailed final host regression, firmware build size and runtime heap measurements have not been supplied; no-history/unavailable handling and alternate-firmware fallback were not separately confirmed.
+
+## 0.6.0 beta 6 — Unified Notification System
+
+Owner approved replacing the temporary widget/text beta actions with one native HA service set; no notification editor or compatibility aliases. The HA queue validates IDs, content, durations and RGB, resolves stable scene IDs and uses monotonic deadlines with a scheduled expiry callback and a 15-second heartbeat. Separate rendering context retains its own graph cache; firmware notification bank has the same bounded slot layout and existing atomic validation, with a token and 30-second maximum lease. Test host queue semantics, dispatcher selection/rotation isolation, lease rollover and token suppression, malformed inputs, live scene selection and template actions in actual HA. Verify runtime heap and flash on device; the extra volatile bank consumes additional RAM. Full regression and pinned firmware compile pending.

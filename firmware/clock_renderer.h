@@ -66,7 +66,7 @@ inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float 
 }
 
 inline bool slot_changed(const ClockFrame &a, const ClockFrame &b, int slot) {
-  if (a.face == WIDGET_FACE && b.face == WIDGET_FACE)
+  if (a.face == b.face && (a.face == WIDGET_FACE || a.face == NOTIFICATION_FACE))
     return a.brightness != b.brightness || a.widgets[slot].revision != b.widgets[slot].revision ||
            a.widgets[slot].kind != b.widgets[slot].kind ||
            std::strcmp(a.widgets[slot].value, b.widgets[slot].value) != 0;
@@ -225,10 +225,6 @@ inline void draw_bitmap_char(Display &d, int glyph, int x, int y, int step, int 
     for (int col = 0; col < 5; ++col)
       if (font[index][row] & (16u >> col))
         d.filled_rectangle(x + col*step,y + row*step,dot,dot,lit);
-}
-
-inline void draw_notification(Display &d, int glyph, int brightness) {
-  draw_bitmap_char(d, glyph, 60, 36, 24, 20, dim(Color(255,176,48),brightness));
 }
 
 inline void draw_widget_text(Display &d, const char *text, TextBand band, Color color) {
@@ -532,15 +528,11 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
     return;
   }
   d.fill(Color(0,0,0));
-  if (frame.face == WIDGET_FACE) {
+  if (frame.face == WIDGET_FACE || frame.face == NOTIFICATION_FACE) {
     draw_widget(d, frame.widgets[slot], bright, slot);
     return;
   }
   const int glyph = frame.glyph[slot];
-  if (frame.face == NOTIFICATION_FACE) {
-    draw_notification(d, glyph, bright);
-    return;
-  }
   if (frame.face == DIGITAL_GLOW_FACE) {
     // Layered phosphor-like bars and a cyan-green center, no image assets.
     const auto palette = digital_glow_palette(frame.color);

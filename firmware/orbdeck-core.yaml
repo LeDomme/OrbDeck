@@ -319,20 +319,41 @@ api:
         - script.execute:
             id: render_clock
             force: false
-    - action: show_notification
+    # Internal presentation transport for the HA notification arbiter.
+    - action: set_notification_scene
       variables:
-        message: string
+        notification_token: string
+        widget_kinds: string[]
+        widget_labels: string[]
+        widget_values: string[]
+        widget_units: string[]
+        widget_colors: string[]
+        widget_progress: int[]
+        widget_counts: int[]
+        widget_samples: int[]
+        ttl_s: int
         timeout_s: int
       then:
         - lambda: |-
-            if (!orbdeck::scene_state().notify(message, timeout_s, millis()))
-              ESP_LOGW("orbdeck", "Rejected notification: invalid message or timeout");
+            const uint32_t now = millis();
+            auto &state = orbdeck::scene_state();
+            auto &widgets = orbdeck::notification_widget_state();
+            if (!state.valid_notification(notification_token, timeout_s) ||
+                ttl_s < timeout_s ||
+                !widgets.set_scene(widget_kinds, widget_labels, widget_values,
+                    widget_units, widget_colors, widget_progress, widget_counts,
+                    widget_samples, ttl_s, now)) {
+              ESP_LOGW("orbdeck", "Rejected notification presentation");
+              return;
+            }
+            if (!state.same_notification(notification_token)) widgets.restart_marquee(now);
+            state.set_notification(notification_token, timeout_s, now);
         - script.execute:
             id: render_clock
             force: false
-    - action: dismiss_notification
+    - action: clear_notification_scene
       then:
-        - lambda: orbdeck::scene_state().dismiss_notification();
+        - lambda: orbdeck::scene_state().clear_notification();
         - script.execute:
             id: render_clock
             force: false
@@ -980,6 +1001,7 @@ script:
           const int base = orbdeck::base_face_from_index(id(clock_face).active_index().value_or(orbdeck::base_face_index(4)));
           const uint32_t tick = millis();
           orbdeck::widget_state().expire(tick);
+          orbdeck::notification_widget_state().expire(tick);
           const auto choice = orbdeck::scene_state().resolve(base, tick);
           const int face = choice.face;
           const bool twelve_hour = id(clock_format).active_index().value_or(0) == 1;
@@ -1005,9 +1027,9 @@ script:
             color.as_rgb(&r, &g, &b);
             next.color = orbdeck::clock_color(color.is_on(), r, g, b);
           }
-          if (choice.layer == orbdeck::SceneLayer::NOTIFICATION) {
+          if (face == orbdeck::NOTIFICATION_FACE) {
             for (int i = 0; i < 5; ++i)
-              next.glyph[i] = orbdeck::scene_state().message()[i];
+              next.widgets[i] = orbdeck::notification_widget_state().render_slot(i, tick);
           }
           if (face == orbdeck::WIDGET_FACE) {
             for (int i = 0; i < 5; ++i)

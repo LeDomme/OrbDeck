@@ -6,6 +6,7 @@ from .dispatcher import OrbDeckDispatcher
 from .editor import async_setup_editor
 from .device import resolve_device_info
 from .catalog import CATALOG_KEY, SceneCatalog, get_catalog
+from .notification_services import async_setup_notification_services
 
 PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SWITCH]
 
@@ -15,6 +16,7 @@ async def async_setup(hass, config):
     await catalog.initialize()
     hass.data[CATALOG_KEY] = catalog
     await async_setup_editor(hass)
+    async_setup_notification_services(hass, catalog)
     return True
 
 

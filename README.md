@@ -127,7 +127,7 @@ Use the actual device name if you changed the default. If mDNS is unavailable, u
 3. Restart Home Assistant Core.
 4. Go to **Settings → Devices & services → Add integration → OrbDeck**.
 5. Select the detected ESPHome action prefix (normally `orbdeck_test`).
-6. Open **Configure → Edit scene → Default**, configure your first orb, save, then press **Show widgets (60 s)**.
+6. Open **Configure → Edit scene → Default**, configure your first orb, save, then select the saved **Widget scene**, or use **OrbDeck: Show notification** to display it temporarily.
 
 The companion reuses the native ESPHome connection. Starting with beta 3, its five entities belong to an OrbDeck-owned device entry, with a link to the existing ESPHome device when its identity is verified. HA 2026.11 scopes devices to their owning config entry; the two integration entries remain separate. The OrbDeck device is available even when native discovery is late. Reload the companion after ESPHome connects to establish a missing link. No additional broker, cloud account or device encryption key is needed. If Marketplace installation is unavailable, see [manual installation](docs/home-assistant.md#manual-installation-fallback).
 
@@ -170,7 +170,7 @@ Two native virtual RGB light entities, **Digital Color** and **Digital Glow Colo
 
 Use the six native configuration selects **Left/Middle/Right Button Short Press** and **Left/Middle/Right Button Long Press** to assign each action independently. Available actions: None, Decrease/Increase Brightness, Next/Previous Clock Face, Toggle Night Mode, Return to Default, Dismiss Notification, Redraw Displays, Toggle Clock Format and Clear Scene Override. A debounced press of at least 800 ms is long; both types execute exactly once on release. There is no auto-repeat. Brightness actions change the normal setting; the active night limit remains in effect. The original raw button binary sensors remain available for HA automations.
 
-All configured actions execute locally. The native API action `press_configured_button` accepts `button_number` (1=left, 2=middle, 3=right) and `long_press` (boolean) to execute the same binding remotely without synthesizing GPIO state. Return to Default clears both transient firmware layers, Clear Scene Override clears only the override, and Dismiss Notification clears only the notification. These firmware actions do not stop the HA companion's rotation scheduler; a later rotation step may restore the widget scene. Use the companion rotation switch to stop it. Named HA scenes are not stored on the ESP32 and are not directly selectable by these local bindings. Configuration uses the existing 60-second preference flush interval.
+All configured actions execute locally. The native API action `press_configured_button` accepts `button_number` (1=left, 2=middle, 3=right) and `long_press` (boolean) to execute the same binding remotely without synthesizing GPIO state. Return to Default clears the local base override and suppresses the current notification presentation; Clear Scene Override clears only the override, and Dismiss Notification suppresses the current presentation token. Use the HA notification actions to remove queue entries. These firmware actions do not stop the HA companion's rotation scheduler; a later rotation step may restore the widget scene. Use the companion rotation switch to stop it. Named HA scenes are not stored on the ESP32 and are not directly selectable by these local bindings. Configuration uses the existing 60-second preference flush interval.
 
 Clock settings are persisted with a one-minute flash write interval. SNTP and the HA native API synchronize the same system clock. Dashes appear until the first valid time. **Redraw Displays** forces a redraw; **Effective Scene** and **Scene Layer** report the firmware's actual display state.
 
@@ -248,8 +248,7 @@ Use the companion's **Widget scene** select to show a named layout until cleared
 
 | Button | Action |
 | --- | --- |
-| Show widgets (60 s) | Display the layout for 60 seconds |
-| Show widgets until cleared | Display the layout indefinitely |
+| Show notification (native HA action) | Temporarily display text or any saved scene without stopping rotation |
 | Return to clock | Clear the widget override and stop rotation |
 
 Version 0.4.0 introduces a shared HA scene catalog (up to 100 newly created scenes; imports are never truncated). Existing layouts from all companion entries, including disabled entries, are imported once; identical layouts are reused and conflicting names receive a suffix. Legacy options are retained for recovery. Back up HA and keep old entries until you have verified the imported layouts and device rotations. If an old entry was deleted before migration, restore its data from a backup first. Every device selects scenes and configures its own rotation independently. Scene names must be unique (case-insensitive), 1–40 characters. The last scene cannot be deleted. Existing single-layout settings are migrated to Default automatically. The selected layout is restored after HA restart, but it does not automatically override the clock.
@@ -315,22 +314,27 @@ target:
   entity_id: switch.orbdeck_orbdeck_test_scene_rotation
 ```
 
-Use `switch.turn_off` to stop it. To temporarily show the selected widget layout, use `button.press` on the companion's Show widgets (60 s) entity.
+Use `switch.turn_off` to stop it. To temporarily display a saved layout without stopping rotation, use the unified notification action below.
 
-### Display a temporary message
+### Unified notifications (0.6.0 beta 6, validation pending)
 
-The native firmware actions work independently of the companion. In Developer tools → Actions, try:
+Use the native Home Assistant automation action **OrbDeck: Show notification** (or Developer tools → Actions). Select your OrbDeck companion device and a notification ID. Choose Text message or Widget scene, then fill the relevant optional fields. Text supports 1–32 characters, centered up to five and scrolling beyond five; choose RGB color. Scene selection lists the shared saved layouts by name and stores stable scene IDs. No notification configuration lives in the OrbDeck editor. YAML/templates can supply the same fields.
 
 ```yaml
-action: esphome.orbdeck_test_show_notification
+action: orbdeck.show_notification
 data:
-  message: DRUCK
-  timeout_s: 10
+  device_id: YOUR_ORBDECK_COMPANION_DEVICE_ID
+  notification_id: printer_finished
+  content_type: text
+  message: "DRUCK FERTIG"
+  color: [103, 232, 120]
+  duration: 60
+  priority: normal
 ```
 
-Notifications support one to five ASCII letters, digits, spaces, !, - and ? (at least one visible character), centered and uppercased, for 1–300 seconds.
+For a widget notification use `content_type: scene` and `scene: Energy` (or its stable scene ID), omit message/color. Duration is 0–86400 seconds; 0 stays until dismissed or HA restarts. IDs are per-device, 1–64 ASCII letters/digits/dot/underscore/hyphen. The same ID replaces its content and timer. The queue holds up to 16 IDs; priority is low, normal, high, critical; newest wins ties. Timers continue while hidden. Dismiss one ID with `orbdeck.dismiss_notification` (device_id, notification_id), or all with `orbdeck.dismiss_all_notifications` (device_id). The regular selection and rotation are not stopped or modified; the current normal presentation returns after the last notification. Active scene notifications update on the 15-second heartbeat; no history is stored on the device. All notification state is volatile; a device lease expires within 30 seconds if HA stops renewing it. A physical Dismiss Notification button hides the current presentation token locally, without removing HA queue entries.
 
-The priority is **notification → temporary override → persistent base clock**. Each transient layer has its own timer; when a notification expires, the override returns if it is still active, otherwise the clock returns. New requests replace the previous request in the same layer.
+Update both firmware and companion for beta 6. The previous beta Show widgets buttons and ESPHome show_notification/dismiss_notification actions are removed; replace automations with the three native OrbDeck actions. The base-scene and rotation controls remain separate.
 
 ### Temporarily change the clock face
 
@@ -346,8 +350,8 @@ Allowed face names are the Clock Face options supported by your installed firmwa
 | Native action/control | Purpose |
 | --- | --- |
 | `clear_scene_override` | Clear the override only |
-| `dismiss_notification` | Dismiss the notification only |
-| Return to Default (firmware button) | Clear both transient layers |
+| `set_notification_scene` / `clear_notification_scene` | Internal HA notification presentation transport; use the OrbDeck actions in automations |
+| Return to Default (firmware button) | Clear the local base override and suppress the current notification presentation |
 | `set_widget` | Push a basic widget directly |
 | `set_widget_style` | Push a sensor, gauge, progress or status widget |
 | `set_graph_widget` | Push a graph with 2–32 normalized samples |

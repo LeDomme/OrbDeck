@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace orbdeck {
 
@@ -89,25 +90,29 @@ class SceneState {
     override_.set(now, DISPLAY_TEST_DURATION_S * 1000u);
   }
 
+  // Only HA arbitrates IDs, priorities and durations. This is a renewable,
+  // bounded presentation lease for its currently winning notification.
   template<typename String>
-  bool notify(const String &message, int32_t timeout_s, uint32_t now) {
-    if (message.size() == 0 || message.size() > 5 || timeout_s < 1 || timeout_s > 300)
-      return false;
-    char next[5] = {' ', ' ', ' ', ' ', ' '};
-    const size_t start = (5 - message.size()) / 2;
-    bool visible = false;
-    for (size_t i = 0; i < message.size(); ++i) {
-      char ch = message[i];
-      if (ch >= 'a' && ch <= 'z') ch -= 'a' - 'A';
-      if (!((ch >= 'A' && ch <= 'Z') || (ch >= '0' && ch <= '9') ||
-            ch == ' ' || ch == '!' || ch == '-' || ch == '?'))
-        return false;
-      if (ch != ' ') visible = true;
-      next[start + i] = ch;
+  static bool valid_notification(const String &token, int32_t timeout_s) {
+    if (token.size() != 32 || timeout_s < 1 || timeout_s > 30) return false;
+    for (const char ch : token)
+      if (!((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f'))) return false;
+    return true;
+  }
+  template<typename String>
+  bool same_notification(const String &token) const {
+    return token == notification_token_;
+  }
+  template<typename String>
+  bool set_notification(const String &token, int32_t timeout_s, uint32_t now) {
+    if (!valid_notification(token, timeout_s)) return false;
+    if (!same_notification(token)) {
+      std::memcpy(notification_token_, token.data(), 32);
+      notification_token_[32] = 0;
+      notification_suppressed_ = false;
     }
-    if (!visible) return false;
-    for (int i = 0; i < 5; ++i) message_[i] = next[i];
-    notification_.set(now, uint32_t(timeout_s) * 1000u);
+    if (!notification_suppressed_)
+      notification_.set(now, uint32_t(timeout_s) * 1000u);
     return true;
   }
 
@@ -119,16 +124,22 @@ class SceneState {
     return {base_face_index(base) >= 0 ? base : 4, SceneLayer::BASE};
   }
 
-  const char *message() const { return message_; }
   void clear_override() { override_.clear(); }
-  void dismiss_notification() { notification_.clear(); }
+  // Local physical dismissal suppresses renewals of the current presentation.
+  void dismiss_notification() { notification_.clear(); notification_suppressed_ = true; }
+  void clear_notification() {
+    notification_.clear();
+    notification_token_[0] = 0;
+    notification_suppressed_ = false;
+  }
   void clear_all() { clear_override(); dismiss_notification(); }
 
  private:
   TimedLayer override_;
   TimedLayer notification_;
   int override_face_ = 4;
-  char message_[5] = {' ', ' ', ' ', ' ', ' '};
+  char notification_token_[33] = {};
+  bool notification_suppressed_ = false;
 };
 
 inline SceneState &scene_state() {
