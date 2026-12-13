@@ -412,7 +412,7 @@ inline void draw_sensor_icon(Display &d, int id, Color accent) {
         d.filled_rectangle(88+4*x,72+4*y,4,4,accent);
 }
 
-inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
+inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness, int panel = -1) {
   const auto muted = dim(Color(130,145,155),brightness);
   const auto accent = dim(Color((slot.rgb >> 16)&255, (slot.rgb >> 8)&255, slot.rgb&255),brightness);
   const auto white = dim(Color(240,240,240),brightness);
@@ -435,6 +435,16 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness) {
     return;
   }
   const bool has_unit = slot.unit[0] != '\0';
+  if (slot.kind == WidgetKind::SPAN_PROGRESS) {
+    d.filled_rectangle(10,100,220,40,track);
+    const int width = span_bar_width(slot.progress);
+    if (width > 0) d.filled_rectangle(10,100,width,40,accent);
+    if (panel == 2) {
+      draw_widget_text(d,slot.label,WIDGET_LABEL,muted);
+      draw_widget_text(d,slot.value,SPAN_VALUE,accent);
+    }
+    return;
+  }
   if (slot.kind == WidgetKind::LARGE) {
     draw_widget_text(d,slot.value,has_unit ? LARGE_VALUE : LARGE_VALUE_ONLY,accent);
     draw_widget_text(d,slot.unit,LARGE_UNIT,muted);
@@ -504,7 +514,7 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
   }
   d.fill(Color(0,0,0));
   if (frame.face == WIDGET_FACE) {
-    draw_widget(d, frame.widgets[slot], bright);
+    draw_widget(d, frame.widgets[slot], bright, slot);
     return;
   }
   const int glyph = frame.glyph[slot];

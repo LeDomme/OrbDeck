@@ -7,7 +7,7 @@ import re
 
 from .const import GRAPH_PERIODS, KINDS
 from .colors import normalize_color
-from .options import normalize_slot, slot_form_values
+from .options import normalize_slot, slot_form_values, valid_spanning_scene
 from .rotation import normalize_rotation
 from .scenes import MAX_SCENES, load_scenes, new_scene_id, scene_name_error, scene_options
 
@@ -64,6 +64,8 @@ def save_layout(options, scene_id, name, slots):
             raise ValueError(f"Orb {key}: {error}")
         if config is not None:
             result[key] = config
+    if not valid_spanning_scene(result):
+        raise ValueError("Spanning progress requires the same settings on all five orbs.")
     scenes[scene_id] = {"name": name, "slots": result}
     return scene_options(options, scenes), scene_id
 

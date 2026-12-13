@@ -41,9 +41,9 @@ async function ensureColorWheel(){
   await wheelLoad;
 }
 const EMPTY_LABELS = {no_data:"NO DATA",blank:"",disabled:"DISABLED"};
-const KINDS = ["disabled","sensor","gauge","progress","status","graph","weather","date","calendar","large"];
+const KINDS = ["disabled","sensor","gauge","progress","status","graph","weather","date","calendar","large","span_progress"];
 const PERIODS = [15,30,60,180,360,720,1440];
-const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar",large:"Large value"};
+const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar",large:"Large value",span_progress:"Spanning progress (all 5)"};
 const UNIT_GROUPS = [
   ["Temperature", ["°C","°F","K"]],
   ["Power & energy", ["W","kW","MW","Wh","kWh","MWh","BTU/h","BTU"]],
@@ -99,7 +99,7 @@ const PIXEL_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!-?.,%/+:°ÄÖÜßµ�
 const PIXEL_FONT = [[14,17,17,31,17,17,17],[30,17,17,30,17,17,30],[14,17,16,16,16,17,14],[30,17,17,17,17,17,30],[31,16,16,30,16,16,31],[31,16,16,30,16,16,16],[14,17,16,23,17,17,15],[17,17,17,31,17,17,17],[14,4,4,4,4,4,14],[7,2,2,2,2,18,12],[17,18,20,24,20,18,17],[16,16,16,16,16,16,31],[17,27,21,21,17,17,17],[17,25,21,19,17,17,17],[14,17,17,17,17,17,14],[30,17,17,30,16,16,16],[14,17,17,17,21,18,13],[30,17,17,30,20,18,17],[15,16,16,14,1,1,30],[31,4,4,4,4,4,4],[17,17,17,17,17,17,14],[17,17,17,17,17,10,4],[17,17,17,21,21,27,17],[17,17,10,4,10,17,17],[17,17,10,4,4,4,4],[31,1,2,4,8,16,31],[14,17,19,21,25,17,14],[4,12,4,4,4,4,14],[14,17,1,2,4,8,31],[30,1,1,14,1,1,30],[2,6,10,18,31,2,2],[31,16,16,30,1,1,30],[14,16,16,30,17,17,14],[31,1,2,4,8,8,8],[14,17,17,14,17,17,14],[14,17,17,15,1,1,14],[4,4,4,4,4,0,4],[0,0,0,31,0,0,0],[14,17,1,2,4,0,4],[0,0,0,0,0,6,6],[0,0,0,0,6,6,4],[17,2,4,8,17,0,0],[1,1,2,4,8,16,16],[0,4,4,31,4,4,0],[0,6,6,0,6,6,0],[14,10,14,0,0,0,0],[10,0,14,17,31,17,17],[10,0,14,17,17,17,14],[10,0,17,17,17,17,14],[12,18,18,28,18,18,28],[0,0,17,17,17,30,16],[14,2,4,8,14,0,0],[14,2,6,2,14,0,0],[0,0,14,2,4,8,14],[0,0,0,0,0,0,21]];
 const WEATHER_CONDITIONS = {"sunny":[1,"SUNNY"],"clear-night":[2,"CLEAR"],"partlycloudy":[3,"PART CLOUD"],"cloudy":[4,"CLOUDY"],"rainy":[5,"RAIN"],"pouring":[6,"POURING"],"snowy":[7,"SNOW"],"snowy-rainy":[8,"SLEET"],"lightning":[9,"LIGHTNING"],"lightning-rainy":[10,"STORM"],"hail":[11,"HAIL"],"fog":[12,"FOG"],"windy":[13,"WINDY"],"windy-variant":[14,"WINDY"],"exceptional":[0,"WEATHER"]};
 const WEATHER_ICONS = [[],[["circle",120,105,19,0],["line",120,81,120,73,0],["line",120,129,120,137,0],["line",96,105,88,105,0],["line",144,105,152,105,0],["line",103,88,97,82,0],["line",137,88,143,82,0],["line",103,122,97,128,0],["line",137,122,143,128,0]],[["circle",119,103,30,0],["circle",133,90,27,1]],[["circle",100,91,15,0],["line",100,71,100,63,0],["line",100,111,100,119,0],["line",80,91,72,91,0],["line",120,91,128,91,0],["line",86,77,80,71,0],["line",114,77,120,71,0],["line",86,105,80,111,0],["line",114,105,120,111,0],["circle",108,113,18,1],["circle",125,100,26,1],["circle",152,111,22,1],["rect",105,111,49,20,1],["circle",108,113,15,0],["circle",125,100,23,0],["circle",152,111,19,0],["rect",107,111,48,17,0]],[["circle",96,105,15,0],["circle",113,92,23,0],["circle",140,103,19,0],["rect",95,103,48,17,0]],[["circle",96,97,15,0],["circle",113,84,23,0],["circle",140,95,19,0],["rect",95,95,48,17,0],["line",91,120,85,132,0],["line",119,120,113,132,0],["line",147,120,141,132,0]],[["circle",96,97,15,0],["circle",113,84,23,0],["circle",140,95,19,0],["rect",95,95,48,17,0],["line",91,120,85,132,0],["line",110,120,104,132,0],["line",129,120,123,132,0],["line",148,120,142,132,0],["line",103,125,97,137,0],["line",139,125,133,137,0]],[["circle",96,97,15,0],["circle",113,84,23,0],["circle",140,95,19,0],["rect",95,95,48,17,0],["line",94,124,106,124,0],["line",100,118,100,130,0],["line",96,120,104,128,0],["line",96,128,104,120,0],["line",134,124,146,124,0],["line",140,118,140,130,0],["line",136,120,144,128,0],["line",136,128,144,120,0]],[["circle",96,97,15,0],["circle",113,84,23,0],["circle",140,95,19,0],["rect",95,95,48,17,0],["line",91,120,85,132,0],["line",134,124,146,124,0],["line",140,118,140,130,0],["line",136,120,144,128,0],["line",136,128,144,120,0]],[["circle",96,97,15,0],["circle",113,84,23,0],["circle",140,95,19,0],["rect",95,95,48,17,0],["line",124,113,111,125,0],["line",111,125,124,125,0],["line",124,125,115,137,0]],[["circle",96,97,15,0],["circle",113,84,23,0],["circle",140,95,19,0],["rect",95,95,48,17,0],["line",124,113,111,125,0],["line",111,125,124,125,0],["line",124,125,115,137,0],["line",91,120,85,132,0],["line",150,120,144,132,0]],[["circle",96,97,15,0],["circle",113,84,23,0],["circle",140,95,19,0],["rect",95,95,48,17,0],["circle",96,126,4,0],["circle",120,132,4,0],["circle",144,126,4,0]],[["circle",96,93,15,0],["circle",113,80,23,0],["circle",140,91,19,0],["rect",95,91,48,17,0],["line",80,115,160,115,0],["line",90,125,150,125,0],["line",100,135,140,135,0]],[["line",79,98,152,98,0],["line",152,98,159,91,0],["line",159,91,152,84,0],["line",93,110,164,110,0],["line",164,110,171,117,0],["line",171,117,164,124,0],["line",76,123,128,123,0]],[["circle",86,91,15,0],["circle",103,78,23,0],["circle",130,89,19,0],["rect",85,89,48,17,0],["line",80,113,160,113,0],["line",160,113,168,120,0],["line",168,120,160,127,0],["line",90,128,140,128,0]]];
-const TEXT_BANDS = {"LARGE_VALUE":[57,149,13,194],"LARGE_UNIT":[158,193,5,158],"LARGE_VALUE_ONLY":[58,182,17,198],"WEATHER_LABEL":[35,59,3,155],"WEATHER_VALUE":[146,184,5,170],"WEATHER_UNIT":[191,210,3,135],"WIDGET_LABEL":[44,72,4,176],"WIDGET_VALUE":[78,148,9,176],"WIDGET_UNIT":[156,184,4,160],"WIDGET_VALUE_ONLY":[78,162,9,176],"GAUGE_LABEL":[65,86,4,144,90],"GAUGE_VALUE":[91,147,8,156,90],"GAUGE_UNIT":[155,183,4,144,90],"GAUGE_VALUE_ONLY":[91,161,9,156,90],"GRAPH_LABEL":[44,65,4,144],"GRAPH_VALUE":[70,119,7,164],"GRAPH_UNIT":[126,147,3,160],"GRAPH_VALUE_ONLY":[70,147,9,164],"EMPTY_VALUE":[106,134,4,176]};
+const TEXT_BANDS = {"SPAN_VALUE":[150,202,7,160],"LARGE_VALUE":[57,149,13,194],"LARGE_UNIT":[158,193,5,158],"LARGE_VALUE_ONLY":[58,182,17,198],"WEATHER_LABEL":[35,59,3,155],"WEATHER_VALUE":[146,184,5,170],"WEATHER_UNIT":[191,210,3,135],"WIDGET_LABEL":[44,72,4,176],"WIDGET_VALUE":[78,148,9,176],"WIDGET_UNIT":[156,184,4,160],"WIDGET_VALUE_ONLY":[78,162,9,176],"GAUGE_LABEL":[65,86,4,144,90],"GAUGE_VALUE":[91,147,8,156,90],"GAUGE_UNIT":[155,183,4,144,90],"GAUGE_VALUE_ONLY":[91,161,9,156,90],"GRAPH_LABEL":[44,65,4,144],"GRAPH_VALUE":[70,119,7,164],"GRAPH_UNIT":[126,147,3,160],"GRAPH_VALUE_ONLY":[70,147,9,164],"EMPTY_VALUE":[106,134,4,176]};
 const GAUGE_RING = [[50,190],[42,181],[35,171],[30,161],[25,149],[23,138],[21,126],[21,114],[23,102],[25,91],[30,79],[35,69],[42,59],[50,50],[59,42],[69,35],[79,30],[91,25],[102,23],[114,21],[126,21],[138,23],[149,25],[161,30],[171,35],[181,42],[190,50],[198,59],[205,69],[210,79],[215,91],[217,102],[219,114],[219,126],[217,138],[215,149],[210,161],[205,171],[198,181],[190,190]];
 
 const idiv = (a,b) => Math.trunc(a/b);
@@ -178,7 +178,7 @@ function display(slot, state) {
   let color=slot.color;
   // A fresh draft with unavailable input has never dispatched a value.
   // Hardware can retain a previous value until TTL expires; the draft does not.
-  if(raw==null||raw==="unknown"||raw==="unavailable"||(["gauge","progress","graph","weather"].includes(slot.kind)&&number===null))
+  if(raw==null||raw==="unknown"||raw==="unavailable"||(["gauge","progress","graph","weather","span_progress"].includes(slot.kind)&&number===null))
     return {empty:"NO DATA"};
   let val=valueText(rawValue,slot.decimals);
   if(slot.kind==="status") {
@@ -256,7 +256,8 @@ function normalizedPreviewHistory(samples,slot) {
   return samples.map(v=>percentValue(v,lo,hi));
 }
 // Draw an unscaled logical 240x240 display. CSS clips it to the round panel.
-function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100) {
+function spanSegment(total,slot){return Math.max(0,Math.min(100,total*5-(slot-1)*100));}
+function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotIndex=1) {
   const p=pixelPainter(ctx),color=c=>rgb565Color(c,brightness);
   const muted=color("#82919b"),accent=color(v.color),white=color("#f0f0f0"),track=color("#1e282f");
   p.rect(0,0,240,240,"#000000");
@@ -267,6 +268,13 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100) {
   if(v.stale){text(v.label,"WIDGET_LABEL",accent);text("--","WIDGET_VALUE",muted);text("STALE","WIDGET_UNIT",muted);return;}
   if(kind==="graph"&&normalizedSamples.length<2)kind="sensor";
   const hasUnit=!!v.unit;
+  if(kind==="span_progress"){
+    p.rect(10,100,220,40,track);
+    const width=idiv(220*spanSegment(v.percent,slotIndex),100);
+    if(width>0)p.rect(10,100,width,40,accent);
+    if(slotIndex===3){text(v.label,"WIDGET_LABEL",muted);text(v.percent+"%","SPAN_VALUE",accent);}
+    return;
+  }
   if(kind==="large"){
     text(v.value,hasUnit?"LARGE_VALUE":"LARGE_VALUE_ONLY",accent);
     text(v.unit,"LARGE_UNIT",muted);return;
@@ -314,8 +322,8 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100) {
     const width=idiv(130*v.percent,100);if(width>0)p.rect(55,190,width,12,accent);
   }
 }
-function draw(canvas,slot,state,samples){
-  drawWidgetRaster(canvas.getContext("2d"),display(slot,state),slot.kind,normalizedPreviewHistory(samples,slot));
+function draw(canvas,slot,state,samples,slotIndex=1){
+  drawWidgetRaster(canvas.getContext("2d"),display(slot,state),slot.kind,normalizedPreviewHistory(samples,slot),100,slotIndex);
 }
 
 // Share each entity/window query across the five draft slots. No database
@@ -528,7 +536,7 @@ class OrbDeckEditor extends HTMLElement {
   async load(preferred,selectedSlot=1){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;const scene=this.scenes.find(s=>s.id===preferred)||this.scenes[0];this.open(scene,scene.id===preferred?selectedSlot:1);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");return true;}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
   open(scene,selectedSlot=1){this.draft=clone(scene);this.dirty=false;this.setSaveFeedback(null);this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;this.previewHistory.clear();this.weatherPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
-  change(){this.dirty=true;if(this.saveFeedback){this.setSaveFeedback(null);this.status("Unsaved scene changes.");}this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
+  change(){const s=this.draft?.slots[String(this.selectedSlot)];if(s?.kind==="span_progress"){for(let i=1;i<=5;i++)if(i!==this.selectedSlot)this.draft.slots[String(i)]=clone(s);}this.dirty=true;if(this.saveFeedback){this.setSaveFeedback(null);this.status("Unsaved scene changes.");}this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
   selectControl(choices,value,fn){const s=el("select");for(const [v,label] of choices){const o=el("option",label);o.value=v;s.append(o);}s.value=value;s.addEventListener("change",()=>fn(s.value));return s;}
   field(parent,title,control,help="",full=false){
     const l=el("label",title,"field"+(full?" full":""));l.append(control);
@@ -536,7 +544,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   entityField(parent,s){
     const wrap=el("div",undefined,"field full");parent.append(wrap);
-    const numeric=["gauge","progress","graph"].includes(s.kind);
+    const numeric=["gauge","progress","graph","span_progress"].includes(s.kind);
     const onlyNumeric=this.numericOnly.get(this.selectedSlot)??numeric;
     const host=el("div");wrap.append(host);
     const mount=()=>{
@@ -733,7 +741,16 @@ class OrbDeckEditor extends HTMLElement {
     const form=el("section",undefined,"panel");this.settingsPanel=form;form.append(el("h2","Orb "+this.selectedSlot+" settings"));
     const fields=el("div",undefined,"fields");form.append(fields);this.content.append(form);
     const s=this.draft.slots[String(this.selectedSlot)];
-    this.field(fields,"Widget type",this.selectControl(KINDS.map(k=>[k,KIND_NAMES[k]]),s.kind,v=>{s.kind=v;if(["weather","calendar"].includes(v)&&!s.entity_id.startsWith(v+"."))s.entity_id="";this.numericOnly.delete(this.selectedSlot);this.change();this.render();}),"Choose how this orb displays data.",true);
+    this.field(fields,"Widget type",this.selectControl(KINDS.map(k=>[k,KIND_NAMES[k]]),s.kind,v=>{
+      if(v==="span_progress"&&s.kind!==v&&!window.confirm("Use all five orbs for spanning progress? This replaces the other widget settings in the draft.")){this.render();return;}
+      if(s.kind==="span_progress"&&v!==s.kind){
+        if(!window.confirm("Return to independent widgets? The other four orbs will be reset to Disabled in this draft.")){this.render();return;}
+        for(let i=1;i<=5;i++)if(i!==this.selectedSlot)this.draft.slots[String(i)]=fresh();
+      }
+      s.kind=v;if(["weather","calendar"].includes(v)&&!s.entity_id.startsWith(v+"."))s.entity_id="";
+      this.numericOnly.delete(this.selectedSlot);this.change();this.render();
+    }),"Choose how this orb displays data.",true);
+    if(s.kind==="span_progress")fields.append(el("p","All five orbs share this source and color. The center shows the normalized percentage (Minimum = 0%, Maximum = 100%).","helper full"));
     // Capabilities are device-specific; the shared draft is not tied to hardware.
     if(s.kind==="disabled"){
       this.field(fields,"Empty display",this.selectControl([["no_data","NO DATA"],["blank","Black screen"],["disabled","DISABLED"],["custom","Custom text"]],s.empty_mode||"no_data",v=>{s.empty_mode=v;this.change();this.render();}),"Only applies to this disabled slot in this scene. Black is software blanking, not a backlight power-off.",true);
@@ -749,11 +766,11 @@ class OrbDeckEditor extends HTMLElement {
       this.entityField(fields,s);
       if(s.kind==="weather")this.field(fields,"Weather period",this.selectControl(WEATHER_PERIODS,s.weather_period||"current",v=>{s.weather_period=v;this.change();this.render();}),"Daily forecast temperature, if the selected weather entity supports it.");
       this.field(fields,s.kind==="large"?"Fallback label":"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:s.kind==="weather"?(s.weather_period&&s.weather_period!=="current"?"Auto from forecast day":"Auto from weather condition"):"Auto from entity name"}),s.kind==="large"?"Shown only when stale or on older firmware.":"Text above the value (max. 10 glyphs). Leave blank to use the entity name, weather condition or forecast day.");
-      this.unitField(fields,s);
+      if(s.kind!=="span_progress")this.unitField(fields,s);
       if(s.kind==="sensor")this.field(fields,"Symbol",this.selectControl(WIDGET_ICON_CHOICES,s.icon||"none",v=>{s.icon=v;this.change();}),"Optional symbol, using the configured accent and threshold colors.");
       this.field(fields,"Base accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Used when no color or status rule matches.");
-      if(s.kind!=="status")this.decimalField(fields,s);
-      if(["gauge","progress","graph"].includes(s.kind))for(const [key,title] of [["minimum","Minimum"],["maximum","Maximum"]])this.field(fields,title,this.input(s[key],v=>{s[key]=v;this.change();},"number",{step:"any"}));
+      if(s.kind!=="status"&&s.kind!=="span_progress")this.decimalField(fields,s);
+      if(["gauge","progress","graph","span_progress"].includes(s.kind))for(const [key,title] of [["minimum","Minimum"],["maximum","Maximum"]])this.field(fields,title,this.input(s[key],v=>{s[key]=v;this.change();},"number",{step:"any"}));
       if(s.kind==="graph"){
         const scale=el("div",undefined,"field");scale.append(el("span","Graph scaling"));
         const check=el("label",undefined,"check-row scale-row");
@@ -780,7 +797,7 @@ class OrbDeckEditor extends HTMLElement {
       if(s.kind==="graph"&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
       if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),"sensor");
       else if(s.kind==="calendar")drawWidgetRaster(this.canvases[i-1].getContext("2d"),calendarDisplay(s,state,this._hass.config?.time_zone),"sensor");
-      else draw(this.canvases[i-1],s,state,samples);
+      else draw(this.canvases[i-1],s,state,samples,i);
     }
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
   }

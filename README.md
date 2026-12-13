@@ -256,6 +256,8 @@ Version 0.4.0 introduces a shared HA scene catalog (up to 100 newly created scen
 
 ## Visual scene editor
 
+**Spanning progress (v0.6.0 beta 2, validation pending):** Choose Spanning progress (all 5) in any orb's Widget type selector and confirm replacing the five draft slots. Select one numeric HA entity, minimum/maximum, optional label, accent color and thresholds. All five orbs share the settings; the center displays the normalized percentage, and the five bar segments fill left to right. Switching back to an independent widget resets the other four draft slots to Disabled after confirmation. Nothing is persisted until Save scene. Use the designer for coordinated settings; the native form requires identical settings in all five slots. Update firmware and companion for the spanning layout; older firmware displays ordinary progress widgets. No existing independent scene is changed automatically.
+
 **Scene files (v0.6.0 beta 1, owner accepted):** Export scene downloads the selected saved five-orb layout as a versioned JSON file (not unsaved edits). Import scene validates a file up to 64 KiB and opens a new unsaved draft; review the entity IDs and use Save scene to add it. Conflicting names receive a numbered suffix. Existing scenes, IDs and rotation playlists are not overwritten or imported. The file contains scene configuration and entity IDs, not device credentials or live values; review it before sharing.
 
 > Requires v0.3.0-beta.1 or later. This is an experimental alternative to the native scene forms.

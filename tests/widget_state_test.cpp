@@ -71,6 +71,11 @@ int main() {
   assert(large.set_styled(1,std::string("large"),std::string("TEMP"),std::string("21"),std::string("C"),-1,std::string("teal"),60,0));
   assert(large.get(0).kind == WidgetKind::LARGE);
   assert(!large.set_styled(1,std::string("large"),std::string("TEMP"),std::string("21"),std::string("C"),0,std::string("teal"),60,0));
+  WidgetState span;
+  for (int i=1; i<=5; ++i)
+    assert(span.set_styled(i,std::string("span_progress"),std::string("PRINT"),std::string("72%"),std::string(""),i*20,std::string("teal"),60,0));
+  assert(span.get(2).kind == WidgetKind::SPAN_PROGRESS && span.get(2).progress == 60);
+  assert(!span.set_styled(3,std::string("span_progress"),std::string("PRINT"),std::string("72%"),std::string(""),-1,std::string("teal"),60,0));
   WidgetState styles;
   auto styled = [&](std::string kind, int progress) {
     return styles.set_styled(1, kind, std::string("CO₂"), std::string("820"),

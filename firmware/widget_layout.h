@@ -32,6 +32,11 @@ inline constexpr TextBand WEATHER_UNIT{191, 210, 3, 135};
 inline constexpr TextBand LARGE_VALUE{57, 149, 13, 194};
 inline constexpr TextBand LARGE_UNIT{158, 193, 5, 158};
 inline constexpr TextBand LARGE_VALUE_ONLY{58, 182, 17, 198};
+inline constexpr TextBand SPAN_VALUE{150, 202, 7, 160};
+
+inline constexpr int span_bar_width(int segment_percent) {
+  return 220 * std::clamp(segment_percent, 0, 100) / 100;
+}
 
 inline bool inside_text_circle(int x, int y, int radius) {
   const int dx = x - 120, dy = y - 120;

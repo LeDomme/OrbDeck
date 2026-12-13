@@ -109,3 +109,7 @@ Beta 13 keeps scene-save feedback as transient frontend state and mirrors it bes
 ## Portable scene files (0.6.0 beta 1)
 
 Versioned single-scene JSON contains only the name and five normalized editor-form slots. The admin-only import command validates size, format, fields and the existing slot contract against the current catalog revision, producing an unsaved draft with a collision-free name and no persistent ID. The normal save path allocates a fresh ID under optimistic revision checking; catalog replacement remains atomic. The format is not a full HA backup and never restores device rotation settings. No firmware protocol changes.
+
+## Spanning progress (0.6.0 beta 2)
+
+Five identical normalized slot configurations represent a coordinated scene without changing catalog schema or IDs. HA maps total percentage to five segment percentages, keeps outer payloads stable when their segment is unchanged, and puts the total percentage on panel 3. SPAN_PROGRESS appends a firmware kind, reuses progress and bounded text fields and the existing atomic scene contract, and draws one 220x40 bar inside each round panel. Capability detection uses set_span_progress_widget; older firmware receives five normal progress widgets. The designer mirrors the geometry, synchronizes the draft and validates identical configs on save/import. No new framebuffer; ordinary event delivery remains serialized, not simultaneous.

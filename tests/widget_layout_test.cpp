@@ -6,7 +6,7 @@ int main() {
   const TextBand bands[] = {WIDGET_LABEL, WIDGET_VALUE, WIDGET_UNIT, WIDGET_VALUE_ONLY,
                            GAUGE_LABEL, GAUGE_VALUE, GAUGE_UNIT, GAUGE_VALUE_ONLY,
                            GRAPH_LABEL, GRAPH_VALUE, GRAPH_UNIT, GRAPH_VALUE_ONLY, EMPTY_VALUE,
-                           WEATHER_LABEL, WEATHER_VALUE, WEATHER_UNIT, LARGE_VALUE, LARGE_UNIT, LARGE_VALUE_ONLY};
+                           WEATHER_LABEL, WEATHER_VALUE, WEATHER_UNIT, LARGE_VALUE, LARGE_UNIT, LARGE_VALUE_ONLY, SPAN_VALUE};
   for (const auto band : bands) {
     assert(fit_widget_text(0, band).step == 0);
     for (int n = 1; n <= 10; ++n) {
@@ -23,6 +23,8 @@ int main() {
           assert(inside_text_circle(x, y, band.radius));
     }
   }
+  assert(span_bar_width(0) == 0 && span_bar_width(60) == 132 && span_bar_width(100) == 220);
+  assert(span_bar_width(-1) == 0 && span_bar_width(101) == 220);
   assert(WIDGET_LABEL.bottom + 6 <= WIDGET_VALUE.top);
   assert(WIDGET_VALUE.bottom + 8 <= WIDGET_UNIT.top);
   assert(WIDGET_UNIT.bottom + 6 <= 190);

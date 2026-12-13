@@ -56,6 +56,12 @@ for(let id=1;id<=12;id++){
   assert.equal(pixels.length,icons[id-1].reduce((n,row)=>n+row.toString(2).replaceAll("0","").length,0));
 }
 assert.deepEqual(json("TEXT_BANDS"),bands);
+assert.deepEqual(json("[1,2,3,4,5].map(i=>spanSegment(72,i))"),[100,100,100,60,0]);
+assert.deepEqual(json("[1,2,3,4,5].map(i=>spanSegment(0,i))"),[0,0,0,0,0]);
+assert.deepEqual(json("[1,2,3,4,5].map(i=>spanSegment(100,i))"),[100,100,100,100,100]);
+const spanCommands=json('(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"PRINT",percent:72,color:"teal"},"span_progress",[],100,4);return calls;})()');
+assert.ok(spanCommands.some(a=>a.join(",")==="10,100,220,40"));
+assert.ok(spanCommands.some(a=>a.join(",")==="10,100,132,40"));
 assert.ok(run("fitWidgetText(3,TEXT_BANDS.LARGE_VALUE).step")>run("fitWidgetText(3,TEXT_BANDS.WIDGET_VALUE).step"));
 const largeCommands=json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"TEST",value:"21",unit:"C",color:"teal"},"large");return calls;})()`);
 const largeNoLabel=json(`(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"OTHER",value:"21",unit:"C",color:"teal"},"large");return calls;})()`);

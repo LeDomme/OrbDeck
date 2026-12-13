@@ -6,7 +6,7 @@ from homeassistant import config_entries, data_entry_flow
 from homeassistant.helpers import selector
 
 from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES, WEATHER_PERIODS, DATE_LANGUAGES, WIDGET_ICONS
-from .options import EMPTY_MODES, normalize_slot, native_form_values
+from .options import EMPTY_MODES, normalize_slot, native_form_values, valid_spanning_scene
 from .colors import rgb_array
 from .scenes import MAX_SCENES, new_scene_id, scene_name_error
 from .rotation import CLOCK_STEP, MIN_DURATION, MAX_DURATION, normalize_rotation
@@ -87,10 +87,10 @@ def _rule_selector(status):
 
 def _slot_schema(values):
     active = {"field": "kind", "operator": "not_eq", "value": "disabled"}
-    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "calendar", "large"]}
+    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "calendar", "large", "span_progress"]}
     unit_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "large"]}
-    numeric = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "graph", "weather", "large"]}
-    ranged = {"field": "kind", "operator": "in", "value": ["gauge", "progress", "graph"]}
+    numeric = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "graph", "weather", "large", "span_progress"]}
+    ranged = {"field": "kind", "operator": "in", "value": ["gauge", "progress", "graph", "span_progress"]}
     graph = {"field": "kind", "value": "graph"}
     status = {"field": "kind", "value": "status"}
     required = data_entry_flow.Required
@@ -267,6 +267,8 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
                     proposed.pop(str(i), None)
                 else:
                     proposed[str(i)] = config
+            if not errors and not valid_spanning_scene(proposed):
+                errors["base"] = "invalid_spanning_scene"
             if not errors:
                 self._scenes[self._scene_id] = {"name": name, "slots": proposed}
                 return await self._save()

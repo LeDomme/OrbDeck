@@ -224,6 +224,7 @@
       "invalid_widget_text": "Label may contain up to 10 characters and unit up to 7.",
       "invalid_graph_settings": "Select a valid history period and automatic scale setting.",
       "invalid_range": "Maximum must be greater than minimum; both must be finite.",
+      "invalid_spanning_scene": "Spanning progress requires identical settings on all five orbs. Use the visual designer.",
       "invalid_thresholds": "Threshold must be finite.",
       "invalid_status_states": "States must be distinct and non-empty.",
       "reserved_status": "unknown and unavailable are reserved for missing data handling.",
@@ -261,7 +262,8 @@
         "weather": "Weather",
         "date": "Date",
         "calendar": "Calendar",
-        "large": "Large value"
+        "large": "Large value",
+        "span_progress": "Spanning progress (all 5)"
       }
     },
     "color": {

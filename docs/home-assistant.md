@@ -195,3 +195,7 @@ Beta 13 additionally displays save errors and success directly above the save co
 ## Portable scene files (0.6.0 beta 1)
 
 The designer exports the selected saved scene as a JSON document with format `orbdeck.scene`, version 1, a name and five editor-form slots. Import validates up to 64 KiB through an admin-only WebSocket command using the normal scene validation. It returns a new draft without writing storage; Save scene performs the normal revision check and creates a new ID. Name conflicts receive a numbered suffix. Entity IDs are preserved and should be reviewed before saving in another HA installation. No device credentials, live values, scene IDs or rotation playlists are exported. No firmware changes. The owner confirmed all seven practical acceptance checks on 2026-12-13; detailed host regression output was not supplied.
+
+## Spanning progress (0.6.0 beta 2)
+
+In the designer choose Spanning progress (all 5) and confirm. One source, minimum/maximum, label, accent and threshold rules are shared. The center shows the normalized percentage; each orb represents one fifth of the range. Return to independent mode by choosing another widget type and confirming the reset of the other four draft slots. Save explicitly; existing independent layouts are not changed unless edited and saved. Native options require identical spanning settings across all five slots; use the designer for convenience. Portable scene export/import includes all five configs. Older firmware falls back to ordinary progress on each orb. Browser and firmware tests pending.

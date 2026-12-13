@@ -186,3 +186,20 @@ class EditorTest(unittest.TestCase):
         scenes = {str(i): {"name": str(i), "slots": {}} for i in range(100)}
         with self.assertRaisesRegex(ValueError, "library is full"):
             editor.import_scene_draft(scenes, json.dumps(payload))
+
+    def test_spanning_progress_requires_identical_slots(self):
+        from orbdeck_editor_test.options import slot_form_values
+        cfg, error = editor.normalize_slot({"kind": "span_progress", "entity_id": "sensor.print",
+                                            "minimum": 0, "maximum": 100})
+        self.assertIsNone(error)
+        slots = {str(i): slot_form_values(cfg) for i in range(1, 6)}
+        options, key = editor.save_layout({}, None, "Print", slots)
+        self.assertEqual(len(options["scenes"][key]["slots"]), 5)
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "Print", "slots": slots}})
+        self.assertEqual(editor.import_scene_draft({}, raw)["slots"], slots)
+        slots["2"]["maximum"] = 200
+        with self.assertRaisesRegex(ValueError, "same settings"):
+            editor.save_layout(options, key, "Print", slots)
+        self.assertIsNotNone(editor.normalize_slot({"kind": "span_progress", "entity_id": "sensor.print",
+                                                    "minimum": 100, "maximum": 0})[1])

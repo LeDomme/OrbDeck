@@ -99,6 +99,9 @@ class OrbDeckDispatcher:
     def supports_icon_widgets(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_icon_widget")
 
+    def supports_span_progress(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_span_progress_widget")
+
     def supports_large_widgets(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_large_widget")
 
@@ -542,7 +545,7 @@ class OrbDeckDispatcher:
             raw_value = state.attributes.get("temperature") if state and kind == "weather" else state.state if state else None
             number = finite_number(raw_value)
             if (state is None or state.state in ("unknown", "unavailable")
-                or (kind in ("gauge", "progress", "graph", "weather") and number is None)):
+                or (kind in ("gauge", "progress", "graph", "weather", "span_progress") and number is None)):
                 # Do not keep refreshing the previous value's TTL.
                 self._history[slot].clear()
                 self._recorder_cache.pop(slot, None)
@@ -568,6 +571,17 @@ class OrbDeckDispatcher:
                     await send("set_weather_widget", {**payload, "kind": "weather", "progress": condition})
                 else:
                     await send("set_widget_style", {**payload, "kind": "sensor", "progress": -1})
+                continue
+            if kind == "span_progress":
+                total = percent(number, cfg["minimum"], cfg["maximum"])
+                segment = max(0, min(100, total * 5 - (slot - 1) * 100))
+                if self.supports_span_progress():
+                    value = f"{total}%" if slot == 3 else str(segment)
+                    await send("set_span_progress_widget", {**payload, "kind": "span_progress",
+                               "value": value, "unit": "", "progress": segment})
+                else:
+                    await send("set_widget_style", {**payload, "kind": "progress",
+                               "value": str(total), "unit": "%", "progress": total})
                 continue
             if kind == "large":
                 if self.supports_large_widgets():

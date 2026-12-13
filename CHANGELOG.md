@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 2 — Spanning progress
+
+- Add a coordinated five-orb progress scene with one HA source, synchronized configuration, normalized center percentage and matched firmware/browser segment geometry.
+- Reuse the existing slot storage and atomic scene payload; add a capability action with ordinary progress fallback on older firmware. Keep independent scenes and rotation IDs unchanged.
+- Validate identical spanning configurations on save/import and in the native options form. Host regression, firmware build and owner acceptance pending.
+
 ## 0.6.0 beta 1 — Portable scene files
 
 - Export a saved scene to versioned JSON and import it as a new validated draft without changing existing scenes or rotations.

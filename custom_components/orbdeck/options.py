@@ -98,7 +98,7 @@ def normalize_slot(data):
         return None, "invalid_graph_settings"
     if not math.isfinite(minimum) or not math.isfinite(maximum):
         return None, "invalid_range"
-    if (kind in ("gauge", "progress") or (kind == "graph" and not auto)) and (
+    if (kind in ("gauge", "progress", "span_progress") or (kind == "graph" and not auto)) and (
         maximum <= minimum or not math.isfinite(maximum - minimum)
     ):
         return None, "invalid_range"
@@ -153,9 +153,9 @@ def normalize_slot(data):
         **({"weather_period": weather_period} if kind == "weather" and weather_period != "current" else {}),
         "entity_id": data["entity_id"],
         "label": data.get("label", ""),
-        "unit": data.get("unit", ""),
+        "unit": "" if kind == "span_progress" else data.get("unit", ""),
         "color": base,
-        "decimals": int(decimals),
+        "decimals": 0 if kind == "span_progress" else int(decimals),
         "minimum": minimum,
         "maximum": maximum,
         "graph_auto_scale": auto,
@@ -171,3 +171,13 @@ def native_form_values(config):
     for key in ("threshold_rules", "status_rules"):
         values[key] = [{**rule, "color": rgb_array(rule["color"])} for rule in values[key]]
     return values
+
+
+def valid_spanning_scene(slots):
+    """A spanning scene uses one identical configuration across all five slots."""
+    if not any(cfg.get("kind") == "span_progress" for cfg in slots.values()):
+        return True
+    first = slots.get("1")
+    return (first is not None and first.get("kind") == "span_progress"
+            and set(slots) == {"1", "2", "3", "4", "5"}
+            and all(cfg == first for cfg in slots.values()))

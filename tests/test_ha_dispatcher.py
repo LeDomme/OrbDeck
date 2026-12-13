@@ -63,6 +63,28 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         await d._refresh(slots={1})
         self.assertEqual(d._call.await_args.args[1]["kind"], "sensor")
 
+    async def test_spanning_progress_delivery_and_fallback(self):
+        d = self.dispatcher
+        self.state.state = "72"
+        config = {"kind": "span_progress", "entity_id": "sensor.test",
+                  "minimum": 0, "maximum": 100, "color": "teal"}
+        d.slots = {str(i): dict(config) for i in range(1, 6)}
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual([batch[i][1]["progress"] for i in range(1, 6)], [100, 100, 100, 60, 0])
+        self.assertEqual(batch[3][1]["value"], "72%")
+        self.assertTrue(all(action == "set_span_progress_widget" for action, _ in batch.values()))
+        await d._apply_widget_scene(30)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_widget_scene")
+        self.assertEqual(payload["widget_kinds"], ["span_progress"] * 5)
+        self.assertEqual(payload["widget_progress"], [100, 100, 100, 60, 0])
+        d.hass.services.has_service = lambda domain, service: not service.endswith("_set_span_progress_widget")
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertTrue(all(action == "set_widget_style" and p["kind"] == "progress"
+                            and p["progress"] == 72 for action, p in batch.values()))
+
     async def test_sensor_icon_delivery(self):
         d = self.dispatcher
         d.slots = {"1": {"kind": "sensor", "entity_id": "sensor.test", "color": "teal", "icon": "power"}}
