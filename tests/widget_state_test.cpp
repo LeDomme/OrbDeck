@@ -94,9 +94,9 @@ int main() {
   assert(window(1499) == "ABCDE");
   assert(window(1500) == "BCDEF");
   assert(window(4000) == "   AB");
-  const auto rev = marquee.get(0).revision;
+  const auto marquee_rev = marquee.get(0).revision;
   for(int i=1;i<=5;++i) assert(marquee_update(i,"ABCDEF",4500));
-  assert(marquee.get(0).revision == rev);
+  assert(marquee.get(0).revision == marquee_rev);
   assert(window(4500) == "  ABC");
   assert(!marquee_update(1,"SHORT",4500));
   assert(!marquee_update(1,std::string(33,'A'),4500));
