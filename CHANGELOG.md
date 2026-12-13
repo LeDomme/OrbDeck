@@ -4,7 +4,7 @@
 
 - Add one five-panel graph with shared Recorder history, one scale, equal time segments and matched adjacent endpoint heights. Center shows current value and unit.
 - Reuse existing graph buffers and atomic scene transport; add a capability action with center-only fallback. Keep independent graph widgets and saved scene IDs unchanged.
-- Match browser rendering and share graph controls, validation and scene export/import. Host regression, firmware build and physical acceptance pending.
+- Match browser rendering and share graph controls, validation and scene export/import. Owner confirmed all eleven practical checklist items on 2026-12-13: widget selection, five-panel Recorder curve, adjacent segment continuity, automatic and fixed scaling, center value/unit, threshold colors, preview/device parity, save/export/import, scene rotation and regression checks of independent graphs and marquee. Detailed final host regression, firmware build size and runtime heap measurements have not been supplied; no-history/unavailable handling and alternate-firmware fallback were not separately confirmed.
 
 ## 0.6.0 beta 4 — Multi-Orb Text marquee
 
