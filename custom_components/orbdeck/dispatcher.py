@@ -16,7 +16,7 @@ from homeassistant.helpers.event import (
 
 from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, POLL_SECONDS, REQUIRED_ACTIONS,
                     TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS, WIDGET_ICONS)
-from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value, multi_orb_chars
+from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value, multi_orb_chars, split_span_graph
 from .history import async_graph_history
 from .weather import async_daily_forecast, FORECAST_LABELS
 from .date_widget import date_fields
@@ -101,6 +101,9 @@ class OrbDeckDispatcher:
 
     def supports_marquee(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_marquee_widget")
+
+    def supports_span_graph(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_span_graph_widget")
 
     def supports_span_progress(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_span_progress_widget")
@@ -448,7 +451,8 @@ class OrbDeckDispatcher:
             action, payload = batch.get(slot, ("clear_widget", {}))
             kind = ("clear" if action == "clear_widget" else
                     "empty:" + payload["mode"] if action == "set_empty_widget" else
-                    "graph" if action == "set_graph_widget" else payload["kind"])
+                    "graph" if action == "set_graph_widget" else
+                    "span_graph" if action == "set_span_graph_widget" else payload["kind"])
             data["widget_kinds"].append(kind)
             data["widget_labels"].append(payload.get("label", ""))
             data["widget_values"].append(payload.get("empty_text", payload.get("value", "")))
@@ -490,6 +494,10 @@ class OrbDeckDispatcher:
             *(async_daily_forecast(self.hass, entity) for entity in forecast_entities))))
         today = None
         multi_source = None
+        span_graph_source = None
+        span_cfg = self.slots.get("1", {})
+        span_graph_state = (self.hass.states.get(span_cfg["entity_id"])
+                            if span_cfg.get("kind") == "span_graph" else None)
         for slot in selected:
             cfg = self.slots.get(str(slot))
             if cfg and cfg.get("kind") == "disabled" and self.supports_extended_widgets():
@@ -559,7 +567,7 @@ class OrbDeckDispatcher:
                             "value": char, "unit": "", "color": color,
                             "progress": -1, "ttl_s": TTL_SECONDS})
                 continue
-            state = self.hass.states.get(cfg["entity_id"])
+            state = span_graph_state if kind == "span_graph" else self.hass.states.get(cfg["entity_id"])
             if kind == "calendar":
                 ellipsis = self.supports_calendar_ellipsis()
                 fields = calendar_fields(state, ZoneInfo(self.hass.config.time_zone), cfg.get("label", ""), ellipsis=ellipsis)
@@ -591,7 +599,7 @@ class OrbDeckDispatcher:
             raw_value = state.attributes.get("temperature") if state and kind == "weather" else state.state if state else None
             number = finite_number(raw_value)
             if (state is None or state.state in ("unknown", "unavailable")
-                or (kind in ("gauge", "progress", "graph", "weather", "span_progress") and number is None)):
+                or (kind in ("gauge", "progress", "graph", "weather", "span_progress", "span_graph") and number is None)):
                 # Do not keep refreshing the previous value's TTL.
                 self._history[slot].clear()
                 self._recorder_cache.pop(slot, None)
@@ -637,6 +645,45 @@ class OrbDeckDispatcher:
                 continue
             if kind == "sensor" and (icon := WIDGET_ICONS.get(cfg.get("icon", "none"), 0)) and self.supports_icon_widgets():
                 await send("set_icon_widget", {**payload, "kind": "icon", "progress": icon})
+                continue
+            if kind == "span_graph":
+                if span_graph_source is None:
+                    # Slot 1 owns the shared history and Recorder cache.
+                    history = self._history[1]
+                    if sample_history:
+                        history.append(number)
+                    minutes = cfg.get("graph_minutes", DEFAULT_GRAPH_MINUTES)
+                    cached_at, recorded = self._recorder_cache.get(1, (float("-inf"), []))
+                    interval = 60 if minutes <= 60 else 300
+                    if query_history and time.monotonic() - cached_at >= interval:
+                        recorded = await async_graph_history(self.hass, cfg["entity_id"], minutes)
+                        self._recorder_cache[1] = (time.monotonic(), recorded)
+                    raw = recorded or list(history)
+                    samples = normalize_history(raw, cfg["minimum"], cfg["maximum"], cfg.get("graph_auto_scale", True))
+                    span_graph_source = (samples, split_span_graph(samples), payload)
+                samples, segments, shared = span_graph_source
+                if segments and self.supports_span_graph():
+                    # Only the middle panel displays the live value; keep the outer
+                    # payloads stable unless their history or color changes.
+                    segment_payload = {**shared, "slot": slot}
+                    if slot != 3:
+                        segment_payload.update(label="GRAPH", value="-", unit="")
+                    await send("set_span_graph_widget", {**segment_payload, "samples": segments[slot - 1]})
+                elif slot == 3:
+                    if samples:
+                        await send("set_graph_widget", {**shared, "slot": slot, "samples": samples})
+                    else:
+                        await send("set_widget_style", {**shared, "slot": slot, "kind": "sensor", "progress": -1})
+                else:
+                    if self.supports_extended_widgets():
+                        await send("set_empty_widget", {"slot": slot, "mode": "blank",
+                                   "empty_text": "", "ttl_s": TTL_SECONDS})
+                    elif slot not in self._cleared:
+                        await clear(slot)
+                        self._cleared.add(slot)
+                        self._sent.pop(slot, None)
+                    continue
+                self._cleared.discard(slot)
                 continue
             if kind == "graph":
                 history = self._history[slot]

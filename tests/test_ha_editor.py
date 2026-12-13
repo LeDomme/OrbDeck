@@ -240,3 +240,27 @@ class EditorTest(unittest.TestCase):
         raw = json.dumps({"format": "orbdeck.scene", "version": 1,
                           "scene": {"name": "Long text", "slots": slots}})
         self.assertEqual(editor.import_scene_draft({}, raw)["slots"], slots)
+
+    def test_multi_orb_graph_roundtrip_and_segments(self):
+        from orbdeck_editor_test.options import slot_form_values
+        from orbdeck_editor_test.formatting import split_span_graph
+        cfg, error = editor.normalize_slot({"kind": "span_graph", "entity_id": "sensor.power",
+                                            "label": "POWER", "unit": "W", "minimum": 0,
+                                            "maximum": 1000, "graph_auto_scale": False})
+        self.assertIsNone(error)
+        self.assertEqual(cfg["unit"], "W")
+        slots = {str(i): slot_form_values(cfg) for i in range(1, 6)}
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "Power", "slots": slots}})
+        self.assertEqual(editor.import_scene_draft({}, raw)["slots"], slots)
+        slots["2"]["minimum"] = 10
+        with self.assertRaisesRegex(ValueError, "same settings"):
+            editor.save_layout({}, None, "Power", slots)
+        self.assertIsNotNone(editor.normalize_slot({"kind": "span_graph", "entity_id": "sensor.power",
+                                                    "minimum": 100, "maximum": 0, "graph_auto_scale": False})[1])
+        self.assertEqual(split_span_graph([]), [])
+        segments = split_span_graph([0, 100])
+        self.assertEqual([len(s) for s in segments], [7] * 5)
+        self.assertEqual([s[0] for s in segments], [0,20,40,60,80])
+        self.assertEqual([s[-1] for s in segments], [20,40,60,80,100])
+        self.assertEqual(split_span_graph([50,50]), [[50]*7]*5)

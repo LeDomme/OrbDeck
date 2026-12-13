@@ -469,6 +469,36 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         await d._refresh(batch=batch)
         self.assertEqual([batch[i][1]["value"] for i in range(1,6)], list("DRUCK"))
 
+    async def test_multi_orb_graph_shared_history_atomic_and_fallback(self):
+        d = self.dispatcher
+        cfg = {"kind": "span_graph", "entity_id": "sensor.test", "color": "teal",
+               "minimum": 0, "maximum": 100, "graph_auto_scale": False, "graph_minutes": 60}
+        d.slots = {str(i): dict(cfg) for i in range(1, 6)}
+        self.state.state = "72"
+        query = AsyncMock(return_value=[0,100])
+        d.hass.states.get = Mock(return_value=self.state)
+        with patch.object(self.mod, "async_graph_history", query):
+            batch = {}
+            await d._refresh(batch=batch)
+            self.assertEqual(query.await_count, 1)
+            self.assertEqual(d.hass.states.get.call_count, 1)
+            self.assertTrue(all(action == "set_span_graph_widget" for action, _ in batch.values()))
+            self.assertEqual([batch[i][1]["samples"][0] for i in range(1,6)], [0,20,40,60,80])
+            self.assertEqual([batch[i][1]["samples"][-1] for i in range(1,6)], [20,40,60,80,100])
+            self.assertEqual(batch[3][1]["value"], "72.0")
+            await d._apply_widget_scene(30)
+            self.assertEqual(query.await_count, 1)
+            action, payload = d._call.await_args.args
+            self.assertEqual(action, "set_widget_scene")
+            self.assertEqual(payload["widget_kinds"], ["span_graph"]*5)
+            self.assertEqual(payload["widget_counts"], [7]*5)
+            d.supports_span_graph = lambda: False
+            batch = {}
+            await d._refresh(batch=batch)
+            self.assertEqual(batch[3][0], "set_graph_widget")
+            self.assertEqual(batch[3][1]["samples"], [0,100])
+            self.assertTrue(all(batch[i][1]["mode"] == "blank" for i in (1,2,4,5)))
+
 
 if __name__ == "__main__":
     unittest.main()

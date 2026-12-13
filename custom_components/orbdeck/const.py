@@ -4,8 +4,8 @@ DOMAIN = "orbdeck"
 CONF_PREFIX = "prefix"
 CONF_SLOTS = "slots"
 CONF_ROTATION_ENABLED = "rotation_enabled"
-KINDS = ("disabled", "sensor", "gauge", "progress", "status", "graph", "weather", "date", "calendar", "large", "span_progress", "span_text", "span_value")
-MULTI_ORB_KINDS = ("span_progress", "span_text", "span_value")
+KINDS = ("disabled", "sensor", "gauge", "progress", "status", "graph", "weather", "date", "calendar", "large", "span_progress", "span_text", "span_value", "span_graph")
+MULTI_ORB_KINDS = ("span_progress", "span_text", "span_value", "span_graph")
 COLORS = ("teal", "green", "amber", "red", "blue", "white")
 REQUIRED_ACTIONS = (
     "set_widget_style", "set_graph_widget", "clear_widget",

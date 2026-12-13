@@ -476,6 +476,23 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness, int 
     draw_widget_text(d,slot.unit,GAUGE_UNIT,muted);
     return;
   }
+  if (slot.kind == WidgetKind::SPAN_GRAPH) {
+    d.line(18,158,222,158,track);
+    for (int i = 1; i < slot.sample_count; ++i) {
+      const int x0 = 18 + 204*(i-1)/(slot.sample_count-1);
+      const int x1 = 18 + 204*i/(slot.sample_count-1);
+      const int y0 = 156 - 82*slot.samples[i-1]/100;
+      const int y1 = 156 - 82*slot.samples[i]/100;
+      d.line(x0,y0,x1,y1,accent);
+      d.line(x0,y0+1,x1,y1+1,accent);
+    }
+    if (panel == 2) {
+      draw_widget_text(d,slot.label,WEATHER_LABEL,muted);
+      draw_widget_text(d,slot.value,{164,192,4,160},white);
+      draw_widget_text(d,slot.unit,WEATHER_UNIT,muted);
+    }
+    return;
+  }
   if (slot.kind == WidgetKind::GRAPH) {
     draw_widget_text(d,slot.label,GRAPH_LABEL,accent);
     draw_widget_text(d,slot.value,has_unit ? GRAPH_VALUE : GRAPH_VALUE_ONLY,white);

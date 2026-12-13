@@ -112,7 +112,7 @@ def normalize_slot(data):
         return None, "invalid_graph_settings"
     if not math.isfinite(minimum) or not math.isfinite(maximum):
         return None, "invalid_range"
-    if (kind in ("gauge", "progress", "span_progress") or (kind == "graph" and not auto)) and (
+    if (kind in ("gauge", "progress", "span_progress") or (kind in ("graph", "span_graph") and not auto)) and (
         maximum <= minimum or not math.isfinite(maximum - minimum)
     ):
         return None, "invalid_range"
@@ -167,7 +167,7 @@ def normalize_slot(data):
         **({"weather_period": weather_period} if kind == "weather" and weather_period != "current" else {}),
         "entity_id": data["entity_id"],
         "label": data.get("label", ""),
-        "unit": "" if kind in MULTI_ORB_KINDS else data.get("unit", ""),
+        "unit": "" if kind in ("span_progress", "span_text", "span_value") else data.get("unit", ""),
         "color": base,
         "decimals": 0 if kind == "span_progress" else int(decimals),
         "minimum": minimum,

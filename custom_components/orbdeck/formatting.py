@@ -129,3 +129,16 @@ def history_samples(changes, start, end, minimum, maximum, count=32, auto_scale=
         raw_history_samples(changes, start, end, count),
         minimum, maximum, auto_scale,
     )
+
+
+def split_span_graph(samples):
+    """Resample one normalized curve to 31 points, sharing adjacent endpoints."""
+    if len(samples) < 2:
+        return []
+    last = len(samples) - 1
+    points = []
+    for i in range(31):
+        left, fraction = divmod(i * last, 30)
+        right = min(left + 1, last)
+        points.append((samples[left] * (30 - fraction) + samples[right] * fraction + 15) // 30)
+    return [points[i:i + 7] for i in range(0, 30, 6)]

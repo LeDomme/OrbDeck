@@ -87,11 +87,11 @@ def _rule_selector(status):
 
 def _slot_schema(values):
     active = {"field": "kind", "operator": "not_eq", "value": "disabled"}
-    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "calendar", "large", "span_progress", "span_text", "span_value"]}
-    unit_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "large"]}
-    numeric = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "graph", "weather", "large", "span_progress", "span_value"]}
-    ranged = {"field": "kind", "operator": "in", "value": ["gauge", "progress", "graph", "span_progress"]}
-    graph = {"field": "kind", "value": "graph"}
+    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "calendar", "large", "span_progress", "span_text", "span_value", "span_graph"]}
+    unit_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "large", "span_graph"]}
+    numeric = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "graph", "weather", "large", "span_progress", "span_value", "span_graph"]}
+    ranged = {"field": "kind", "operator": "in", "value": ["gauge", "progress", "graph", "span_progress", "span_graph"]}
+    graph = {"field": "kind", "operator": "in", "value": ["graph", "span_graph"]}
     status = {"field": "kind", "value": "status"}
     required = data_entry_flow.Required
     optional = data_entry_flow.Optional

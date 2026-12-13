@@ -266,7 +266,8 @@
         "large": "Large value",
         "span_progress": "Multi-Orb Progress",
         "span_text": "Multi-Orb Text",
-        "span_value": "Multi-Orb Value"
+        "span_value": "Multi-Orb Value",
+        "span_graph": "Multi-Orb Graph"
       }
     },
     "color": {

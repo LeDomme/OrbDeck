@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 5 — Multi-Orb Graph
+
+- Add one five-panel graph with shared Recorder history, one scale, equal time segments and matched adjacent endpoint heights. Center shows current value and unit.
+- Reuse existing graph buffers and atomic scene transport; add a capability action with center-only fallback. Keep independent graph widgets and saved scene IDs unchanged.
+- Match browser rendering and share graph controls, validation and scene export/import. Host regression, firmware build and physical acceptance pending.
+
 ## 0.6.0 beta 4 — Multi-Orb Text marquee
 
 - Raise static and dynamic Multi-Orb Text to 32 glyphs. Automatically scroll longer messages one glyph every 500 ms with a three-space gap; preserve short centered text.

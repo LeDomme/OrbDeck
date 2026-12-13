@@ -41,10 +41,10 @@ async function ensureColorWheel(){
   await wheelLoad;
 }
 const EMPTY_LABELS = {no_data:"NO DATA",blank:"",disabled:"DISABLED"};
-const KINDS = ["disabled","sensor","gauge","progress","status","graph","weather","date","calendar","large","span_progress","span_text","span_value"];
-const MULTI_ORB_KINDS=["span_progress","span_text","span_value"];
+const KINDS = ["disabled","sensor","gauge","progress","status","graph","weather","date","calendar","large","span_progress","span_text","span_value","span_graph"];
+const MULTI_ORB_KINDS=["span_progress","span_text","span_value","span_graph"];
 const PERIODS = [15,30,60,180,360,720,1440];
-const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar",large:"Large value",span_progress:"Multi-Orb Progress",span_text:"Multi-Orb Text",span_value:"Multi-Orb Value"};
+const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar",large:"Large value",span_progress:"Multi-Orb Progress",span_text:"Multi-Orb Text",span_value:"Multi-Orb Value",span_graph:"Multi-Orb Graph"};
 const UNIT_GROUPS = [
   ["Temperature", ["°C","°F","K"]],
   ["Power & energy", ["W","kW","MW","Wh","kWh","MWh","BTU/h","BTU"]],
@@ -211,7 +211,7 @@ function display(slot, state) {
   let color=slot.color;
   // A fresh draft with unavailable input has never dispatched a value.
   // Hardware can retain a previous value until TTL expires; the draft does not.
-  if(raw==null||raw==="unknown"||raw==="unavailable"||(["gauge","progress","graph","weather","span_progress"].includes(slot.kind)&&number===null))
+  if(raw==null||raw==="unknown"||raw==="unavailable"||(["gauge","progress","graph","weather","span_progress","span_graph"].includes(slot.kind)&&number===null))
     return {empty:"NO DATA"};
   let val=valueText(rawValue,slot.decimals);
   if(slot.kind==="status") {
@@ -288,6 +288,14 @@ function normalizedPreviewHistory(samples,slot) {
   }
   return samples.map(v=>percentValue(v,lo,hi));
 }
+function splitSpanGraph(samples){
+  if(samples.length<2)return [];
+  const last=samples.length-1,points=Array.from({length:31},(_,i)=>{
+    const left=idiv(i*last,30),fraction=(i*last)%30,right=Math.min(left+1,last);
+    return idiv(samples[left]*(30-fraction)+samples[right]*fraction+15,30);
+  });
+  return Array.from({length:5},(_,i)=>points.slice(i*6,i*6+7));
+}
 // Draw an unscaled logical 240x240 display. CSS clips it to the round panel.
 function spanSegment(total,slot){return Math.max(0,Math.min(100,total*5-(slot-1)*100));}
 function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotIndex=1) {
@@ -333,6 +341,18 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotInd
     text(v.unit,"GAUGE_UNIT",muted);
     return;
   }
+  if(kind==="span_graph"){
+    const segment=splitSpanGraph(normalizedSamples)[slotIndex-1];
+    if(!segment){if(slotIndex===3){text(v.label,"WIDGET_LABEL",accent);text(v.value,hasUnit?"WIDGET_VALUE":"WIDGET_VALUE_ONLY",white);text(v.unit,"WIDGET_UNIT",muted);}else p.rect(0,0,240,240,"#000000");return;}
+    p.line(18,158,222,158,track);
+    for(let i=1;i<segment.length;i++){
+      const x0=18+idiv(204*(i-1),segment.length-1),x1=18+idiv(204*i,segment.length-1);
+      const y0=156-idiv(82*segment[i-1],100),y1=156-idiv(82*segment[i],100);
+      p.line(x0,y0,x1,y1,accent);p.line(x0,y0+1,x1,y1+1,accent);
+    }
+    if(slotIndex===3){text(v.label,"WEATHER_LABEL",muted);drawPixelText(p,v.value||"",[164,192,4,160],white);text(v.unit,"WEATHER_UNIT",muted);}
+    return;
+  }
   if(kind==="graph"){
     text(v.label,"GRAPH_LABEL",accent);
     text(v.value,hasUnit?"GRAPH_VALUE":"GRAPH_VALUE_ONLY",white);
@@ -367,7 +387,7 @@ class GraphPreviewHistory {
   update(slots,states,request,onUpdate,now=Date.now()){
     const active=new Map();
     for(const slot of Object.values(slots)){
-      if(slot.kind!=="graph"||!validEntityId(slot.entity_id))continue;
+      if(!["graph","span_graph"].includes(slot.kind)||!validEntityId(slot.entity_id))continue;
       const minutes=Number(slot.graph_minutes);
       if(!PERIODS.includes(minutes))continue;
       const number=displayNumber(states[slot.entity_id]?.state);
@@ -578,7 +598,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   entityField(parent,s){
     const wrap=el("div",undefined,"field full");parent.append(wrap);
-    const numeric=["gauge","progress","graph","span_progress","span_value"].includes(s.kind);
+    const numeric=["gauge","progress","graph","span_progress","span_value","span_graph"].includes(s.kind);
     const onlyNumeric=this.numericOnly.get(this.selectedSlot)??numeric;
     const host=el("div");wrap.append(host);
     const mount=()=>{
@@ -786,6 +806,7 @@ class OrbDeckEditor extends HTMLElement {
       this.numericOnly.delete(this.selectedSlot);this.change();this.render();
     }),"Choose how this orb displays data.",true);
     if(s.kind==="span_value")fields.append(el("p","One digit or punctuation glyph per orb, right aligned. Precision is reduced to fit; overflow shows OVFL. No unit.","helper full"));
+    if(s.kind==="span_graph")fields.append(el("p","One history curve across five orbs, shared scale and color. The middle shows the current value and unit.","helper full"));
     if(s.kind==="span_progress")fields.append(el("p","All five orbs share this source and color. The center shows the normalized percentage (Minimum = 0%, Maximum = 100%).","helper full"));
     // Capabilities are device-specific; the shared draft is not tied to hardware.
     if(s.kind==="disabled"){
@@ -807,12 +828,12 @@ class OrbDeckEditor extends HTMLElement {
       this.entityField(fields,s);
       if(s.kind==="weather")this.field(fields,"Weather period",this.selectControl(WEATHER_PERIODS,s.weather_period||"current",v=>{s.weather_period=v;this.change();this.render();}),"Daily forecast temperature, if the selected weather entity supports it.");
       if(s.kind!=="span_value")this.field(fields,s.kind==="large"?"Fallback label":"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:s.kind==="weather"?(s.weather_period&&s.weather_period!=="current"?"Auto from forecast day":"Auto from weather condition"):"Auto from entity name"}),s.kind==="large"?"Shown only when stale or on older firmware.":"Text above the value (max. 10 glyphs). Leave blank to use the entity name, weather condition or forecast day.");
-      if(!MULTI_ORB_KINDS.includes(s.kind))this.unitField(fields,s);
+      if(!MULTI_ORB_KINDS.includes(s.kind)||s.kind==="span_graph")this.unitField(fields,s);
       if(s.kind==="sensor")this.field(fields,"Symbol",this.selectControl(WIDGET_ICON_CHOICES,s.icon||"none",v=>{s.icon=v;this.change();}),"Optional symbol, using the configured accent and threshold colors.");
       this.field(fields,"Base accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Used when no color or status rule matches.");
       if(s.kind!=="status"&&s.kind!=="span_progress")this.decimalField(fields,s);
-      if(["gauge","progress","graph","span_progress"].includes(s.kind))for(const [key,title] of [["minimum","Minimum"],["maximum","Maximum"]])this.field(fields,title,this.input(s[key],v=>{s[key]=v;this.change();},"number",{step:"any"}));
-      if(s.kind==="graph"){
+      if(["gauge","progress","graph","span_progress","span_graph"].includes(s.kind))for(const [key,title] of [["minimum","Minimum"],["maximum","Maximum"]])this.field(fields,title,this.input(s[key],v=>{s[key]=v;this.change();},"number",{step:"any"}));
+      if(["graph","span_graph"].includes(s.kind)){
         const scale=el("div",undefined,"field");scale.append(el("span","Graph scaling"));
         const check=el("label",undefined,"check-row scale-row");
         check.append(this.input(s.graph_auto_scale,v=>{s.graph_auto_scale=v;this.change();},"checkbox"),el("span","Auto scale"));
@@ -850,8 +871,8 @@ class OrbDeckEditor extends HTMLElement {
     const marqueeStep=marqueeSlot?.kind==="span_text"?this.marqueeStep(marqueeSlot,this._hass.states?.[marqueeSlot.entity_id]):0;
     this.lastMarqueeStep=marqueeStep;
     for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)],state=this.weatherPreview.state(s,this._hass.states?.[s.entity_id]);
-      const samples=s.kind==="graph"?this.previewHistory.values(s):[];
-      if(s.kind==="graph"&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
+      const samples=["graph","span_graph"].includes(s.kind)?this.previewHistory.values(s):[];
+      if((s.kind==="graph"||(s.kind==="span_graph"&&i===3))&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
       if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),"sensor");
       else if(s.kind==="calendar")drawWidgetRaster(this.canvases[i-1].getContext("2d"),calendarDisplay(s,state,this._hass.config?.time_zone),"sensor");
       else if(["span_text","span_value"].includes(s.kind))drawWidgetRaster(this.canvases[i-1].getContext("2d"),multiOrbDisplay(s,state,i,marqueeStep),"large");

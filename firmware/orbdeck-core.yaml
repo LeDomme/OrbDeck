@@ -221,6 +221,22 @@ api:
         - script.execute:
             id: render_clock
             force: false
+    - action: set_span_graph_widget
+      variables:
+        slot: int
+        label: string
+        value: string
+        unit: string
+        color: string
+        ttl_s: int
+        samples: int[]
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().set_graph(slot, label, value, unit, color, ttl_s, samples, millis(), true))
+              ESP_LOGW("orbdeck", "Rejected Multi-Orb Graph update");
+        - script.execute:
+            id: render_clock
+            force: false
     - action: set_graph_widget
       variables:
         slot: int

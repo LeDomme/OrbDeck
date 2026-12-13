@@ -6,7 +6,7 @@
 
 namespace orbdeck {
 
-enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE };
+enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE, SPAN_GRAPH };
 inline constexpr size_t MAX_GRAPH_SAMPLES = 32;
 inline constexpr uint32_t MARQUEE_STEP_MS = 500;
 inline constexpr size_t MARQUEE_GAP = 3;
@@ -123,7 +123,7 @@ class WidgetState {
 
   template<typename String, typename Samples>
   bool set_graph(int32_t slot, const String &label, const String &value, const String &unit,
-                 const String &color, int32_t ttl_s, const Samples &samples, uint32_t now) {
+                 const String &color, int32_t ttl_s, const Samples &samples, uint32_t now, bool spanning = false) {
     if (samples.size() < 2 || samples.size() > MAX_GRAPH_SAMPLES) return false;
     uint8_t points[MAX_GRAPH_SAMPLES] = {};
     for (size_t i = 0; i < samples.size(); ++i) {
@@ -131,7 +131,7 @@ class WidgetState {
       points[i] = static_cast<uint8_t>(samples[i]);
     }
     return set_impl(slot, label, value, unit, -1, color, ttl_s, now,
-                    WidgetKind::GRAPH, points, samples.size());
+                    spanning ? WidgetKind::SPAN_GRAPH : WidgetKind::GRAPH, points, samples.size());
   }
 
  private:
@@ -230,16 +230,16 @@ class WidgetState {
     for (size_t i = 0; i < 5; ++i) {
       if (counts[i] < 0 || counts[i] > static_cast<int32_t>(MAX_GRAPH_SAMPLES)) return false;
       const auto count = static_cast<size_t>(counts[i]);
-      if (offset + count > samples.size() || (kinds[i] != "graph" && count != 0)) return false;
+      if (offset + count > samples.size() || (kinds[i] != "graph" && kinds[i] != "span_graph" && count != 0)) return false;
       const int slot = static_cast<int>(i + 1);
       const auto &kind = kinds[i];
       bool ok;
       if (kind == "clear") ok = next.clear(slot);
       else if (kind.compare(0, 6, "empty:") == 0)
         ok = next.set_empty(slot, kind.substr(6), values[i], ttl_s, now);
-      else if (kind == "graph") {
+      else if (kind == "graph" || kind == "span_graph") {
         std::vector<int32_t> points(samples.begin() + offset, samples.begin() + offset + count);
-        ok = next.set_graph(slot, labels[i], values[i], units[i], colors[i], ttl_s, points, now);
+        ok = next.set_graph(slot, labels[i], values[i], units[i], colors[i], ttl_s, points, now, kind == "span_graph");
       } else {
         ok = next.set_styled(slot, kind, labels[i], values[i], units[i],
                              progress[i], colors[i], ttl_s, now);

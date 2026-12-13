@@ -143,6 +143,28 @@ int main() {
   assert(!styles.get(0).fresh);
   assert(styles.clear(1));
   assert(styles.get(0).sample_count == 0);
+  WidgetState span_graph;
+  const std::string graph_label = "TEMP", graph_value = "21", graph_unit = "C", graph_color = "teal";
+  assert(span_graph.set_graph(1, graph_label, graph_value, graph_unit, graph_color, 60,
+                              std::vector<int>{0,10,20,30,40,50,60}, 0, true));
+  assert(span_graph.get(0).kind == WidgetKind::SPAN_GRAPH);
+  assert(span_graph.get(0).sample_count == 7 && span_graph.get(0).samples[6] == 60);
+  assert(!span_graph.set_graph(1, graph_label, graph_value, graph_unit, graph_color, 60,
+                               std::vector<int>{0,101}, 0, true));
+  assert(span_graph.get(0).samples[6] == 60);
+  {
+    std::vector<std::string> kinds(5,"span_graph"), labels(5,graph_label),
+        values(5,graph_value), units(5,graph_unit), colors(5,graph_color);
+    std::vector<int> progress(5,-1), counts(5,7), points(35,50);
+    assert(span_graph.set_scene(kinds,labels,values,units,colors,progress,counts,points,60,1));
+    for (int i=0;i<5;++i) {
+      assert(span_graph.get(i).kind == WidgetKind::SPAN_GRAPH);
+      assert(span_graph.get(i).sample_count == 7);
+    }
+    points[34] = 101;
+    assert(!span_graph.set_scene(kinds,labels,values,units,colors,progress,counts,points,60,2));
+    assert(span_graph.get(4).samples[6] == 50);
+  }
   WidgetState extended;
   auto rgb = [&](std::string color) {
     return extended.set(1, std::string("TEMP"), std::string("12"), std::string("C"),
