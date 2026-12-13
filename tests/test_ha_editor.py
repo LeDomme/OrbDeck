@@ -221,7 +221,7 @@ class EditorTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "same settings"):
                 editor.save_layout(options, key, "Multi", slots)
         self.assertIsNotNone(editor.normalize_slot({"kind": "span_text", "label": ""})[1])
-        self.assertIsNotNone(editor.normalize_slot({"kind": "span_text", "label": "TOOLONG"})[1])
+        self.assertIsNotNone(editor.normalize_slot({"kind": "span_text", "label": "A" * 33})[1])
         self.assertIsNotNone(editor.normalize_slot({"kind": "span_value"})[1])
         self.assertEqual(multi_orb_chars("OK"), " OK  ")
         self.assertEqual(multi_orb_chars("READY NOW"), "READY")
@@ -230,3 +230,13 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(multi_orb_chars("-42", numeric=True), "  -42")
         self.assertEqual(multi_orb_chars("123456", numeric=True), " OVFL")
         self.assertIsNone(multi_orb_chars("unavailable", numeric=True))
+
+    def test_long_static_multi_orb_text_roundtrip(self):
+        from orbdeck_editor_test.options import slot_form_values
+        cfg, error = editor.normalize_slot({"kind": "span_text", "label": "Druck fertig"})
+        self.assertIsNone(error)
+        self.assertEqual(cfg["label"], "DRUCK FERTIG")
+        slots = {str(i): slot_form_values(cfg) for i in range(1, 6)}
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "Long text", "slots": slots}})
+        self.assertEqual(editor.import_scene_draft({}, raw)["slots"], slots)

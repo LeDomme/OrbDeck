@@ -65,12 +65,12 @@ def normalize_slot(data):
             return None, "invalid_entity_id"
         label = data.get("label", "")
         if not isinstance(label, str) or (not entity and (
-                not label.strip() or len(label) > 5)):
+                not label.strip() or len(label) > 32)):
             return None, "invalid_multi_text"
         color = normalize_color(data.get("color", "teal"))
         if color is None:
             return None, "invalid_color"
-        return {"kind": kind, "entity_id": entity, "label": "" if entity else pixel_text(label, 5),
+        return {"kind": kind, "entity_id": entity, "label": "" if entity else pixel_text(label, 32),
                 "color": color}, None
     if kind not in KINDS or not data.get("entity_id"):
         return None, "entity_required"

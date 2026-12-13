@@ -451,6 +451,24 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(batch[3][1]["mode"], "no_data")
         self.assertTrue(all(batch[i][1]["mode"] == "blank" for i in (1, 2, 4, 5)))
 
+    async def test_marquee_delivery_and_older_firmware(self):
+        d = self.dispatcher
+        cfg = {"kind": "span_text", "entity_id": "", "label": "DRUCK FERTIG", "color": "teal"}
+        d.slots = {str(i): dict(cfg) for i in range(1, 6)}
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertTrue(all(action == "set_marquee_widget" and p["value"] == "DRUCK FERTIG"
+                            for action, p in batch.values()))
+        await d._apply_widget_scene(30)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_widget_scene")
+        self.assertEqual(payload["widget_kinds"], ["marquee"] * 5)
+        self.assertEqual(payload["widget_values"], ["DRUCK FERTIG"] * 5)
+        d.supports_marquee = lambda: False
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual([batch[i][1]["value"] for i in range(1,6)], list("DRUCK"))
+
 
 if __name__ == "__main__":
     unittest.main()

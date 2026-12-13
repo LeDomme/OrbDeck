@@ -119,6 +119,23 @@ api:
         - script.execute:
             id: render_clock
             force: false
+    - action: set_marquee_widget
+      variables:
+        slot: int
+        kind: string
+        label: string
+        value: string
+        unit: string
+        progress: int
+        color: string
+        ttl_s: int
+      then:
+        - lambda: |-
+            if (kind != "marquee" || !orbdeck::widget_state().set_styled(slot, kind, label, value, unit, progress, color, ttl_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected marquee widget update");
+        - script.execute:
+            id: render_clock
+            force: false
     - action: set_span_progress_widget
       variables:
         slot: int
@@ -978,7 +995,7 @@ script:
           }
           if (face == orbdeck::WIDGET_FACE) {
             for (int i = 0; i < 5; ++i)
-              next.widgets[i] = orbdeck::widget_state().get(i);
+              next.widgets[i] = orbdeck::widget_state().render_slot(i, tick);
           }
           orbdeck::clock_frame() = next;
           static int last_layer = -1;

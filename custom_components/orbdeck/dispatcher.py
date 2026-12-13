@@ -99,6 +99,9 @@ class OrbDeckDispatcher:
     def supports_icon_widgets(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_icon_widget")
 
+    def supports_marquee(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_marquee_widget")
+
     def supports_span_progress(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_span_progress_widget")
 
@@ -528,8 +531,15 @@ class OrbDeckDispatcher:
                         _, color = resolve_style(cfg, raw, finite_number(raw))
                     if not self.supports_extended_widgets():
                         color = legacy_color(color)
-                    multi_source = (chars, color)
-                chars, color = multi_source
+                    text = pixel_text(raw, 32) if kind == "span_text" and chars is not None else ""
+                    multi_source = (chars, color, text)
+                chars, color, text = multi_source
+                if len(text) > 5 and self.supports_marquee():
+                    self._cleared.discard(slot)
+                    await send("set_marquee_widget", {"slot": slot, "kind": "marquee",
+                               "label": "TEXT", "value": text, "unit": "", "color": color,
+                               "progress": -1, "ttl_s": TTL_SECONDS})
+                    continue
                 char = chars[slot - 1] if chars is not None else " "
                 if char == " ":
                     if self.supports_extended_widgets():

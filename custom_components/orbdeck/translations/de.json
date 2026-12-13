@@ -225,7 +225,7 @@
       "invalid_graph_settings": "Wähle einen gültigen Verlauf und eine gültige Skalierung.",
       "invalid_range": "Maximum muss größer als Minimum sein; beide Werte müssen endlich sein.",
       "invalid_spanning_scene": "Multi-Orb Widgets benötigen identische Einstellungen auf allen fünf Orbs. Verwende den visuellen Designer.",
-      "invalid_multi_text": "Gib einen statischen Text mit 1 bis 5 Zeichen ein oder wähle eine Entität.",
+      "invalid_multi_text": "Gib einen statischen Text mit 1 bis 32 Zeichen ein oder wähle eine Entität.",
       "invalid_thresholds": "Der Grenzwert muss endlich sein.",
       "invalid_status_states": "Zustände müssen eindeutig und nicht leer sein.",
       "reserved_status": "unknown und unavailable sind für die Behandlung fehlender Daten reserviert.",

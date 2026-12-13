@@ -6,8 +6,10 @@
 
 namespace orbdeck {
 
-enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS };
+enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE };
 inline constexpr size_t MAX_GRAPH_SAMPLES = 32;
+inline constexpr uint32_t MARQUEE_STEP_MS = 500;
+inline constexpr size_t MARQUEE_GAP = 3;
 
 // Bounded volatile data; never persist live sensor values.
 struct WidgetSlot {
@@ -86,6 +88,21 @@ class WidgetState {
   bool set_styled(int32_t slot, const String &kind, const String &label, const String &value,
                   const String &unit, int32_t progress, const String &color,
                   int32_t ttl_s, uint32_t now) {
+    if (kind == "marquee") {
+      // The graph buffer is unused by this kind and stores decoded glyphs.
+      char text[MAX_GRAPH_SAMPLES + 1] = {};
+      if (progress != -1 || !unit.empty() || !copy_widget_text(text, value, false))
+        return false;
+      const size_t count = std::strlen(text);
+      if (count <= 5 || slot < 1 || slot > 5) return false;
+      const auto revision = slots_[slot - 1].revision;
+      const bool ok = set_impl(slot, label, String("-"), unit, progress, color, ttl_s, now,
+                               WidgetKind::MARQUEE,
+                               reinterpret_cast<const uint8_t *>(text), count);
+      // The first panel establishes the shared phase. A TTL refresh is not a restart.
+      if (ok && slot == 1 && slots_[0].revision != revision) marquee_start_ = now;
+      return ok;
+    }
     WidgetKind type;
     if (kind == "sensor") type = WidgetKind::SENSOR;
     else if (kind == "gauge") type = WidgetKind::GAUGE;
@@ -243,8 +260,31 @@ class WidgetState {
     }
   }
   const WidgetSlot &get(int index) const { return slots_[index]; }
+  WidgetSlot render_slot(int index, uint32_t now) const {
+    WidgetSlot frame = slots_[index];
+    if (frame.kind != WidgetKind::MARQUEE) return frame;
+    frame.kind = WidgetKind::LARGE;
+    if (!frame.fresh) {
+      // Only the center reports stale data; the remaining panels go black.
+      if (index != 2) {
+        frame.kind = WidgetKind::EMPTY;
+        frame.fresh = true;
+        frame.value[0] = 0;
+      }
+      return frame;
+    }
+    const size_t offset = (uint32_t(now - marquee_start_) / MARQUEE_STEP_MS + index)
+                          % (frame.sample_count + MARQUEE_GAP);
+    const char glyph = offset < frame.sample_count
+        ? static_cast<char>(frame.samples[offset]) : ' ';
+    frame.value[0] = glyph == ' ' ? 0 : glyph;
+    frame.value[1] = 0;
+    if (!frame.value[0]) frame.kind = WidgetKind::EMPTY;
+    return frame;
+  }
  private:
   WidgetSlot slots_[5];
+  uint32_t marquee_start_ = 0;
 };
 
 inline WidgetState &widget_state() {

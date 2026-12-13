@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 4 — Multi-Orb Text marquee
+
+- Raise static and dynamic Multi-Orb Text to 32 glyphs. Automatically scroll longer messages one glyph every 500 ms with a three-space gap; preserve short centered text.
+- Animate locally in the firmware using the existing render cadence and reusable graph storage; TTL renewals do not restart the text. Match browser preview; old firmware shows the first five glyphs.
+- Preserve scene format and rotation transport. Firmware and companion updates required for scrolling. Host regression, firmware compilation and owner validation pending.
+
 ## 0.6.0 beta 3 — Multi-Orb Text and Value
 
 - Add five-panel text (static or entity state) and numeric layouts with shared settings, blank padding, five-glyph bounds and matching preview.

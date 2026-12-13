@@ -110,7 +110,7 @@ def _slot_schema(values):
             selector.SelectSelector({"options": list(DATE_LANGUAGES), "translation_key": "date_language"}),
         required("weather_period", default=values.get("weather_period", "current"), visible={"field": "kind", "value": "weather"}):
             selector.SelectSelector({"options": list(WEATHER_PERIODS), "translation_key": "weather_period"}),
-        optional("label", default=values.get("label", ""), visible=entity_based): vol.All(str, vol.Length(max=10)),
+        optional("label", default=values.get("label", ""), visible=entity_based): vol.All(str, vol.Length(max=32)),
         optional("unit", default=values.get("unit", ""), visible=unit_based): vol.All(str, vol.Length(max=7)),
         required("color", default=values.get("color", rgb_array("teal")), visible=active): _color_selector(),
         required("empty_mode", default=values.get("empty_mode", "no_data"),

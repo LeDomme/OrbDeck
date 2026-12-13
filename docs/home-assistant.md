@@ -203,3 +203,7 @@ In the designer choose Spanning progress (all 5) and confirm. One source, minimu
 ## Multi-Orb Text / Value (0.6.0 beta 3)
 
 Choose Multi-Orb Text with an optional HA entity. Clear the entity to enter static text (one to five characters); longer dynamic states display their first five supported glyphs. Short text is centered. Multi-Orb Value requires a numeric entity; choose decimals and optional threshold colors. Numeric text is right aligned and precision decreases if needed; OVFL indicates overflow, with signs and punctuation consuming individual panels. No unit. Missing data shows NO DATA in the center and blank outer panels. Settings synchronize across all five orbs in the visual designer; the native form requires matching configs (static text is the label). Multi-Orb Progress is the renamed beta 2 widget with identical persisted IDs. No firmware update is needed from beta 2. Host and owner tests pending.
+
+## Multi-Orb Text marquee (0.6.0 beta 4)
+
+Enter up to 32 characters as static text or use an entity state (first 32 supported glyphs). Messages longer than five scroll automatically at two glyphs per second with three spaces between repetitions. Short text remains centered. Update both firmware and companion for marquee support. The device animates locally; HA still supplies updated text on changes and TTL heartbeat. Older firmware displays only the first five glyphs. The browser previews the same sequence locally, not synchronized to device phase. Numeric layouts are unchanged. Firmware and owner validation pending.

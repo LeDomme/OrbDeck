@@ -419,3 +419,7 @@ Append SPAN_PROGRESS to the firmware enum and validate a nonnegative progress ar
 ## 0.6.0 beta 3 — Multi-Orb Text and Value
 
 Add pure five-glyph formatting helpers and mirror them in the designer. One shared configuration is validated in native/editor/import save paths. Existing Large value and blank actions carry the characters with the existing atomic scene transport; no new firmware kind, action, storage or artwork. The visible progress name changes only; stored IDs remain stable. Test mixed scene roundtrip, name retention, centered/right-aligned glyphs, overflow, threshold colors, missing sources and dispatch/rotation. JavaScript syntax and formatter smoke checks passed in isolation; full regression and owner acceptance pending.
+
+## 0.6.0 beta 4 — Multi-Orb Text marquee
+
+The owner marked all twelve beta 3 acceptance checks complete and requested marquee for longer text. Beta 4 reuses graph sample storage for up to 32 decoded text glyphs, uses an unsigned monotonic phase and existing render cadence, and adds capability discovery. Heartbeats renew TTL without resetting the unchanged message. The render snapshot changes only visible glyph/kind, avoiding redundant redraws. Test wrap, TTL, invalid bounds, new text reset, firmware fallback, import/export and live preview. Full automated regression, firmware compilation, static/heap measurements and physical acceptance pending.

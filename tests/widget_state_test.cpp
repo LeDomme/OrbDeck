@@ -76,6 +76,35 @@ int main() {
     assert(span.set_styled(i,std::string("span_progress"),std::string("PRINT"),std::string("72%"),std::string(""),i*20,std::string("teal"),60,0));
   assert(span.get(2).kind == WidgetKind::SPAN_PROGRESS && span.get(2).progress == 60);
   assert(!span.set_styled(3,std::string("span_progress"),std::string("PRINT"),std::string("72%"),std::string(""),-1,std::string("teal"),60,0));
+  WidgetState marquee;
+  auto marquee_update = [&](int slot, std::string text, uint32_t now) {
+    return marquee.set_styled(slot,std::string("marquee"),std::string("TEXT"),text,
+                              std::string(""),-1,std::string("teal"),60,now);
+  };
+  auto window = [&](uint32_t now) {
+    std::string text;
+    for (int i=0; i<5; ++i) {
+      auto frame = marquee.render_slot(i,now);
+      text += frame.value[0] ? frame.value[0] : ' ';
+    }
+    return text;
+  };
+  for(int i=1;i<=5;++i) assert(marquee_update(i,"ABCDEF",1000));
+  assert(window(1000) == "ABCDE");
+  assert(window(1499) == "ABCDE");
+  assert(window(1500) == "BCDEF");
+  assert(window(4000) == "   AB");
+  const auto rev = marquee.get(0).revision;
+  for(int i=1;i<=5;++i) assert(marquee_update(i,"ABCDEF",4500));
+  assert(marquee.get(0).revision == rev);
+  assert(window(4500) == "  ABC");
+  assert(!marquee_update(1,"SHORT",4500));
+  assert(!marquee_update(1,std::string(33,'A'),4500));
+  for(int i=1;i<=5;++i) assert(marquee_update(i,"NEW TEXT",5000));
+  assert(window(5000) == "NEW T");
+  marquee.expire(65000);
+  assert(!marquee.render_slot(2,65000).fresh);
+  assert(marquee.render_slot(0,65000).kind == WidgetKind::EMPTY);
   WidgetState styles;
   auto styled = [&](std::string kind, int progress) {
     return styles.set_styled(1, kind, std::string("CO₂"), std::string("820"),

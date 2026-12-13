@@ -146,10 +146,15 @@ function multiOrbChars(value,numeric=false,decimals=0){
   const left=Math.floor((5-text.length)/2);
   return " ".repeat(left)+text+" ".repeat(5-left-text.length);
 }
-function multiOrbDisplay(s,state,slotIndex){
+function marqueeWindow(text,step){
+  const padded=text+"   ";
+  return Array.from({length:5},(_,i)=>padded[(step+i)%padded.length]).join("");
+}
+function multiOrbDisplay(s,state,slotIndex,step=0){
   const raw=s.entity_id?state?.state:s.label;
   const numeric=s.kind==="span_value";
-  const chars=raw==null||(s.entity_id&&["unknown","unavailable"].includes(raw))?null:multiOrbChars(raw,numeric,s.decimals);
+  let chars=raw==null||(s.entity_id&&["unknown","unavailable"].includes(raw))?null:multiOrbChars(raw,numeric,s.decimals);
+  if(chars!==null&&!numeric){const text=pixel(raw,32);if(text.length>5)chars=marqueeWindow(text,step);}
   if(chars===null)return slotIndex===3?{empty:"NO DATA"}:{blank:true};
   const char=chars[slotIndex-1];
   if(char===" ")return {blank:true};
@@ -449,11 +454,12 @@ class OrbDeckEditor extends HTMLElement {
     this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
-  disconnectedCallback(){this.started=false;clearInterval(this.previewTimer);this.previewHistory.clear();this.weatherPreview.clear();}
+  disconnectedCallback(){this.started=false;clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);this.previewHistory.clear();this.weatherPreview.clear();}
   set narrow(value){this._narrow=value;if(this.menuButton)this.menuButton.narrow=value;}
   ws(type,data={}){return this._hass.callWS({type:"orbdeck/editor/"+type,...data});}
   build(){
     clearInterval(this.previewTimer);this.previewTimer=setInterval(()=>this.redraw(),15000);
+    clearInterval(this.marqueeTimer);this.marqueeTimer=setInterval(()=>{if(this.view==="scenes"&&this.draft?.slots["1"]?.kind==="span_text")this.redrawMarquee();},250);
     this.shadowRoot.replaceChildren();
     const style=el("style");style.textContent=`
       :host{display:block;color:var(--primary-text-color);font-family:var(--paper-font-body1_-_font-family,Roboto,sans-serif);height:100%;overflow:auto}
@@ -562,7 +568,7 @@ class OrbDeckEditor extends HTMLElement {
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{await this.load();}catch(e){this.status(e.message||String(e),true);}}
   async load(preferred,selectedSlot=1){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;const scene=this.scenes.find(s=>s.id===preferred)||this.scenes[0];this.open(scene,scene.id===preferred?selectedSlot:1);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");return true;}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
-  open(scene,selectedSlot=1){this.draft=clone(scene);this.dirty=false;this.setSaveFeedback(null);this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;this.previewHistory.clear();this.weatherPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
+  open(scene,selectedSlot=1){this.marqueeText=null;this.lastMarqueeStep=-1;this.draft=clone(scene);this.dirty=false;this.setSaveFeedback(null);this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;this.previewHistory.clear();this.weatherPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
   change(){const s=this.draft?.slots[String(this.selectedSlot)];if(MULTI_ORB_KINDS.includes(s?.kind)){for(let i=1;i<=5;i++)if(i!==this.selectedSlot)this.draft.slots[String(i)]=clone(s);}this.dirty=true;if(this.saveFeedback){this.setSaveFeedback(null);this.status("Unsaved scene changes.");}this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
   selectControl(choices,value,fn){const s=el("select");for(const [v,label] of choices){const o=el("option",label);o.value=v;s.append(o);}s.value=value;s.addEventListener("change",()=>fn(s.value));return s;}
@@ -775,6 +781,7 @@ class OrbDeckEditor extends HTMLElement {
         if(!window.confirm("Return to independent widgets? The other four orbs will be reset to Disabled in this draft.")){this.render();return;}
         for(let i=1;i<=5;i++)if(i!==this.selectedSlot)this.draft.slots[String(i)]=fresh();
       }
+      if(s.kind==="span_text"&&v!==s.kind)s.label=s.label.slice(0,10);
       s.kind=v;if(["weather","calendar"].includes(v)&&!s.entity_id.startsWith(v+"."))s.entity_id="";
       this.numericOnly.delete(this.selectedSlot);this.change();this.render();
     }),"Choose how this orb displays data.",true);
@@ -786,8 +793,8 @@ class OrbDeckEditor extends HTMLElement {
       if(s.empty_mode==="custom")this.field(fields,"Empty display text",this.input(s.empty_text||"",v=>{s.empty_text=v;this.change();},"text",{maxLength:8}),"Up to eight display glyphs.",true);
     }else if(s.kind==="span_text"){
       this.entityField(fields,s);
-      if(!s.entity_id)this.field(fields,"Static text",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:5,placeholder:"READY"}),"Up to five characters. Leave the source entity empty for static text.",true);
-      else fields.append(el("p","The first five supported glyphs of the entity state are displayed. Clear the entity to use static text.","helper full"));
+      if(!s.entity_id)this.field(fields,"Static text",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:32,placeholder:"DRUCK FERTIG"}),"Up to 32 characters. Text longer than five glyphs scrolls automatically. Leave the source entity empty for static text.",true);
+      else fields.append(el("p","Up to 32 supported glyphs of the entity state are displayed; longer than five scroll automatically. Clear the entity to use static text.","helper full"));
       this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Shared color for all five orbs.");
     }else if(s.kind==="calendar"){
       this.entityField(fields,s);
@@ -819,6 +826,19 @@ class OrbDeckEditor extends HTMLElement {
     }
     const actions=el("div",undefined,"actions");this.saveNotice=el("div","","save-notice");this.saveNotice.setAttribute("role","status");this.saveNotice.setAttribute("aria-live","polite");this.saveNotice.hidden=true;actions.append(this.saveNotice);this.saveButton=this.button("Save scene",()=>this.save(),true);this.saveButton.disabled=this.busy||!this.dirty;actions.append(this.saveButton,this.button("Reload / discard",()=>{if(!this.busy&&this.allowDiscard())this.load(this.draft.id);}));actions.append(el("span","Changes are applied only after saving.","helper"));this.content.append(actions);this.syncSaveFeedback();this.redraw();
   }
+  marqueeStep(s,state){
+    const text=pixel(s.entity_id?state?.state:s.label,32);
+    if(this.marqueeText!==text){this.marqueeText=text;this.marqueeStarted=Date.now();}
+    return Math.max(0,Math.floor((Date.now()-(this.marqueeStarted||Date.now()))/500));
+  }
+  redrawMarquee(){
+    if(!this.canvases||!this._hass)return;
+    const s=this.draft.slots["1"],state=this._hass.states?.[s.entity_id];
+    const step=this.marqueeStep(s,state);
+    if(this.lastMarqueeStep===step)return;
+    this.lastMarqueeStep=step;
+    for(let i=1;i<=5;i++)drawWidgetRaster(this.canvases[i-1].getContext("2d"),multiOrbDisplay(s,state,i,step),"large");
+  }
   redraw(){
     if(this.view!=="scenes"||!this.draft||!this.canvases||!this._hass)return;
     if(this.autoUnitOption){const s=this.draft.slots[String(this.selectedSlot)];this.autoUnitOption.textContent="Auto from entity ("+(this._hass.states?.[s.entity_id]?.attributes?.[s.kind==="weather"?"temperature_unit":"unit_of_measurement"]||"no unit")+")";}
@@ -826,12 +846,15 @@ class OrbDeckEditor extends HTMLElement {
       (entity_id,minutes)=>this.ws("history",{entity_id,minutes}),()=>{if(this.started)this.redraw();});
     if(this.started)this.weatherPreview.update(this.draft.slots,this._hass.states||{},entity_id=>this.ws("forecast",{entity_id}),()=>{if(this.started)this.redraw();});
     const sources=[];
+    const marqueeSlot=this.draft.slots["1"];
+    const marqueeStep=marqueeSlot?.kind==="span_text"?this.marqueeStep(marqueeSlot,this._hass.states?.[marqueeSlot.entity_id]):0;
+    this.lastMarqueeStep=marqueeStep;
     for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)],state=this.weatherPreview.state(s,this._hass.states?.[s.entity_id]);
       const samples=s.kind==="graph"?this.previewHistory.values(s):[];
       if(s.kind==="graph"&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
       if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),"sensor");
       else if(s.kind==="calendar")drawWidgetRaster(this.canvases[i-1].getContext("2d"),calendarDisplay(s,state,this._hass.config?.time_zone),"sensor");
-      else if(["span_text","span_value"].includes(s.kind))drawWidgetRaster(this.canvases[i-1].getContext("2d"),multiOrbDisplay(s,state,i),"large");
+      else if(["span_text","span_value"].includes(s.kind))drawWidgetRaster(this.canvases[i-1].getContext("2d"),multiOrbDisplay(s,state,i,marqueeStep),"large");
       else draw(this.canvases[i-1],s,state,samples,i);
     }
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");

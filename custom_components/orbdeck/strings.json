@@ -225,7 +225,7 @@
       "invalid_graph_settings": "Select a valid history period and automatic scale setting.",
       "invalid_range": "Maximum must be greater than minimum; both must be finite.",
       "invalid_spanning_scene": "Multi-Orb widgets require identical settings on all five orbs. Use the visual designer.",
-      "invalid_multi_text": "Enter 1–5 characters of static text or choose an entity.",
+      "invalid_multi_text": "Enter 1–32 characters of static text or choose an entity.",
       "invalid_thresholds": "Threshold must be finite.",
       "invalid_status_states": "States must be distinct and non-empty.",
       "reserved_status": "unknown and unavailable are reserved for missing data handling.",

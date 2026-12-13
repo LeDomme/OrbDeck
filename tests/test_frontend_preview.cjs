@@ -68,6 +68,11 @@ assert.deepEqual(json('multiOrbDisplay({kind:"span_text",entity_id:"",label:"OK"
 assert.equal(run('multiOrbDisplay({kind:"span_text",entity_id:"",label:"OK",color:"teal"},null,2).value'),"O");
 assert.deepEqual(json('multiOrbDisplay({kind:"span_value",entity_id:"sensor.x",color:"teal"},{state:"unavailable"},3)'),{empty:"NO DATA"});
 assert.equal(run('KIND_NAMES.span_progress'),"Multi-Orb Progress");
+assert.equal(run('marqueeWindow("ABCDEF",0)'),"ABCDE");
+assert.equal(run('marqueeWindow("ABCDEF",1)'),"BCDEF");
+assert.equal(run('marqueeWindow("ABCDEF",6)'),"   AB");
+assert.equal(run('marqueeWindow("ABCDEF",9)'),"ABCDE");
+assert.equal(run('multiOrbDisplay({kind:"span_text",entity_id:"",label:"DRUCK FERTIG",color:"teal"},null,1,1).value'),"R");
 assert.deepEqual(json("[1,2,3,4,5].map(i=>spanSegment(0,i))"),[0,0,0,0,0]);
 assert.deepEqual(json("[1,2,3,4,5].map(i=>spanSegment(100,i))"),[100,100,100,100,100]);
 const spanCommands=json('(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"PRINT",percent:72,color:"teal"},"span_progress",[],100,4);return calls;})()');

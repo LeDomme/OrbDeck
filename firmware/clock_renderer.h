@@ -67,7 +67,9 @@ inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float 
 
 inline bool slot_changed(const ClockFrame &a, const ClockFrame &b, int slot) {
   if (a.face == WIDGET_FACE && b.face == WIDGET_FACE)
-    return a.brightness != b.brightness || a.widgets[slot].revision != b.widgets[slot].revision;
+    return a.brightness != b.brightness || a.widgets[slot].revision != b.widgets[slot].revision ||
+           a.widgets[slot].kind != b.widgets[slot].kind ||
+           std::strcmp(a.widgets[slot].value, b.widgets[slot].value) != 0;
   return a.face != b.face || a.brightness != b.brightness || a.color != b.color ||
          a.glyph[slot] != b.glyph[slot] || (slot == 2 && a.ampm != b.ampm);
 }
