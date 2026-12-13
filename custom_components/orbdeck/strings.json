@@ -224,7 +224,8 @@
       "invalid_widget_text": "Label may contain up to 10 characters and unit up to 7.",
       "invalid_graph_settings": "Select a valid history period and automatic scale setting.",
       "invalid_range": "Maximum must be greater than minimum; both must be finite.",
-      "invalid_spanning_scene": "Spanning progress requires identical settings on all five orbs. Use the visual designer.",
+      "invalid_spanning_scene": "Multi-Orb widgets require identical settings on all five orbs. Use the visual designer.",
+      "invalid_multi_text": "Enter 1–5 characters of static text or choose an entity.",
       "invalid_thresholds": "Threshold must be finite.",
       "invalid_status_states": "States must be distinct and non-empty.",
       "reserved_status": "unknown and unavailable are reserved for missing data handling.",
@@ -263,7 +264,9 @@
         "date": "Date",
         "calendar": "Calendar",
         "large": "Large value",
-        "span_progress": "Spanning progress (all 5)"
+        "span_progress": "Multi-Orb Progress",
+        "span_text": "Multi-Orb Text",
+        "span_value": "Multi-Orb Value"
       }
     },
     "color": {

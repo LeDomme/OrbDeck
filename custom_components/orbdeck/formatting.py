@@ -53,6 +53,26 @@ def pixel_value(value, decimals):
     return "--"
 
 
+def multi_orb_chars(value, *, numeric=False, decimals=0):
+    """Five display cells; text centered, numbers right aligned without digit truncation."""
+    if numeric:
+        number = finite_number(value)
+        if number is None:
+            return None
+        text = "OVFL"
+        for precision in range(decimals, -1, -1):
+            candidate = f"{number:.{precision}f}"
+            if len(candidate) <= 5:
+                text = candidate
+                break
+        return text.rjust(5)
+    text = pixel_text(value, 5)
+    if not text:
+        return None
+    left = (5 - len(text)) // 2
+    return " " * left + text + " " * (5 - left - len(text))
+
+
 def percent(value, minimum, maximum):
     """Normalize a numerical sample to the firmware range."""
     if value <= minimum:

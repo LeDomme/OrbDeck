@@ -87,9 +87,9 @@ def _rule_selector(status):
 
 def _slot_schema(values):
     active = {"field": "kind", "operator": "not_eq", "value": "disabled"}
-    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "calendar", "large", "span_progress"]}
+    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "calendar", "large", "span_progress", "span_text", "span_value"]}
     unit_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "large"]}
-    numeric = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "graph", "weather", "large", "span_progress"]}
+    numeric = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "graph", "weather", "large", "span_progress", "span_value"]}
     ranged = {"field": "kind", "operator": "in", "value": ["gauge", "progress", "graph", "span_progress"]}
     graph = {"field": "kind", "value": "graph"}
     status = {"field": "kind", "value": "status"}

@@ -420,6 +420,37 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         await d._refresh(slots={1}, query_history=False, force=False)
         self.assertEqual(d._call.await_count, 2)
 
+    async def test_multi_orb_text_and_value_delivery(self):
+        d = self.dispatcher
+        cfg = {"kind": "span_text", "entity_id": "", "label": "OK", "color": "teal"}
+        d.slots = {str(i): dict(cfg) for i in range(1, 6)}
+        d._subscribe_scene()
+        self.assertEqual(d._entity_slots, {})
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual([batch[i][1].get("value", " ") for i in range(1, 6)], list(" OK  "))
+        self.assertEqual(batch[1][1]["mode"], "blank")
+        self.assertEqual(batch[2][0], "set_large_widget")
+        await d._apply_widget_scene(30)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_widget_scene")
+        self.assertEqual(payload["widget_kinds"], ["empty:blank", "large", "large", "empty:blank", "empty:blank"])
+        cfg = {"kind": "span_value", "entity_id": "sensor.test", "color": "teal",
+               "decimals": 0, "style_rules": [{"threshold": 100, "color": "red"}]}
+        d.slots = {str(i): dict(cfg) for i in range(1, 6)}
+        d._subscribe_scene()
+        self.assertEqual(d._entity_slots, {"sensor.test": {1, 2, 3, 4, 5}})
+        self.state.state = "12458"
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual([batch[i][1]["value"] for i in range(1, 6)], list("12458"))
+        self.assertTrue(all(p["color"] == "red" for _, p in batch.values()))
+        self.state.state = "unavailable"
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual(batch[3][1]["mode"], "no_data")
+        self.assertTrue(all(batch[i][1]["mode"] == "blank" for i in (1, 2, 4, 5)))
+
 
 if __name__ == "__main__":
     unittest.main()

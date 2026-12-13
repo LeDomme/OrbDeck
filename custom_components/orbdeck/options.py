@@ -3,7 +3,7 @@
 import math
 import re
 
-from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS, DATE_LANGUAGES, WIDGET_ICONS
+from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS, DATE_LANGUAGES, WIDGET_ICONS, MULTI_ORB_KINDS
 from .styles import MAX_STYLE_RULES, get_style_rules
 from .colors import normalize_color, rgb_array
 from .formatting import pixel_text
@@ -58,6 +58,20 @@ def normalize_slot(data):
         if color is None:
             return None, "invalid_color"
         return {"kind": "date", "date_language": language, "color": color}, None
+    if kind == "span_text":
+        entity = data.get("entity_id") or ""
+        if not isinstance(entity, str) or (entity and (
+                len(entity) > 255 or not re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", entity))):
+            return None, "invalid_entity_id"
+        label = data.get("label", "")
+        if not isinstance(label, str) or (not entity and (
+                not label.strip() or len(label) > 5)):
+            return None, "invalid_multi_text"
+        color = normalize_color(data.get("color", "teal"))
+        if color is None:
+            return None, "invalid_color"
+        return {"kind": kind, "entity_id": entity, "label": "" if entity else pixel_text(label, 5),
+                "color": color}, None
     if kind not in KINDS or not data.get("entity_id"):
         return None, "entity_required"
     if kind == "calendar":
@@ -153,7 +167,7 @@ def normalize_slot(data):
         **({"weather_period": weather_period} if kind == "weather" and weather_period != "current" else {}),
         "entity_id": data["entity_id"],
         "label": data.get("label", ""),
-        "unit": "" if kind == "span_progress" else data.get("unit", ""),
+        "unit": "" if kind in MULTI_ORB_KINDS else data.get("unit", ""),
         "color": base,
         "decimals": 0 if kind == "span_progress" else int(decimals),
         "minimum": minimum,
@@ -175,9 +189,9 @@ def native_form_values(config):
 
 def valid_spanning_scene(slots):
     """A spanning scene uses one identical configuration across all five slots."""
-    if not any(cfg.get("kind") == "span_progress" for cfg in slots.values()):
+    if not any(cfg.get("kind") in MULTI_ORB_KINDS for cfg in slots.values()):
         return True
     first = slots.get("1")
-    return (first is not None and first.get("kind") == "span_progress"
+    return (first is not None and first.get("kind") in MULTI_ORB_KINDS
             and set(slots) == {"1", "2", "3", "4", "5"}
             and all(cfg == first for cfg in slots.values()))

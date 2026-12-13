@@ -16,7 +16,7 @@ from homeassistant.helpers.event import (
 
 from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, POLL_SECONDS, REQUIRED_ACTIONS,
                     TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS, WIDGET_ICONS)
-from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value
+from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value, multi_orb_chars
 from .history import async_graph_history
 from .weather import async_daily_forecast, FORECAST_LABELS
 from .date_widget import date_fields
@@ -486,6 +486,7 @@ class OrbDeckDispatcher:
         forecasts = dict(zip(forecast_entities, await asyncio.gather(
             *(async_daily_forecast(self.hass, entity) for entity in forecast_entities))))
         today = None
+        multi_source = None
         for slot in selected:
             cfg = self.slots.get(str(slot))
             if cfg and cfg.get("kind") == "disabled" and self.supports_extended_widgets():
@@ -512,8 +513,43 @@ class OrbDeckDispatcher:
                 await send("set_widget_style", {"slot": slot, "kind": "sensor", **fields,
                                                 "color": color, "progress": -1, "ttl_s": TTL_SECONDS})
                 continue
-            state = self.hass.states.get(cfg["entity_id"])
             kind = cfg["kind"]
+            if kind in ("span_text", "span_value"):
+                # One source snapshot for the five panels of this refresh.
+                if multi_source is None:
+                    entity = cfg["entity_id"]
+                    state = self.hass.states.get(entity) if entity else None
+                    raw = state.state if state is not None else (cfg.get("label", "") if not entity else None)
+                    numeric = kind == "span_value"
+                    chars = (multi_orb_chars(raw, numeric=numeric, decimals=cfg.get("decimals", 0))
+                             if raw is not None and (not entity or raw not in ("unknown", "unavailable")) else None)
+                    color = cfg.get("color", "teal")
+                    if numeric and chars is not None:
+                        _, color = resolve_style(cfg, raw, finite_number(raw))
+                    if not self.supports_extended_widgets():
+                        color = legacy_color(color)
+                    multi_source = (chars, color)
+                chars, color = multi_source
+                char = chars[slot - 1] if chars is not None else " "
+                if char == " ":
+                    if self.supports_extended_widgets():
+                        await send("set_empty_widget", {"slot": slot,
+                                   "mode": "no_data" if chars is None and slot == 3 else "blank",
+                                   "empty_text": "", "ttl_s": TTL_SECONDS})
+                    elif slot not in self._cleared:
+                        await clear(slot)
+                        self._cleared.add(slot)
+                        self._sent.pop(slot, None)
+                    continue
+                self._cleared.discard(slot)
+                large = self.supports_large_widgets()
+                await send("set_large_widget" if large else "set_widget_style",
+                           {"slot": slot, "kind": "large" if large else "sensor",
+                            "label": "VALUE" if kind == "span_value" else "TEXT",
+                            "value": char, "unit": "", "color": color,
+                            "progress": -1, "ttl_s": TTL_SECONDS})
+                continue
+            state = self.hass.states.get(cfg["entity_id"])
             if kind == "calendar":
                 ellipsis = self.supports_calendar_ellipsis()
                 fields = calendar_fields(state, ZoneInfo(self.hass.config.time_zone), cfg.get("label", ""), ellipsis=ellipsis)

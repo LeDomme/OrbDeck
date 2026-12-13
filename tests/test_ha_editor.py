@@ -203,3 +203,30 @@ class EditorTest(unittest.TestCase):
             editor.save_layout(options, key, "Print", slots)
         self.assertIsNotNone(editor.normalize_slot({"kind": "span_progress", "entity_id": "sensor.print",
                                                     "minimum": 100, "maximum": 0})[1])
+
+    def test_multi_orb_text_value_roundtrip(self):
+        from orbdeck_editor_test.options import slot_form_values
+        from orbdeck_editor_test.formatting import multi_orb_chars
+        for form in ({"kind": "span_text", "label": "READY", "color": "teal"},
+                     {"kind": "span_text", "entity_id": "input_text.message"},
+                     {"kind": "span_value", "entity_id": "sensor.count", "decimals": 0}):
+            cfg, error = editor.normalize_slot(form)
+            self.assertIsNone(error)
+            slots = {str(i): slot_form_values(cfg) for i in range(1, 6)}
+            options, key = editor.save_layout({}, None, "Multi", slots)
+            raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                              "scene": {"name": "Multi", "slots": slots}})
+            self.assertEqual(editor.import_scene_draft({}, raw)["slots"], slots)
+            slots["2"]["kind"] = "disabled"
+            with self.assertRaisesRegex(ValueError, "same settings"):
+                editor.save_layout(options, key, "Multi", slots)
+        self.assertIsNotNone(editor.normalize_slot({"kind": "span_text", "label": ""})[1])
+        self.assertIsNotNone(editor.normalize_slot({"kind": "span_text", "label": "TOOLONG"})[1])
+        self.assertIsNotNone(editor.normalize_slot({"kind": "span_value"})[1])
+        self.assertEqual(multi_orb_chars("OK"), " OK  ")
+        self.assertEqual(multi_orb_chars("READY NOW"), "READY")
+        self.assertEqual(multi_orb_chars("ÄÖÜ"), " ÄÖÜ ")
+        self.assertEqual(multi_orb_chars("123.45", numeric=True, decimals=2), "123.5")
+        self.assertEqual(multi_orb_chars("-42", numeric=True), "  -42")
+        self.assertEqual(multi_orb_chars("123456", numeric=True), " OVFL")
+        self.assertIsNone(multi_orb_chars("unavailable", numeric=True))

@@ -34,7 +34,7 @@ def save_layout(options, scene_id, name, slots):
     for key, data in slots.items():
         if not isinstance(data, dict) or data.get("kind") not in KINDS:
             raise ValueError(f"Orb {key}: invalid kind")
-        if data["kind"] in ("disabled", "date", "calendar"):
+        if data["kind"] in ("disabled", "date", "calendar", "span_text"):
             config, error = normalize_slot(data)
             if error:
                 raise ValueError(f"Orb {key}: {error}")
@@ -65,7 +65,7 @@ def save_layout(options, scene_id, name, slots):
         if config is not None:
             result[key] = config
     if not valid_spanning_scene(result):
-        raise ValueError("Spanning progress requires the same settings on all five orbs.")
+        raise ValueError("Multi-Orb widgets require the same settings on all five orbs.")
     scenes[scene_id] = {"name": name, "slots": result}
     return scene_options(options, scenes), scene_id
 

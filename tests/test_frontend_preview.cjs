@@ -57,6 +57,17 @@ for(let id=1;id<=12;id++){
 }
 assert.deepEqual(json("TEXT_BANDS"),bands);
 assert.deepEqual(json("[1,2,3,4,5].map(i=>spanSegment(72,i))"),[100,100,100,60,0]);
+assert.equal(run('multiOrbChars("OK")')," OK  ");
+assert.equal(run('multiOrbChars("READY NOW")'),"READY");
+assert.equal(run('multiOrbChars("ÄÖÜ")')," ÄÖÜ ");
+assert.equal(run('multiOrbChars("123.45",true,2)'),"123.5");
+assert.equal(run('multiOrbChars("-42",true,0)'),"  -42");
+assert.equal(run('multiOrbChars("123456",true,0)')," OVFL");
+assert.equal(run('multiOrbChars("unavailable",true,0)'),null);
+assert.deepEqual(json('multiOrbDisplay({kind:"span_text",entity_id:"",label:"OK",color:"teal"},null,1)'),{blank:true});
+assert.equal(run('multiOrbDisplay({kind:"span_text",entity_id:"",label:"OK",color:"teal"},null,2).value'),"O");
+assert.deepEqual(json('multiOrbDisplay({kind:"span_value",entity_id:"sensor.x",color:"teal"},{state:"unavailable"},3)'),{empty:"NO DATA"});
+assert.equal(run('KIND_NAMES.span_progress'),"Multi-Orb Progress");
 assert.deepEqual(json("[1,2,3,4,5].map(i=>spanSegment(0,i))"),[0,0,0,0,0]);
 assert.deepEqual(json("[1,2,3,4,5].map(i=>spanSegment(100,i))"),[100,100,100,100,100]);
 const spanCommands=json('(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"PRINT",percent:72,color:"teal"},"span_progress",[],100,4);return calls;})()');

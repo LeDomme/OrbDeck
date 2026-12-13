@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 3 — Multi-Orb Text and Value
+
+- Add five-panel text (static or entity state) and numeric layouts with shared settings, blank padding, five-glyph bounds and matching preview.
+- Center text, right-align numbers, reduce decimal precision to fit and display OVFL when necessary. Numeric threshold colors apply across all panels; missing data is explicit.
+- Rename Spanning progress (all 5) to Multi-Orb Progress without changing stored kind or firmware action IDs. Generalize shared configuration validation to all three Multi-Orb types.
+- Reuse existing Large value, empty and atomic scene actions; no firmware change. Host and owner validation pending.
+
 ## 0.6.0 beta 2 — Spanning progress
 
 - Add a coordinated five-orb progress scene with one HA source, synchronized configuration, normalized center percentage and matched firmware/browser segment geometry.
