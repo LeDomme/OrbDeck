@@ -4,7 +4,7 @@
 
 - Raise static and dynamic Multi-Orb Text to 32 glyphs. Automatically scroll longer messages one glyph every 500 ms with a three-space gap; preserve short centered text.
 - Animate locally in the firmware using the existing render cadence and reusable graph storage; TTL renewals do not restart the text. Match browser preview; old firmware shows the first five glyphs.
-- Preserve scene format and rotation transport. Firmware and companion updates required for scrolling. Host regression, firmware compilation and owner validation pending.
+- Preserve scene format and rotation transport. Firmware and companion updates required for scrolling. Owner confirmed beta 4 functionality on 2026-12-13, including long-text export/import after refreshing the cached browser frontend. The initial five-character input limit was resolved by refreshing the frontend; no additional code change was required. The initial host run passed 86 Python tests, JavaScript syntax and both JavaScript test programs, and eight C++ programs; the ninth had a duplicate local variable name corrected in `5861f541778920e2031b4d5e6528019a3e761d2e`. Final host rerun output, firmware build size and runtime heap measurements have not been supplied.
 
 ## 0.6.0 beta 3 — Multi-Orb Text and Value
 
