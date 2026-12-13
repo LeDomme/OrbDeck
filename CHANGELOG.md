@@ -4,7 +4,7 @@
 
 - Add a coordinated five-orb progress scene with one HA source, synchronized configuration, normalized center percentage and matched firmware/browser segment geometry.
 - Reuse the existing slot storage and atomic scene payload; add a capability action with ordinary progress fallback on older firmware. Keep independent scenes and rotation IDs unchanged.
-- Validate identical spanning configurations on save/import and in the native options form. Host regression, firmware build and owner acceptance pending.
+- Validate identical spanning configurations on save/import and in the native options form. Owner confirmed all nine practical acceptance checks on 2026-12-13, including synchronized settings, 0/20/50/72/100% rendering, preview/device parity, threshold colors, save/export/import, scene switching, rotation and unavailable entity handling. Firmware compiled and was exercised successfully: flash 1709883/1835008 B (93.2%, 125125 B reported headroom), static DRAM 62204/180736 B (34.4%). Compared with v0.5.0, +632 B flash and +40 B static DRAM. Detailed host regression output and runtime heap measurements were not supplied.
 
 ## 0.6.0 beta 1 — Portable scene files
 
