@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 namespace orbdeck {
 
@@ -95,19 +94,25 @@ class SceneState {
   template<typename String>
   static bool valid_notification(const String &token, int32_t timeout_s) {
     if (token.size() != 32 || timeout_s < 1 || timeout_s > 30) return false;
-    for (const char ch : token)
+    for (size_t i = 0; i < 32; ++i) {
+      const char ch = token[i];
       if (!((ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f'))) return false;
+    }
     return true;
   }
   template<typename String>
   bool same_notification(const String &token) const {
-    return token == notification_token_;
+    if (token.size() != 32 || notification_token_[0] == 0) return false;
+    for (size_t i = 0; i < 32; ++i)
+      if (token[i] != notification_token_[i]) return false;
+    return true;
   }
   template<typename String>
   bool set_notification(const String &token, int32_t timeout_s, uint32_t now) {
     if (!valid_notification(token, timeout_s)) return false;
     if (!same_notification(token)) {
-      std::memcpy(notification_token_, token.data(), 32);
+      // ESPHome StringRef supports indexed access but has no data() member.
+      for (size_t i = 0; i < 32; ++i) notification_token_[i] = token[i];
       notification_token_[32] = 0;
       notification_suppressed_ = false;
     }

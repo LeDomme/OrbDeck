@@ -3,7 +3,42 @@
 #include <string>
 
 using namespace orbdeck;
+
+// Model the minimal string API used by ESPHome StringRef without data(),
+// null termination, iterators, or an implicit conversion to std::string.
+struct TokenView {
+  const char *ptr;
+  size_t len;
+  size_t size() const { return len; }
+  char operator[](size_t i) const { assert(i < len); return ptr[i]; }
+};
+
 int main() {
+  {
+    char raw[33];
+    for (int i = 0; i < 32; ++i) raw[i] = 'a';
+    raw[32] = '!'; // deliberately not NUL-terminated
+    const TokenView token{raw, 32};
+    SceneState view;
+    assert(!view.same_notification(token));
+    assert(view.set_notification(token, 2, 100));
+    assert(view.same_notification(token));
+    assert(view.resolve(4, 101).face == NOTIFICATION_FACE);
+    assert(!view.set_notification(TokenView{raw, 31}, 2, 200));
+    assert(!view.set_notification(TokenView{raw, 33}, 2, 200));
+    assert(view.same_notification(token));
+    view.dismiss_notification();
+    assert(view.set_notification(token, 2, 300));
+    assert(view.resolve(4, 301).face == 4);
+    raw[31] = 'b';
+    assert(!view.same_notification(token));
+    assert(view.set_notification(token, 2, 400));
+    assert(view.same_notification(token));
+    assert(view.resolve(4, 401).face == NOTIFICATION_FACE);
+    assert(view.resolve(4, 2400).face == 4);
+    view.clear_notification();
+    assert(!view.same_notification(token));
+  }
   const std::string token(32, 'a'), other_token(32, 'b');
   SceneState s;
   assert(s.resolve(4, 0).face == 4);
