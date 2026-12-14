@@ -219,7 +219,7 @@ int main() {
   SceneState scene;
   assert(scene.set_override(std::string("Widgets"),30,0));
   assert(scene.resolve(4,0).face == WIDGET_FACE);
-  assert(scene.notify(std::string("HELLO"),2,1000));
+  assert(scene.set_notification(std::string(32, 'a'),2,1000));
   assert(scene.resolve(4,1500).face == NOTIFICATION_FACE);
   assert(scene.resolve(4,3000).face == WIDGET_FACE);
   assert(scene.resolve(4,30000).face == 4);
