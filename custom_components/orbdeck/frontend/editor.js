@@ -657,7 +657,7 @@ class OrbDeckEditor extends HTMLElement {
       @media(max-width:600px){main{padding:10px}.panel{padding:10px}.orbs{gap:2px}.fields,.scene-fields{grid-template-columns:1fr}.rule,.rule.status-rule{grid-template-columns:1fr 1fr}.orb{padding:1px}}
     `;
     this.shadowRoot.append(style);
-    const header=el("header");const menu=el("ha-menu-button");this.menuButton=menu;menu.hass=this._hass;menu.narrow=this._narrow;header.append(menu,el("h1","OrbDeck"));this.shadowRoot.append(header);
+    const header=el("header");const menu=el("ha-menu-button");this.menuButton=menu;menu.hass=this._hass;menu.narrow=this._narrow;header.append(menu,el("h1","OrbDeck Designer"));this.shadowRoot.append(header);
     this.main=el("main");this.shadowRoot.append(this.main);
     this.view="scenes";this.rotationLeave=null;this.sourcesLeave=null;
     const nav=el("nav",undefined,"navigation");nav.setAttribute("aria-label","OrbDeck navigation");
@@ -681,7 +681,7 @@ class OrbDeckEditor extends HTMLElement {
     this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
     this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;this.saveNotice=null;this.orbButtons=[];this.settingsPanel=null;
     this.previewHistory.clear();this.weatherPreview.clear();
-    if(view==="rotation"){this.status("Manage reusable rotations and assign them to OrbDeck devices.");this.openRotationView();}
+    if(view==="rotation"){this.status("Create reusable scene playlists. Assign and start rotations on the OrbDeck device page.");this.openRotationView();}
     else if(view==="sources"){this.status("Reusable API values become Home Assistant sensors.");this.openSourcesView();}
     else if(this.draft){this.status(this.dirty?"Unsaved scene changes retained.":"Edit a scene, then save. Changes in this preview are not sent to the orbs.");this.render();}
     else this.load();
@@ -1021,7 +1021,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   async openRotationView(){
     const body=el("div",undefined,"rotation-page");this.content.append(body);
-    let data=null,id=null,name="",steps=[],dirty=false,busy=false,feedback=null,footer=null,summary=null,assignmentControls=[],assignmentHint=null;
+    let data=null,id=null,name="",steps=[],dirty=false,busy=false,feedback=null,footer=null,summary=null;
     const setMessage=(value,error=false)=>{feedback={text:value,error};this.status(value,error);this.renderFeedback(footer?.notice,feedback);};
     const choose=key=>{
       const item=data?.rotations.find(r=>r.id===key);
@@ -1035,7 +1035,7 @@ class OrbDeckEditor extends HTMLElement {
         const result=await this.ws("rotation/load");
         if(!body.isConnected)return;
         data=result;choose(preferred&&data.rotations.some(r=>r.id===preferred)?preferred:data.rotations[0]?.id);
-        this.status("Manage reusable rotations and assign them to OrbDeck devices.");
+        this.status("Create reusable scene playlists. Assign and start rotations on the OrbDeck device page.");
       }catch(e){setMessage(e.message||"Unable to load rotations.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
@@ -1045,8 +1045,6 @@ class OrbDeckEditor extends HTMLElement {
       dirty=true;feedback=null;this.renderFeedback(footer?.notice,null);this.status("Unsaved rotation changes.");
       if(footer)footer.saveButton.disabled=busy;
       if(summary)summary.textContent=summaryText();
-      for(const control of assignmentControls)control.disabled=true;
-      if(assignmentHint)assignmentHint.hidden=false;
     };
     const save=async()=>{
       if(busy||!dirty||!data)return;
@@ -1060,7 +1058,7 @@ class OrbDeckEditor extends HTMLElement {
       busy=true;feedback=null;render();setMessage("Saving rotation…");
       try{
         data=await this.ws("rotation/save",{rotation_id:id,revision:data.revision,name,steps});
-        choose(data.rotation_id);setMessage("Rotation saved. Assign it to a device and use the Scene rotation switch to start.");
+        choose(data.rotation_id);setMessage("Rotation saved. Select it on the OrbDeck device page, then enable Scene rotation.");
       }catch(e){setMessage(e.message||"Save failed.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
@@ -1073,18 +1071,8 @@ class OrbDeckEditor extends HTMLElement {
       }catch(e){setMessage(e.message||"Delete failed.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
-    const assign=async(device,key)=>{
-      if(busy||dirty)return;
-      if((device.rotation_id??null)===(key||null))return;
-      busy=true;feedback=null;render();
-      try{
-        data=await this.ws("rotation/assign",{entry_id:device.id,rotation_id:key||null,revision:data.revision});
-        setMessage("Rotation assignment saved. Use the device's Scene rotation switch to start if needed.");
-      }catch(e){setMessage(e.message||"Assignment failed.",true);}
-      finally{busy=false;if(body.isConnected)render();}
-    };
     const render=()=>{
-      body.replaceChildren();footer=null;summary=null;assignmentControls=[];assignmentHint=null;
+      body.replaceChildren();footer=null;summary=null;
       const selection=this.editorPanel("Rotation");body.append(selection.panel);
       if(data){
         const add=this.button("New rotation",()=>{if(!discard())return;choose(null);changed();render();});
@@ -1097,12 +1085,12 @@ class OrbDeckEditor extends HTMLElement {
         });
         copy.disabled=busy||id===null||data.rotations.length>=100;
         const del=this.button("Delete rotation",remove);del.classList.add("danger");del.disabled=busy||id===null||usage().length>0;
-        if(usage().length)del.title="Unassign or reassign all devices before deleting.";
+        if(usage().length)del.title="Unassign or reassign all devices on their HA device pages before deleting.";
         selection.actions.append(add,copy,del);
         const fields=el("div",undefined,"scene-fields");selection.panel.append(fields);
         const selector=this.selectControl([...data.rotations.map(r=>[r.id,r.name]),...(id===null?[["","New rotation"]]:[])],id??"",v=>{
           if(!discard()){selector.value=id??"";return;}
-          choose(v||null);this.status("Manage reusable rotations and assign them to OrbDeck devices.");render();
+          choose(v||null);this.status("Create reusable scene playlists. Assign and start rotations on the OrbDeck device page.");render();
         });
         this.field(fields,"Rotation",selector);
         this.field(fields,"Rotation name",this.input(name,v=>{name=v;changed();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Shared playlist name.");
@@ -1127,19 +1115,6 @@ class OrbDeckEditor extends HTMLElement {
           row.append(controls);playlist.panel.append(row);
         });
         summary=el("p",summaryText(),"helper");playlist.panel.append(summary);body.append(playlist.panel);
-        const assignment=this.editorPanel("Device assignments");
-        assignment.panel.append(el("p","Assign saved rotations independently. Assignments save immediately; each device has its own Scene rotation switch. You can also use its Rotation select in Home Assistant.","helper"));
-        if(!data.devices.length)assignment.panel.append(el("p","No OrbDeck devices configured.","helper"));
-        for(const device of data.devices){
-          const row=el("div",undefined,"fields");
-          const control=this.selectControl([["","No rotation"],...data.rotations.map(r=>[r.id,r.name])],device.rotation_id??"",v=>assign(device,v));
-          control.disabled=busy||dirty;assignmentControls.push(control);
-          this.field(row,device.title,control,"Assigned rotation");assignment.panel.append(row);
-        }
-        // Keep immediate assignment separate from unsaved library edits.
-        assignmentHint=el("p","Save or discard the rotation draft before changing assignments.","helper");
-        assignmentHint.hidden=!dirty;assignment.panel.append(assignmentHint);
-        body.append(assignment.panel);
         footer=this.editorActions("Save rotation",save,()=>{if(discard())refresh(id);});
       }else{
         selection.panel.append(el("p",busy?"Loading rotations…":"Unable to load rotations. Reload to try again.","helper"));

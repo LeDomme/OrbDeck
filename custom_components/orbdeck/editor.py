@@ -19,7 +19,7 @@ from .rotation import CLOCK_STEP, MAX_STEPS, MIN_DURATION, MAX_DURATION
 from .options import slot_form_values
 from .catalog import get_catalog
 
-VERSION = "0.6.0-beta.10"
+VERSION = "0.6.0-beta.11"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -214,35 +214,18 @@ async def _rotation_delete(hass, connection, msg):
         connection.send_result(msg["id"], rotation_snapshot(hass))
 
 
-@websocket_api.websocket_command({
-    "type": "orbdeck/editor/rotation/assign",
-    vol.Required("revision"): str,
-    vol.Required("entry_id"): str,
-    vol.Required("rotation_id"): vol.Any(None, str),
-})
-@websocket_api.require_admin
-@websocket_api.async_response
-async def _rotation_assign(hass, connection, msg):
-    try:
-        await get_catalog(hass).assign_rotation(msg["entry_id"], msg["rotation_id"], msg["revision"])
-    except (ValueError, HomeAssistantError) as err:
-        connection.send_error(msg["id"], "rotation_error", str(err))
-    else:
-        connection.send_result(msg["id"], rotation_snapshot(hass))
-
-
 async def async_setup_editor(hass):
     """Register once per integration setup; never expose configuration files."""
     await hass.http.async_register_static_paths([
         StaticPathConfig("/orbdeck-editor-assets", str(Path(__file__).parent / "frontend"), False)
     ])
     frontend.add_extra_js_url(hass, f"/orbdeck-editor-assets/icons.js?v={VERSION}")
-    for command in (_list, _load, _save, _import, _delete, _history, _forecast, _rotation_load, _rotation_save, _rotation_delete, _rotation_assign):
+    for command in (_list, _load, _save, _import, _delete, _history, _forecast, _rotation_load, _rotation_save, _rotation_delete):
         websocket_api.async_register_command(hass, command)
     await async_register_panel(
         hass, frontend_url_path="orbdeck-editor",
         webcomponent_name="orbdeck-editor-panel",
-        sidebar_title="OrbDeck", sidebar_icon="orbdeck:logo",
+        sidebar_title="OrbDeck Designer", sidebar_icon="orbdeck:logo",
         module_url=f"/orbdeck-editor-assets/editor.js?v={VERSION}",
         require_admin=True,
     )

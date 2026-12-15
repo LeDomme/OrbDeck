@@ -28,6 +28,7 @@ esphome:
     - button_controls.h
     - clock_colors.h
     - clock_colon.h
+    - clock_analog.h
     - clock_renderer.h
     - ${nixie_assets_header}
   on_boot:
@@ -434,6 +435,7 @@ select:
       - Digital Glow
       - VFD
       - Retro LED
+      - Analog
     initial_option: Nixie
     optimistic: true
     restore_value: false

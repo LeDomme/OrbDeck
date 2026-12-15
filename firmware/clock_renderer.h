@@ -12,6 +12,7 @@
 #include "night_mode.h"
 #include "clock_colors.h"
 #include "clock_colon.h"
+#include "clock_analog.h"
 
 namespace orbdeck {
 
@@ -27,6 +28,7 @@ struct ClockFrame {
   int glyph[5] = {DASH, DASH, COLON_OFF, DASH, DASH};
   WidgetSlot widgets[5];
   int ampm = 0; // 0 = not shown, 1 = AM, 2 = PM
+  int analog_seconds = -1;
 };
 
 // The generated ESPHome component declarations precede user includes.
@@ -51,6 +53,10 @@ inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float 
   if (face == NOTIFICATION_FACE || face == WIDGET_FACE || face == 2)
     return frame;
   frame.glyph[2] = colon_glyph(colon_mode, now.is_valid(), now.is_valid() ? now.second : 0);
+  if (face == ANALOG_FACE) {
+    frame.glyph[2] = COLON_HIDDEN;
+    frame.analog_seconds = analog_time(now.is_valid(), now.hour, now.minute, now.second);
+  }
   if (!now.is_valid()) return frame;
   int hour = now.hour;
   if (twelve_hour) {
@@ -70,6 +76,11 @@ inline bool slot_changed(const ClockFrame &a, const ClockFrame &b, int slot) {
     return a.brightness != b.brightness || a.widgets[slot].revision != b.widgets[slot].revision ||
            a.widgets[slot].kind != b.widgets[slot].kind ||
            std::strcmp(a.widgets[slot].value, b.widgets[slot].value) != 0;
+  if (a.face == b.face && a.face == ANALOG_FACE) {
+    return a.brightness != b.brightness || a.glyph[slot] != b.glyph[slot] ||
+           analog_center_changed(a.analog_seconds, b.analog_seconds, slot) ||
+           (slot == 2 && a.ampm != b.ampm);
+  }
   return a.face != b.face || a.brightness != b.brightness || a.color != b.color ||
          a.glyph[slot] != b.glyph[slot] || (slot == 2 && a.ampm != b.ampm);
 }
@@ -533,6 +544,49 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness, int 
   }
 }
 
+inline void draw_analog(Display &d, const ClockFrame &frame, int slot) {
+  const int bright = frame.brightness;
+  const Color lit = dim(Color(236,240,244),bright);
+  const Color muted = dim(Color(84,101,115),bright);
+  const Color accent = dim(Color(53,214,202),bright);
+  if (slot != 2) {
+    if (frame.glyph[slot] != BLANK)
+      draw_segments(d,frame.glyph[slot],lit,dim(Color(12,18,23),bright));
+    return;
+  }
+  d.circle(120,120,112,dim(Color(35,51,60),bright));
+  for (int tick = 0; tick < 60; ++tick) {
+    const bool major = tick % 5 == 0;
+    const auto outer = analog_point(tick*12,105);
+    const auto inner = analog_point(tick*12,major ? 92 : 100);
+    if (major) wire_line(d,{static_cast<int16_t>(inner.x),static_cast<int16_t>(inner.y)},
+                            {static_cast<int16_t>(outer.x),static_cast<int16_t>(outer.y)},1,lit);
+    else d.line(inner.x,inner.y,outer.x,outer.y,muted);
+  }
+  draw_bitmap_char(d,'1',103,31,3,2,lit);
+  draw_bitmap_char(d,'2',121,31,3,2,lit);
+  draw_bitmap_char(d,'3',190,110,3,2,lit);
+  draw_bitmap_char(d,'6',113,190,3,2,lit);
+  draw_bitmap_char(d,'9',36,110,3,2,lit);
+  if (frame.analog_seconds < 0) {
+    draw_widget_text(d,"NO TIME",{102,138,4,175},muted);
+    return;
+  }
+  if (frame.ampm) {
+    draw_bitmap_char(d,frame.ampm == 1 ? 'A' : 'P',108,158,2,1,muted);
+    draw_bitmap_char(d,'M',120,158,2,1,muted);
+  }
+  const auto hands = analog_hands(frame.analog_seconds);
+  const auto hour = analog_point(hands.hour,54);
+  const auto minute = analog_point(hands.minute,80);
+  const auto second = analog_point(hands.second,95);
+  const auto tail = analog_point(hands.second+360,18);
+  wire_line(d,{120,120},{static_cast<int16_t>(hour.x),static_cast<int16_t>(hour.y)},4,lit);
+  wire_line(d,{120,120},{static_cast<int16_t>(minute.x),static_cast<int16_t>(minute.y)},2,lit);
+  d.line(tail.x,tail.y,second.x,second.y,accent);
+  d.filled_circle(120,120,5,accent);
+}
+
 inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
   const int bright = frame.brightness;
   if (frame.face == 2) {
@@ -544,6 +598,10 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
   d.fill(Color(0,0,0));
   if (frame.face == WIDGET_FACE || frame.face == NOTIFICATION_FACE) {
     draw_widget(d, frame.widgets[slot], bright, slot);
+    return;
+  }
+  if (frame.face == ANALOG_FACE) {
+    draw_analog(d,frame,slot);
     return;
   }
   const int glyph = frame.glyph[slot];

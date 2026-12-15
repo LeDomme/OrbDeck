@@ -1,11 +1,18 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 11 — Analog clock and designer cleanup
+
+- Add a procedural Analog clock face with center dial and outer digital digits, hour/minute/seconds hands, 12-hour AM/PM, invalid-time handling and existing brightness/night mode. Append render ID 11 without reusing retired IDs or changing saved face mappings. Only the center is time-dirty every second; no image assets or extra framebuffer.
+- Rename the sidebar and panel header to OrbDeck Designer, preserving the URL and integration/device names.
+- Remove device assignment controls and the designer-only assignment command. Use the native Rotation select and Scene rotation switch on each device; retain read-only usage information and deletion protection.
+- Isolated C++ analog geometry/time test and simulated frontend editor interactions passed. Full host regression, ESPHome build, flash/DRAM and physical acceptance pending.
+
 ## 0.6.0 beta 10 — Shared rotation library
 
 - Add a shared named rotation catalog with create, duplicate, rename, edit and delete, explicit save/revision checks, usage information and per-device assignment. Native HA Rotation selects expose the saved names while assignments persist stable IDs.
 - Migrate valid legacy playlists once, remap scene IDs and reuse identical ordered playlists; retain original options and enabled preferences. Empty or invalid playlists become unassigned.
 - Prevent deletion of assigned rotations and prune deleted scene references. Effective playlist changes stop affected rotations and clear reachable running overrides, without changing unrelated devices or notification priority. Renames preserve assignments and playback.
-- Remove the old native per-device playlist form. No firmware changes. JavaScript syntax and simulated editor interaction tests passed; new Python migration/catalog tests, full regression and actual HA validation pending.
+- Remove the old native per-device playlist form. No firmware changes. JavaScript syntax and simulated editor interaction tests passed; new Python migration/catalog tests added. On 2026-12-15 the owner confirmed beta 10 functionality and completed all 17 practical checklist items, including migration, rotation selection, restart persistence and notifications. Actual multi-device operation and detailed final host regression output remain unverified.
 
 ## 0.6.0 beta 9 — Consistent editor design
 
