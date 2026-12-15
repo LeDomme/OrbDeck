@@ -1,0 +1,6 @@
+# Verified CI-only example: 32 consecutive bytes, deliberately public.
+# Limit the exception to the original commit, file, rule and line.
+d4ad86302c1492422c5565c1d594602e17057bd7:firmware/secrets.example.yaml:generic-api-key:4
+
+# Verified documentation-only false positive: historical Git object ID.
+366127f9c94a104b96e02500aba5dc59d8d63ae4:docs/roadmap.md:generic-api-key:95
