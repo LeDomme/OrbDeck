@@ -1,8 +1,35 @@
 #include "../firmware/widget_layout.h"
 #include <cassert>
+#include <cstring>
+#include <string>
 
 using namespace orbdeck;
 int main() {
+  const auto wrapped = [](const std::string &text) {
+    return fit_wrapped_text(reinterpret_cast<const uint8_t *>(text.c_str()), static_cast<int>(text.size()));
+  };
+  assert(wrapped("").count == 0);
+  assert(wrapped(std::string(33, 'A')).count == 0);
+  const auto online = wrapped("ONLINE");
+  assert(online.count == 1 && online.lines[0].length == 6 && online.step > 0);
+  const auto ready = wrapped("DRUCK FERTIG");
+  assert(ready.count == 2 && ready.lines[0].length == 5 && ready.lines[1].length == 6);
+  for (const std::string text : {std::string("ONLINE"), std::string("DRUCK FERTIG"),
+          std::string("GARAGE TOR IST OFFEN"), std::string(32,'A'), std::string("A B C D E F G H I J")}) {
+    const auto fit = wrapped(text);
+    assert(fit.count >= 1 && fit.count <= 4 && fit.step > 0);
+    std::string actual, expected;
+    for (char ch : text) if (ch != ' ') expected += ch;
+    for (int i = 0; i < fit.count; ++i) {
+      const auto &line = fit.lines[i];
+      for (int j = 0; j < line.length; ++j) if (text[line.offset+j] != ' ') actual += text[line.offset+j];
+      const int right = line.x + (6*line.length-2)*fit.step + fit.dot - 1;
+      const int bottom = line.y + 6*fit.step + fit.dot - 1;
+      for (int x : {line.x, right})
+        for (int y : {line.y, bottom}) assert(inside_text_circle(x,y,105));
+    }
+    assert(actual == expected);
+  }
   const TextBand bands[] = {WIDGET_LABEL, WIDGET_VALUE, WIDGET_UNIT, WIDGET_VALUE_ONLY,
                            GAUGE_LABEL, GAUGE_VALUE, GAUGE_UNIT, GAUGE_VALUE_ONLY,
                            GRAPH_LABEL, GRAPH_VALUE, GRAPH_UNIT, GRAPH_VALUE_ONLY, EMPTY_VALUE,

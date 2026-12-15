@@ -6,7 +6,7 @@
 
 namespace orbdeck {
 
-enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE, SPAN_GRAPH };
+enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE, SPAN_GRAPH, TEXT };
 inline constexpr size_t MAX_GRAPH_SAMPLES = 32;
 inline constexpr uint32_t MARQUEE_STEP_MS = 500;
 inline constexpr size_t MARQUEE_GAP = 3;
@@ -88,6 +88,14 @@ class WidgetState {
   bool set_styled(int32_t slot, const String &kind, const String &label, const String &value,
                   const String &unit, int32_t progress, const String &color,
                   int32_t ttl_s, uint32_t now) {
+    if (kind == "text") {
+      // Text is mutually exclusive with graph data. Reuse its glyph buffer.
+      char text[MAX_GRAPH_SAMPLES + 1] = {};
+      if (progress != -1 || !unit.empty() || !copy_widget_text(text, value, false))
+        return false;
+      return set_impl(slot, label, String("-"), unit, progress, color, ttl_s, now,
+                      WidgetKind::TEXT, reinterpret_cast<const uint8_t *>(text), std::strlen(text));
+    }
     if (kind == "marquee") {
       // The graph buffer is unused by this kind and stores decoded glyphs.
       char text[MAX_GRAPH_SAMPLES + 1] = {};

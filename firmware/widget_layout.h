@@ -1,5 +1,6 @@
 #pragma once
 #include <algorithm>
+#include <cstdint>
 
 namespace orbdeck {
 
@@ -61,5 +62,65 @@ inline TextLayout fit_widget_text(int length, TextBand band) {
       return {x,y,step,dot};
   }
   return {0,0,0,0};
+}
+// A bounded, allocation-free layout. Offsets refer to decoded single-byte glyphs.
+// Try largest glyph scale first; at the same scale prefer the widest wrap.
+struct WrappedLine { int offset, length, x, y; };
+struct WrappedTextLayout {
+  int step = 0, dot = 0, count = 0;
+  WrappedLine lines[4] = {};
+};
+
+inline WrappedTextLayout fit_wrapped_text(const uint8_t *text, int length) {
+  if (length <= 0 || length > 32) return {};
+  for (int step = 26; step >= 1; --step) {
+    for (int cols = std::min(length, (210 / step + 1) / 6); cols >= 1; --cols) {
+      WrappedTextLayout out;
+      out.step = step;
+      out.dot = std::max(1, step - 1);
+      int pos = 0;
+      while (pos < length && out.count < 4) {
+        while (pos < length && text[pos] == ' ') ++pos;
+        if (pos == length) break;
+        int end = std::min(pos + cols, length);
+        if (end < length && text[end] != ' ') {
+          int split = end;
+          while (split > pos && text[split - 1] != ' ') --split;
+          if (split > pos) end = split;
+          else {
+            // Keep normal words whole; only split a word longer than 10 glyphs.
+            int word_end = end;
+            while (word_end < length && text[word_end] != ' ') ++word_end;
+            int word_start = pos;
+            while (word_start > 0 && text[word_start-1] != ' ') --word_start;
+            if (word_end - word_start <= 10) break;
+          }
+        }
+        int visible = end;
+        while (visible > pos && text[visible - 1] == ' ') --visible;
+        if (visible > pos) out.lines[out.count++] = {pos, visible-pos, 0, 0};
+        pos = end;
+      }
+      while (pos < length && text[pos] == ' ') ++pos;
+      if (pos != length || out.count == 0) continue;
+      const int height = (9*out.count - 2)*step;
+      if (height > 210) continue;
+      const int top = (240-height)/2;
+      bool fits = true;
+      for (int i = 0; i < out.count; ++i) {
+        auto &line = out.lines[i];
+        line.x = (240-(6*line.length-1)*step)/2;
+        line.y = top + 9*i*step;
+        const int right = line.x + (6*line.length-2)*step + out.dot - 1;
+        const int bottom = line.y + 6*step + out.dot - 1;
+        if (!inside_text_circle(line.x,line.y,105) ||
+            !inside_text_circle(right,line.y,105) ||
+            !inside_text_circle(line.x,bottom,105) ||
+            !inside_text_circle(right,bottom,105)) { fits = false; break; }
+      }
+      if (fits) return out;
+    }
+  }
+  return {};
 }
 }  // namespace orbdeck

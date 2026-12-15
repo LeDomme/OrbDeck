@@ -264,3 +264,24 @@ class EditorTest(unittest.TestCase):
         self.assertEqual([s[0] for s in segments], [0,20,40,60,80])
         self.assertEqual([s[-1] for s in segments], [20,40,60,80,100])
         self.assertEqual(split_span_graph([50,50]), [[50]*7]*5)
+
+    def test_single_orb_text_roundtrip(self):
+        from orbdeck_editor_test.options import slot_form_values
+        from orbdeck_editor_test.formatting import single_orb_text
+        cfg, error = editor.normalize_slot({"kind": "text", "label": "Druck fertig", "color": "#123456"})
+        self.assertIsNone(error)
+        self.assertEqual(cfg, {"kind": "text", "entity_id": "", "label": "DRUCK FERTIG", "color": "#123456"})
+        dyn, error = editor.normalize_slot({"kind": "text", "entity_id": "sensor.status", "label": "ignored"})
+        self.assertIsNone(error)
+        self.assertEqual(dyn["label"], "")
+        slots = {str(i): slot_form_values({}) for i in range(1,6)}
+        slots["2"] = slot_form_values(cfg)
+        slots["4"] = slot_form_values(dyn)
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "Text", "slots": slots}})
+        self.assertEqual(editor.import_scene_draft({}, raw)["slots"], slots)
+        self.assertIsNotNone(editor.normalize_slot({"kind": "text", "label": ""})[1])
+        self.assertIsNotNone(editor.normalize_slot({"kind": "text", "label": "x"*33})[1])
+        self.assertEqual(single_orb_text("  Druck\n  fertig "), "DRUCK FERTIG")
+        self.assertEqual(single_orb_text("X"*80), "X"*31+"…")
+        self.assertEqual(single_orb_text("ÄÖÜ ß µ ² ³ ₂"), "ÄÖÜ ß µ ² ³ ₂")

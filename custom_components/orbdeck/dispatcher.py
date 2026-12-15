@@ -18,7 +18,7 @@ from homeassistant.helpers.event import (
 
 from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, POLL_SECONDS, REQUIRED_ACTIONS,
                     TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS, WIDGET_ICONS)
-from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value, multi_orb_chars, split_span_graph
+from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value, multi_orb_chars, split_span_graph, single_orb_text
 from .history import async_graph_history
 from .weather import async_daily_forecast, FORECAST_LABELS
 from .date_widget import date_fields
@@ -110,6 +110,9 @@ class OrbDeckDispatcher:
 
     def supports_icon_widgets(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_icon_widget")
+
+    def supports_text(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_text_widget")
 
     def supports_marquee(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_marquee_widget")
@@ -559,6 +562,34 @@ class OrbDeckDispatcher:
                                                 "color": color, "progress": -1, "ttl_s": TTL_SECONDS})
                 continue
             kind = cfg["kind"]
+            if kind == "text":
+                entity = cfg.get("entity_id", "")
+                state = self.hass.states.get(entity) if entity else None
+                raw = state.state if state is not None else (cfg.get("label", "") if not entity else None)
+                text = single_orb_text(raw) if raw is not None and (not entity or raw not in ("unknown", "unavailable")) else ""
+                color = cfg.get("color", "teal")
+                if not text:
+                    if self.supports_extended_widgets():
+                        await send("set_empty_widget", {"slot": slot, "mode": "no_data",
+                                   "empty_text": "", "ttl_s": TTL_SECONDS})
+                    elif slot not in self._cleared:
+                        await clear(slot)
+                        self._cleared.add(slot)
+                        self._sent.pop(slot, None)
+                    continue
+                self._cleared.discard(slot)
+                if self.supports_text():
+                    action, widget_kind, value = "set_text_widget", "text", text
+                elif self.supports_large_widgets():
+                    action, widget_kind, value = "set_large_widget", "large", pixel_text(text, 8, "--", suffix="...")
+                else:
+                    action, widget_kind, value = "set_widget_style", "sensor", pixel_text(text, 8, "--", suffix="...")
+                if not self.supports_extended_widgets():
+                    color = legacy_color(color)
+                await send(action, {"slot": slot, "kind": widget_kind, "label": "TEXT",
+                           "value": value, "unit": "", "color": color, "progress": -1,
+                           "ttl_s": TTL_SECONDS})
+                continue
             if kind in ("span_text", "span_value"):
                 # One source snapshot for the five panels of this refresh.
                 if multi_source is None:

@@ -558,6 +558,37 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(d._notifications.items, {})
         d._call.assert_not_awaited()
 
+    async def test_single_orb_text_delivery_atomic_and_notification(self):
+        d = self.dispatcher
+        d.slots = {"1": {"kind": "text", "entity_id": "", "label": "Druck fertig", "color": "teal"},
+                   "4": {"kind": "text", "entity_id": "sensor.status", "color": "#123456"}}
+        self.state.state = "A"*40
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual(batch[1][0], "set_text_widget")
+        self.assertEqual(batch[1][1]["value"], "DRUCK FERTIG")
+        self.assertEqual(batch[4][1]["value"], "A"*31+"…")
+        self.assertEqual(batch[4][1]["color"], "#123456")
+        await d._apply_widget_scene(30)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_widget_scene")
+        self.assertEqual(payload["widget_kinds"][0], "text")
+        self.assertEqual(payload["widget_counts"], [0]*5)
+        d.scenes["text"] = {"name": "Text", "slots": d.slots}
+        await d.show_notification(notification_id="test", content_type="scene", scene="text")
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_notification_scene")
+        self.assertEqual(payload["widget_kinds"][3], "text")
+        self.state.state = "unavailable"
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual(batch[4][1]["mode"], "no_data")
+        d.supports_text = lambda: False
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual(batch[1][0], "set_large_widget")
+        self.assertLessEqual(len(batch[1][1]["value"]), 8)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -41,10 +41,10 @@ async function ensureColorWheel(){
   await wheelLoad;
 }
 const EMPTY_LABELS = {no_data:"NO DATA",blank:"",disabled:"DISABLED"};
-const KINDS = ["disabled","sensor","gauge","progress","status","graph","weather","date","calendar","large","span_progress","span_text","span_value","span_graph"];
+const KINDS = ["disabled","sensor","gauge","progress","status","graph","weather","date","calendar","large","span_progress","span_text","span_value","span_graph","text"];
 const MULTI_ORB_KINDS=["span_progress","span_text","span_value","span_graph"];
 const PERIODS = [15,30,60,180,360,720,1440];
-const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar",large:"Large value",span_progress:"Multi-Orb Progress",span_text:"Multi-Orb Text",span_value:"Multi-Orb Value",span_graph:"Multi-Orb Graph"};
+const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar",large:"Large value",span_progress:"Multi-Orb Progress",span_text:"Multi-Orb Text",span_value:"Multi-Orb Value",span_graph:"Multi-Orb Graph",text:"Text"};
 const UNIT_GROUPS = [
   ["Temperature", ["°C","°F","K"]],
   ["Power & energy", ["W","kW","MW","Wh","kWh","MWh","BTU/h","BTU"]],
@@ -199,7 +199,16 @@ function calendarDisplay(slot,state,timezone) {
     return {label,value:allDay?"ALL DAY":hour+":"+minute,unit:day+"."+month+".",color:colorHex(slot.color||"teal")};
   }catch{return {empty:"NO DATA"};}
 }
+function singleOrbText(value){
+  const rendered=[...String(value??"").replace(/\s+/gu," ").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂…]/gu,"?").trim();
+  return rendered.length>32?rendered.slice(0,31).trimEnd()+"…":rendered;
+}
 function display(slot, state) {
+  if(slot.kind==="text"){
+    const raw=slot.entity_id?state?.state:slot.label;
+    const value=raw==null||(slot.entity_id&&["unknown","unavailable"].includes(raw))?"":singleOrbText(raw);
+    return value?{value,color:colorHex(slot.color)}:{empty:"NO DATA"};
+  }
   if(slot.kind==="disabled"){
     const mode=slot.empty_mode||"no_data";
     return {empty:mode==="custom"?pixel(slot.empty_text,8)||"NO DATA":EMPTY_LABELS[mode]??"NO DATA",blank:mode==="blank"};
@@ -235,6 +244,63 @@ function fitWidgetText(length,band) {
     if(inside(x,y)&&inside(right,y)&&inside(x,last)&&inside(right,last))return {x,y,step,dot};
   }
   return null;
+}
+// Match firmware fit_wrapped_text exactly, including integer geometry.
+function fitWrappedText(text){
+  if(text.length<1||text.length>32)return null;
+  const inside=(x,y)=>(x-120)**2+(y-120)**2<=105**2;
+  for(let step=26;step>=1;--step){
+    for(let cols=Math.min(text.length,idiv(idiv(210,step)+1,6));cols>=1;--cols){
+      const lines=[],dot=Math.max(1,step-1);
+      let pos=0;
+      while(pos<text.length&&lines.length<4){
+        while(pos<text.length&&text[pos]===" ")pos++;
+        if(pos===text.length)break;
+        let end=Math.min(pos+cols,text.length);
+        if(end<text.length&&text[end]!==" "){
+          let split=end;
+          while(split>pos&&text[split-1]!==" ")split--;
+          if(split>pos)end=split;
+          else{
+            let wordEnd=end,wordStart=pos;
+            while(wordEnd<text.length&&text[wordEnd]!==" ")wordEnd++;
+            while(wordStart>0&&text[wordStart-1]!==" ")wordStart--;
+            if(wordEnd-wordStart<=10)break;
+          }
+        }
+        let visible=end;
+        while(visible>pos&&text[visible-1]===" ")visible--;
+        if(visible>pos)lines.push({offset:pos,length:visible-pos});
+        pos=end;
+      }
+      while(pos<text.length&&text[pos]===" ")pos++;
+      if(pos!==text.length||!lines.length)continue;
+      const height=(9*lines.length-2)*step;
+      if(height>210)continue;
+      const top=idiv(240-height,2);
+      let fits=true;
+      lines.forEach((line,i)=>{
+        line.x=idiv(240-(6*line.length-1)*step,2);
+        line.y=top+9*i*step;
+        const right=line.x+(6*line.length-2)*step+dot-1,bottom=line.y+6*step+dot-1;
+        if(!inside(line.x,line.y)||!inside(right,line.y)||!inside(line.x,bottom)||!inside(right,bottom))fits=false;
+      });
+      if(fits)return {step,dot,lines};
+    }
+  }
+  return null;
+}
+function drawWrappedText(painter,text,color){
+  const layout=fitWrappedText(text);
+  if(!layout)return;
+  for(const line of layout.lines){
+    for(let i=0;i<line.length;i++){
+      const glyph=PIXEL_FONT[PIXEL_GLYPHS.indexOf(text[line.offset+i])];
+      if(!glyph)continue;
+      for(let row=0;row<7;row++)for(let col=0;col<5;col++)
+        if(glyph[row]&(16>>col))painter.rect(line.x+(i*6+col)*layout.step,line.y+row*layout.step,layout.dot,layout.dot,color);
+    }
+  }
 }
 function rgb565Color(value,brightness=100) {
   const [r,g,b]=colorArray(value).map(v=>idiv(v*brightness,100));
@@ -308,6 +374,7 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotInd
   if(v.empty){text(v.empty,"EMPTY_VALUE",muted);return;}
   if(v.stale){text(v.label,"WIDGET_LABEL",accent);text("--","WIDGET_VALUE",muted);text("STALE","WIDGET_UNIT",muted);return;}
   if(kind==="graph"&&normalizedSamples.length<2)kind="sensor";
+  if(kind==="text"){drawWrappedText(p,v.value||"",accent);return;}
   const hasUnit=!!v.unit;
   if(kind==="span_progress"){
     p.rect(10,100,220,40,track);
@@ -605,7 +672,7 @@ class OrbDeckEditor extends HTMLElement {
       if(!host.isConnected)return;
       host.replaceChildren();
       const picker=el("ha-selector");picker.hass=this._hass;picker.label="Source entity";
-      picker.value=s.entity_id||undefined;picker.required=s.kind!=="span_text";
+      picker.value=s.entity_id||undefined;picker.required=!["span_text","text"].includes(s.kind);
       const include=onlyNumeric?Object.entries(this._hass.states||{}).filter(([id,state])=>
         id===s.entity_id||finite(state.state)||(["unknown","unavailable"].includes(state.state)&&
           ["sensor","number","input_number","counter"].includes(id.split(".")[0]))).map(([id])=>id):undefined;
@@ -801,7 +868,7 @@ class OrbDeckEditor extends HTMLElement {
         if(!window.confirm("Return to independent widgets? The other four orbs will be reset to Disabled in this draft.")){this.render();return;}
         for(let i=1;i<=5;i++)if(i!==this.selectedSlot)this.draft.slots[String(i)]=fresh();
       }
-      if(s.kind==="span_text"&&v!==s.kind)s.label=s.label.slice(0,10);
+      if(["span_text","text"].includes(s.kind)&&!["span_text","text"].includes(v))s.label=s.label.slice(0,10);
       s.kind=v;if(["weather","calendar"].includes(v)&&!s.entity_id.startsWith(v+"."))s.entity_id="";
       this.numericOnly.delete(this.selectedSlot);this.change();this.render();
     }),"Choose how this orb displays data.",true);
@@ -812,6 +879,11 @@ class OrbDeckEditor extends HTMLElement {
     if(s.kind==="disabled"){
       this.field(fields,"Empty display",this.selectControl([["no_data","NO DATA"],["blank","Black screen"],["disabled","DISABLED"],["custom","Custom text"]],s.empty_mode||"no_data",v=>{s.empty_mode=v;this.change();this.render();}),"Only applies to this disabled slot in this scene. Black is software blanking, not a backlight power-off.",true);
       if(s.empty_mode==="custom")this.field(fields,"Empty display text",this.input(s.empty_text||"",v=>{s.empty_text=v;this.change();},"text",{maxLength:8}),"Up to eight display glyphs.",true);
+    }else if(s.kind==="text"){
+      this.entityField(fields,s);
+      if(!s.entity_id)this.field(fields,"Static text",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:32,placeholder:"DRUCK FERTIG"}),"Up to 32 characters. Automatically wraps and scales to fit this orb. Leave the source entity empty for static text.",true);
+      else fields.append(el("p","Displays up to 32 glyphs of the entity state. Long text is truncated with an ellipsis. Clear the entity to use static text.","helper full"));
+      this.field(fields,"Text color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the text.");
     }else if(s.kind==="span_text"){
       this.entityField(fields,s);
       if(!s.entity_id)this.field(fields,"Static text",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:32,placeholder:"DRUCK FERTIG"}),"Up to 32 characters. Text longer than five glyphs scrolls automatically. Leave the source entity empty for static text.",true);
@@ -1014,7 +1086,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   async save(){
     if(this.busy||!this.dirty)return;
-    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&!(s.kind==="span_text"&&!s.entity_id)&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.showSaveError("Orb "+i+": select a valid source entity.");return;}}
+    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&!((s.kind==="span_text"||s.kind==="text")&&!s.entity_id)&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.showSaveError("Orb "+i+": select a valid source entity.");return;}}
     this.busy=true;this.saveButton.disabled=true;this.setSaveFeedback(null);this.status("Saving shared scene…");
     try{const result=await this.ws("save",{revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;this.draft.id=result.scene_id;
       if(await this.load(result.scene_id,this.selectedSlot)){

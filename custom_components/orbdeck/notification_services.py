@@ -42,12 +42,12 @@ def descriptions(scenes):
                                     "selector": {"select": {"options": [
                                         {"label": "Text message", "value": "text"},
                                         {"label": "Widget scene", "value": "scene"}]}}},
-                   "message": {"name": "Message", "description": "Text content only. 1–32 characters; longer than five scroll automatically.",
+                   "message": {"name": "Message", "description": "Text content only. 1–32 characters; longer than five scroll automatically. Supports Home Assistant templates (Jinja2) in YAML mode.",
                                "example": "DRUCK FERTIG", "selector": {"text": {"multiline": True}}},
                    "scene": {"name": "Widget scene", "description": "Scene content only. Select a saved layout.",
                              "selector": {"select": {"options": [
                                  {"label": scene["name"], "value": key}
-                                 for key, scene in scenes.items()], "custom_value": True}}},
+                                 for key, scene in scenes.items()], "mode": "dropdown"}}},
                    "color": {"name": "Text color", "description": "Text content only; defaults to amber.",
                              "selector": {"color_rgb": {}}, "default": [255, 176, 48]},
                    "duration": {"name": "Duration", "description": "Seconds from creation; 0 means until dismissed (or HA restarts).",

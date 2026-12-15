@@ -6,7 +6,7 @@ import re
 from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS, DATE_LANGUAGES, WIDGET_ICONS, MULTI_ORB_KINDS
 from .styles import MAX_STYLE_RULES, get_style_rules
 from .colors import normalize_color, rgb_array
-from .formatting import pixel_text
+from .formatting import pixel_text, single_orb_text
 
 EMPTY_MODES = ("no_data", "blank", "disabled", "custom")
 
@@ -58,7 +58,7 @@ def normalize_slot(data):
         if color is None:
             return None, "invalid_color"
         return {"kind": "date", "date_language": language, "color": color}, None
-    if kind == "span_text":
+    if kind in ("span_text", "text"):
         entity = data.get("entity_id") or ""
         if not isinstance(entity, str) or (entity and (
                 len(entity) > 255 or not re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", entity))):
@@ -70,7 +70,7 @@ def normalize_slot(data):
         color = normalize_color(data.get("color", "teal"))
         if color is None:
             return None, "invalid_color"
-        return {"kind": kind, "entity_id": entity, "label": "" if entity else pixel_text(label, 32),
+        return {"kind": kind, "entity_id": entity, "label": "" if entity else (single_orb_text(label) if kind == "text" else pixel_text(label, 32)),
                 "color": color}, None
     if kind not in KINDS or not data.get("entity_id"):
         return None, "entity_required"

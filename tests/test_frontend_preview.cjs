@@ -19,6 +19,23 @@ const font=Array.from(cpp.match(/static constexpr uint8_t font\[\]\[7\] = \{([\s
 const bands=Object.fromEntries(Array.from(layout.matchAll(/inline constexpr TextBand (\w+)\{([^}]+)\};/g),m=>[m[1],m[2].split(",").map(Number)]));
 const ring=Array.from(cpp.match(/static constexpr int16_t ring\[\]\[2\] = \{(.*?)\};/)[1].matchAll(/\{(\d+),(\d+)\}/g),m=>[+m[1],+m[2]]);
 assert.deepEqual(json("PIXEL_FONT"),font);
+assert.equal(run('KIND_NAMES.text'),"Text");
+assert.equal(run('singleOrbText("  Druck\\n  fertig ")'),"DRUCK FERTIG");
+assert.equal(run('singleOrbText("ÄÖÜ ß µ ² ³ ₂")'),"ÄÖÜ ß µ ² ³ ₂");
+assert.equal(run('singleOrbText("X".repeat(80))'),"X".repeat(31)+"…");
+assert.deepEqual(json('fitWrappedText("ONLINE").lines.map(l=>"ONLINE".slice(l.offset,l.offset+l.length))'),["ONLINE"]);
+assert.deepEqual(json('fitWrappedText("DRUCK FERTIG").lines.map(l=>"DRUCK FERTIG".slice(l.offset,l.offset+l.length))'),["DRUCK","FERTIG"]);
+assert.equal(run('display({kind:"text",label:"Hallo",entity_id:"",color:"teal"}).value'),"HALLO");
+assert.equal(run('display({kind:"text",entity_id:"sensor.status",color:"teal"},{state:"unavailable"}).empty'),"NO DATA");
+for(const message of ["ONLINE","DRUCK FERTIG","GARAGE TOR IST OFFEN","A".repeat(32)]){
+  const fit=json('fitWrappedText('+JSON.stringify(message)+')');
+  assert.ok(fit.lines.length>=1&&fit.lines.length<=4);
+  assert.equal(fit.lines.map(l=>message.slice(l.offset,l.offset+l.length)).join("").replaceAll(" ",""),message.replaceAll(" ",""));
+  for(const l of fit.lines){
+    const right=l.x+(6*l.length-2)*fit.step+fit.dot-1,bottom=l.y+6*fit.step+fit.dot-1;
+    for(const x of [l.x,right])for(const y of [l.y,bottom])assert.ok((x-120)**2+(y-120)**2<=105**2);
+  }
+}
 assert.equal(run('validEntityId("sensor.test")'),true);
 assert.equal(run('validEntityId("sensor."+"a".repeat(250))'),false);
 assert.equal(run('validEntityId(123)'),false);

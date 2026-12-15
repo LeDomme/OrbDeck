@@ -142,3 +142,10 @@ def split_span_graph(samples):
         right = min(left + 1, last)
         points.append((samples[left] * (30 - fraction) + samples[right] * fraction + 15) // 30)
     return [points[i:i + 7] for i in range(0, 30, 6)]
+
+
+def single_orb_text(value):
+    """Collapse whitespace and bound a single orb message to 32 glyphs."""
+    if value is None:
+        return ""
+    return pixel_text(" ".join(str(value).split()), 32, suffix="…")

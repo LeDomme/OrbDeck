@@ -165,6 +165,26 @@ int main() {
     assert(!span_graph.set_scene(kinds,labels,values,units,colors,progress,counts,points,60,2));
     assert(span_graph.get(4).samples[6] == 50);
   }
+  WidgetState single_text;
+  auto text_update = [&](const std::string &message, int progress = -1, std::string unit = "") {
+    return single_text.set_styled(2, std::string("text"), std::string("TEXT"), message,
+                                  unit, progress, std::string("#123456"), 10, 0);
+  };
+  assert(text_update("DRUCK FERTIG"));
+  assert(single_text.get(1).kind == WidgetKind::TEXT);
+  assert(single_text.get(1).sample_count == 12);
+  assert(single_text.get(1).rgb == 0x123456);
+  const auto text_revision = single_text.get(1).revision;
+  assert(text_update("DRUCK FERTIG") && single_text.get(1).revision == text_revision);
+  assert(!text_update("") && !text_update(" ") && !text_update(std::string(33, 'A')));
+  assert(!text_update("OK", 0) && !text_update("OK", -1, "W"));
+  assert(single_text.get(1).revision == text_revision);
+  assert(text_update(std::string(32, 'A')));
+  assert(single_text.get(1).sample_count == 32);
+  assert(text_update("ÄÖÜ…"));
+  assert(single_text.get(1).sample_count == 4 && single_text.get(1).samples[3] == ELLIPSIS_GLYPH);
+  single_text.expire(10000);
+  assert(!single_text.get(1).fresh);
   WidgetState extended;
   auto rgb = [&](std::string color) {
     return extended.set(1, std::string("TEMP"), std::string("12"), std::string("C"),

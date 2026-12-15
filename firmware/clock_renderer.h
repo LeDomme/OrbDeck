@@ -427,9 +427,23 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness, int 
     return;
   }
   if (!slot.fresh) {
+    if (slot.kind == WidgetKind::TEXT) {
+      draw_widget_text(d,"STALE",EMPTY_VALUE,muted);
+      return;
+    }
     draw_widget_text(d,slot.label,WIDGET_LABEL,accent);
     draw_widget_text(d,"--",WIDGET_VALUE,muted);
     draw_widget_text(d,"STALE",WIDGET_UNIT,muted);
+    return;
+  }
+  if (slot.kind == WidgetKind::TEXT) {
+    const auto layout = fit_wrapped_text(slot.samples, slot.sample_count);
+    for (int i = 0; i < layout.count; ++i) {
+      const auto &line = layout.lines[i];
+      for (int k = 0; k < line.length; ++k)
+        draw_bitmap_char(d, slot.samples[line.offset+k], line.x+6*k*layout.step,
+                         line.y, layout.step, layout.dot, accent);
+    }
     return;
   }
   const bool has_unit = slot.unit[0] != '\0';

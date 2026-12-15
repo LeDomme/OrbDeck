@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 7 — Single-orb Text widget
+
+- Add a Text widget for static messages or HA entity states, up to 32 glyphs, automatic circle-aware sizing and up to four wrapped lines, configurable RGB color and matching browser preview. Preserve normal words; wrap very long words and truncate longer states with an ellipsis.
+- Reuse the existing graph buffer and atomic scene payload, including scene notifications; no new framebuffer or persistent firmware storage. Older firmware displays shortened text through Large value or Sensor.
+- Switch the notification scene selector from custom-value mode to the standard dropdown with unchanged stable IDs; add the Message template hint. Saved/reopened action UI must be verified on HA.
+- JavaScript syntax and isolated text-layout/raster smoke checks passed. Full host regression, ESPHome build, memory measurements and owner acceptance pending.
+
 ## 0.6.0 beta 6 — Unified Notification System
 
 - Register native OrbDeck automation actions for text or widget scenes, targeted per device, with IDs, colors, durations and four priorities. Dynamic scene selector uses stable catalog IDs; no notification editor.
