@@ -302,8 +302,11 @@ class EditorTest(unittest.TestCase):
         old = {str(i): slot_form_values({}) for i in range(1, 6)}
         expected = json.loads(json.dumps(old))
         for slot in old.values():
-            slot.pop("clock_timezone")
-            slot.pop("clock_seconds")
+            # Reconstruct the complete pre-beta-12 exported schema, not a
+            # mixture of old clock fields and new beta-13 calendar fields.
+            for field in ("clock_timezone", "clock_seconds", "date_view",
+                          "calendar_view", "calendar_period"):
+                slot.pop(field)
         raw = json.dumps({"format": "orbdeck.scene", "version": 1,
                           "scene": {"name": "Old", "slots": old}})
         self.assertEqual(editor.import_scene_draft({}, raw)["slots"], expected)
@@ -347,6 +350,24 @@ class EditorTest(unittest.TestCase):
         raw = json.dumps({"format": "orbdeck.scene", "version": 1,
                           "scene": {"name": "Old", "slots": old}})
         self.assertEqual(editor.import_scene_draft({}, raw)["slots"], expected)
+        # A real beta-12 export can already contain an analog clock.
+        old["2"] = slot_form_values({"kind": "analog", "clock_timezone": "Asia/Kathmandu",
+                                     "clock_seconds": False, "label": "NEPAL"})
+        expected["2"] = deepcopy(old["2"])
+        for field in ("calendar_view", "calendar_period", "date_view"):
+            old["2"].pop(field)
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "Beta 12", "slots": old}})
+        self.assertEqual(editor.import_scene_draft({}, raw)["slots"], expected)
+        # Reject the impossible hybrid schema that the old test generated.
+        hybrid = deepcopy(expected)
+        for slot in hybrid.values():
+            slot.pop("clock_timezone")
+            slot.pop("clock_seconds")
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "Hybrid", "slots": hybrid}})
+        with self.assertRaisesRegex(ValueError, "invalid scene file fields"):
+            editor.import_scene_draft({}, raw)
         self.assertIsNotNone(editor.normalize_slot({"kind": "date", "date_view": "bad"})[1])
         self.assertIsNotNone(editor.normalize_slot({"kind": "calendar", "entity_id": "calendar.home",
                                                      "calendar_view": "bad"})[1])
