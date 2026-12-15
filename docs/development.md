@@ -1,10 +1,10 @@
 # Development and hardware bring-up
 
-## Browser-based alternative
+## Recommended end-user installation
 
-The experimental [ESPHome Device Builder guide](device-builder.md) describes a fresh-installation remote package for building and flashing a blank compatible ESP32 in the HA browser. No preliminary firmware or fixed IP is needed. The shared `firmware/orbdeck-core.yaml` contains no credential references; the Device Builder YAML retains its own network/API/OTA configuration. The CLI `firmware/orbdeck-test.yaml` wrapper includes the same core locally and preserves the existing secret names and command-line substitutions. The automatic artwork path is the new default, with custom generated headers still supported as an explicit override. The initial procedural Device Builder build and flash were confirmed; artwork-enabled compilation and display were subsequently confirmed on one device; OTA was confirmed; exact build statistics were not supplied.
+The [ESPHome Device Builder guide](device-builder.md) describes a fresh-installation remote package for building and flashing a blank compatible ESP32 in the HA browser. No preliminary firmware or fixed IP is needed. The shared `firmware/orbdeck-core.yaml` contains no credential references; the Device Builder YAML retains its own network/API/OTA configuration. The CLI `firmware/orbdeck-test.yaml` wrapper includes the same core locally and preserves the existing secret names and command-line substitutions. The automatic artwork path is the new default, with custom generated headers still supported as an explicit override. The initial procedural Device Builder build and flash were confirmed; artwork-enabled compilation and display were subsequently confirmed on one device; OTA was confirmed; exact build statistics were not supplied.
 
-## Toolchain
+## Toolchain (contributors and advanced recovery only)
 
 ESPHome 2026.11.0, native ESP-IDF. Run from the repository root in Linux/WSL:
 ```sh
@@ -540,3 +540,7 @@ Owner supplied the beta 14 build report on 2026-12-15: application flash 1719791
 ## Stable firmware channel maintenance
 
 The stable branch must point exactly at a published, non-prerelease OrbDeck release commit. Do not merge development branches directly into it. Only move it after successful release-candidate validation, hardware acceptance, matching companion metadata and explicit owner approval. Keep the published release tags immutable. A normal release must advance the channel to the approved tag using a fast-forward update; never use force pushes or silently roll back the channel. If a release has a defect, document it and publish an approved corrective release. Keep exact references available for individual recovery. Source refresh does not trigger automated OTA installations.
+
+## Historical user-documentation snapshots
+
+The former user guides mixed historical beta descriptions with installation and usage. They are preserved in Git history: [README before the user-guide rewrite](https://github.com/LeDomme/OrbDeck/blob/a61a40b99ac0234b8650e17f33eac70efcaf023b/README.md), [former companion guide](https://github.com/LeDomme/OrbDeck/blob/a61a40b99ac0234b8650e17f33eac70efcaf023b/docs/home-assistant.md), and [former Device Builder guide](https://github.com/LeDomme/OrbDeck/blob/a61a40b99ac0234b8650e17f33eac70efcaf023b/docs/device-builder.md). These are historical references, not current installation instructions. Detailed implementation notes, test evidence, old beta API behavior and release history remain in this guide, architecture, roadmap and changelog.
