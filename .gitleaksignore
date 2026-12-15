@@ -1,0 +1,3 @@
+# Verified CI-only example: 32 consecutive bytes, deliberately public.
+# Limit the exception to the original commit, file, rule and line.
+d4ad86302c1492422c5565c1d594602e17057bd7:firmware/secrets.example.yaml:generic-api-key:4

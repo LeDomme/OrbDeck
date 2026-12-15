@@ -40,10 +40,11 @@ To reproduce the scan locally from a complete clone, first run `git fetch --all 
 ```bash
 docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 \
   git --redact=100 --no-banner --ignore-gitleaks-allow \
+  --gitleaks-ignore-path=/repo/.gitleaksignore \
   --log-opts="--all --full-history -m" /repo
 ```
 
-Do not paste findings or diagnostic reports into public issues. Review possible false positives against the actual commit privately; add only narrowly justified exceptions if needed. If a real credential was exposed, revoke or rotate it first. Do not rewrite history without owner approval. See [SECURITY.md](../SECURITY.md).
+Do not paste findings or diagnostic reports into public issues. Review possible false positives against the actual commit privately; add only narrowly justified exceptions if needed. The single existing fingerprint exception is the verified deterministic CI-only ESPHome example key introduced by commit d4ad8630; no file or detection rule is excluded. If a real credential was exposed, revoke or rotate it first. Do not rewrite history without owner approval. See [SECURITY.md](../SECURITY.md).
 
 Dependabot version updates are limited to monthly grouped GitHub Actions proposals. ESPHome remains deliberately pinned; any ESPHome version change requires coordinated updates of requirements, the CI image and a complete artwork build with the OTA partition check. Dependabot security updates are separate and must also be reviewed before merging.
 
