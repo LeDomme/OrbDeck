@@ -7,7 +7,7 @@ ESPHome 2026.11.0 or later is required. The package uses the original wiring and
 ## Fresh installation
 
 1. Open Device Builder and create a new ESP32 device configuration. Save it without installing the generic starter firmware. The board does not have to be online yet.
-2. Keep the Device Builder wizard's local `esphome`, `esp32`, `logger`, `api`, `ota` and `wifi` blocks. See [device-builder.example.yaml](../firmware/device-builder.example.yaml). Add the top-level `substitutions` and `packages` blocks. Use a unique name for each unit. Keep an existing optional fallback AP and captive portal if desired. The examples pin the v0.5.0 firmware revision successfully compiled and flashed on one installation.
+2. Keep the Device Builder wizard's local `esphome`, `esp32`, `logger`, `api`, `ota` and `wifi` blocks. See [device-builder.example.yaml](../firmware/device-builder.example.yaml). Add the top-level `substitutions` and `packages` blocks. Use a unique name for each unit. Keep an existing optional fallback AP and captive portal if desired. The examples use the stable channel, currently pointing at the published v0.5.0 release. Use an exact release reference if required.
 3. Keep the wizard's generated API encryption key (generate a new one if it was exposed) and configure a strong unique OTA password in the local `ota` block. The ordinary `wifi_ssid` and `wifi_password` secrets already referenced by the wizard are sufficient. No additional global API or OTA secrets are required. The remote `orbdeck-core.yaml` has no secret references; it only adds the shared hardware and application configuration. Local YAML remains responsible for all device-specific credentials. Never commit credentials.
 4. Save, validate and compile. The first compilation creates a full factory image, not just an OTA update. Check that the application fits its partition.
 5. Connect the ESP32 via a USB data cable. Choose Install and a suitable USB installation target (the computer running the browser or the Device Builder/HA host). Alternatively select Manual download, choose the factory image and install it through [ESPHome Web](https://web.esphome.io/). A genuinely blank ESP32 does not need a backup of an existing firmware. If the board contains the original Info Orbs firmware or other valuable data, make a complete private backup first as described in [backup instructions](development.md#backup-before-any-upload).
@@ -33,10 +33,39 @@ For a board containing original Info Orbs firmware, use a verified full backup a
 
 ## Future updates
 
-Change the package `ref` to an explicitly tested revision or future release that contains `firmware/orbdeck-core.yaml` and install from Device Builder. The published v0.3.0 tag contains only the previous standalone YAML; it cannot be used with the new core path. No manual artwork header is needed for complete automatic-artwork revisions; retain a custom override only when intended. Companion-only Marketplace updates do not need a firmware flash.
+### Choose an update channel
+
+For everyday use, keep the same reference in your device configuration:
+
+```yaml
+packages:
+  orbdeck:
+    url: https://github.com/LeDomme/OrbDeck
+    ref: stable
+    files:
+      - firmware/orbdeck-core.yaml
+    refresh: 1d
+```
+
+The stable branch initially points to the published v0.5.0 tag. It is not the development branch and will only advance to an owner-approved published stable release. Do not omit the reference: that may select the repository's development branch. Beta testers should continue to use an explicit beta tag or tested commit until a matching or newer stable release is published.
+
+When an update is announced:
+
+1. Back up Home Assistant and the local device configuration. Leave device names, network settings, encryption keys and OTA credentials unchanged.
+2. Check the release notes for the firmware and companion versions. Use the same published stable release for both for the supported baseline.
+3. Validate and compile in Device Builder. Verify the size fits the application partition. Install over OTA on an existing compatible device only after compilation succeeds.
+4. Update the companion in HA as needed and restart HA. Check the clock, widgets and existing scenes.
+
+The package refresh interval controls when cached Git sources may be refreshed during ESPHome configuration processing or builds. It is not an automatic installation schedule and does not guarantee that Device Builder displays a new update badge. Source refresh and installation through the new branch name still require a real Device Builder smoke test.
+
+### Fixed versions and rollback
+
+Use `ref: v0.5.0` to select the currently published stable release instead of following the channel. To pin an immutable revision, use the commit SHA shown on the release page. For older firmware, select a release that contains `firmware/orbdeck-core.yaml`; v0.3.0 does not contain this package.
+
+Do not switch a device already on v0.6.0 beta to the current stable channel just to test it: that would request older firmware. New widgets and notification features may require matching firmware; do not assume all features work with a mixed-version installation. A companion downgrade is not a storage migration strategy: restore a compatible HA backup if an older companion cannot understand newer data. Keep existing preferences and credentials, check release compatibility and use the documented USB recovery procedure if OTA is not suitable. Companion-only updates do not require flashing firmware. A custom local artwork override is optional; the normal package includes the artwork.
 
 ## Validation status
 
 Remote package include resolution was checked against ESPHome 2026.11 source. The original secret-dependent remote example failed validation in the tester's setup; the exact validation error was not supplied. The package now separates credentials from shared configuration. The tester successfully built and reflashed an existing ESP32 using Device Builder with the new core package, changed device name, and local secret references. The procedural clock build does not contain the photographic assets. A genuinely blank-device install and migration with a custom local artwork header remain to be verified. The local build remains the fallback.
 
-The 24 generated PNGs were committed in `ad4232e575d4743dcd377b6bdc4ad74d35c8c747`. The tester confirmed successful Device Builder artwork-enabled installation and that the graphics are displayed. No manual local header was required. OTA through Device Builder was confirmed; exact compilation statistics were not reported. This was the earlier artwork bring-up revision. Both examples now pin the validated v0.5.0 firmware revision `9b141eb3363653fee96239ca1a39053c0b2f83da`. Owner-reported final validation on 2026-12-11 at `9b141eb3363653fee96239ca1a39053c0b2f83da`: 78 Python tests, JavaScript syntax check, both JavaScript test programs and all nine C++ host test programs passed. Firmware compiled and was flashed successfully. Flash 1709251/1835008 B (93.1%, 125757 B reported margin before padding); static DRAM 62164/180736 B (34.4%). Runtime heap and extended validation were not measured.
+The 24 generated PNGs were committed in `ad4232e575d4743dcd377b6bdc4ad74d35c8c747`. The tester confirmed successful Device Builder artwork-enabled installation and that the graphics are displayed. No manual local header was required. OTA through Device Builder was confirmed; exact compilation statistics were not reported. This was the earlier artwork bring-up revision. The examples previously pinned the validated v0.5.0 firmware revision `9b141eb3363653fee96239ca1a39053c0b2f83da`. The published release points to the same runtime code and is now the initial stable branch target. The release commit changes documentation and example references only. Owner-reported final validation on 2026-12-11 at `9b141eb3363653fee96239ca1a39053c0b2f83da`: 78 Python tests, JavaScript syntax check, both JavaScript test programs and all nine C++ host test programs passed. Firmware compiled and was flashed successfully. Flash 1709251/1835008 B (93.1%, 125757 B reported margin before padding); static DRAM 62164/180736 B (34.4%). Runtime heap and extended validation were not measured.
