@@ -298,7 +298,9 @@ console.log("Rotation step ordering tests passed.");
  assert.equal(attrs["aria-busy"],"true");
  assert.equal(editor.saveButton.disabled,true);
  resolveSave({scene_id:"test"});
- await Promise.resolve();
+ // The editor executes in a separate VM realm; allow promise adoption to finish.
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(typeof resolveReload,"function");
  assert.equal(editor.content.inert,true);
  resolveReload(true);
  await saving;
