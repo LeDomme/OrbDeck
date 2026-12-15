@@ -27,9 +27,25 @@ docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 compile firm
 
 ## Manual CI regression and firmware size check
 
-Open [GitHub Actions — Validate OrbDeck](https://github.com/LeDomme/OrbDeck/actions/workflows/validate.yml), select **Run workflow**, choose the branch to test, and leave the compile option off for host regression and ESPHome configuration validation only. Enable **Compile complete firmware (including clock artwork)** for a release candidate or firmware change. The workflow uses the pinned ESPHome image, Node.js 22, and the runner's C++ compiler. It runs all discovered Python, frontend JavaScript and C++ host tests, including artwork tests with Pillow available. No scheduled builds or downloadable firmware artifacts are created.
+Open [GitHub Actions — Validate OrbDeck](https://github.com/LeDomme/OrbDeck/actions/workflows/validate.yml), select **Run workflow**, choose the branch to test, and leave the compile option off for host regression and ESPHome configuration validation only. Enable **Compile complete firmware (including clock artwork)** for a release candidate or firmware change. The workflow uses the pinned ESPHome image, Node.js 22, and the runner's C++ compiler. It runs all discovered Python, frontend JavaScript and C++ host tests, including artwork tests with Pillow available. No scheduled builds or downloadable firmware artifacts are created by this workflow. GitHub CodeQL and Dependabot operate separately.
 
 The optional build overrides the CLI stub with `clock_assets_auto.h`, matching the Device Builder artwork configuration. The build summary reports static RAM/flash when emitted by ESPHome and the exact OTA image size checked against both generated OTA application partitions (1,835,008 bytes each). A missing or oversized image or changed OTA slot size fails the check. The factory image is not used for this comparison. Hardware rendering, connected heap, migration and reconnect behavior still require separate acceptance. On 2026-12-15, [CI run 49645748188](https://github.com/LeDomme/OrbDeck/actions/runs/49645748188) passed on `3244c1f3496e64e08419e3ccb38befef02885c56`: 125 Python tests (no skips), JavaScript syntax and all three frontend test programs, all ten C++ host test programs, ESPHome 2026.11.0 config validation and full artwork compilation. Static DRAM 62,884/180,736 B; reported flash 1,719,843/1,835,008 B. Actual OTA image 1,719,952 B, both slots 1,835,008 B each, 115,056 B remaining (93.73% used). Hardware acceptance and runtime heap remain separate. GitHub emitted an action runtime deprecation warning for checkout/setup-node v4; review action versions during stabilization.
+
+## Repository secret checks
+
+The manual validation workflow checks all reachable branches and tags fetched by Git using Gitleaks v8.30.1 before running host tests. It uses read-only repository access, no persisted checkout credentials, and no scanner network access after the image is pulled. Raw scanner logs and reports are never published or uploaded; only the rule ID, commit SHA and line number of possible findings are printed. A failed or incomplete scan fails validation. A passing scan is not proof that no private data has ever been committed: unsupported secrets, binary contents, Git author metadata, and unreachable or unfetched refs may not be detected.
+
+To reproduce the scan locally from a complete clone, first run `git fetch --all --tags` and then:
+
+```bash
+docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.30.1 \
+  git --redact=100 --no-banner --ignore-gitleaks-allow \
+  --log-opts="--all --full-history -m" /repo
+```
+
+Do not paste findings or diagnostic reports into public issues. Review possible false positives against the actual commit privately; add only narrowly justified exceptions if needed. If a real credential was exposed, revoke or rotate it first. Do not rewrite history without owner approval. See [SECURITY.md](../SECURITY.md).
+
+Dependabot version updates are limited to monthly grouped GitHub Actions proposals. ESPHome remains deliberately pinned; any ESPHome version change requires coordinated updates of requirements, the CI image and a complete artwork build with the OTA partition check. Dependabot security updates are separate and must also be reviewed before merging.
 
 ## Verified CI baseline
 

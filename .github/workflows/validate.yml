@@ -26,10 +26,56 @@ jobs:
     env:
       ESPHOME_IMAGE: ghcr.io/esphome/esphome:2026.11.0
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Scan tracked Git history for secrets
+        id: secrets
+        run: |
+          image=ghcr.io/gitleaks/gitleaks:v8.30.1
+          docker pull "$image"
+          scratch="$(mktemp -d)"
+          trap 'rm -rf "$scratch"' EXIT
+          # Never publish the scanner's raw log or report, even when redacted.
+          status=0
+          docker run --rm --network none --read-only --tmpfs /tmp \
+            --user "$(id -u):$(id -g)" -e HOME=/tmp \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            -v "$PWD:/repo:ro" -v "$scratch:/scan" "$image" \
+            git --redact=100 --no-banner --ignore-gitleaks-allow \
+            --log-opts="--all --full-history -m" --exit-code 23 \
+            --report-format json --report-path /scan/findings.json /repo \
+            > "$scratch/scan.log" 2>&1 || status=$?
+          if (( status == 0 )); then
+            echo "Gitleaks found no matching secrets in reachable Git history."
+          elif (( status == 23 )); then
+            echo "::error::Potential secrets found. Inspect locally; do not share raw results."
+            python3 - "$scratch/findings.json" <<'PY'
+          import json, re, sys
+          with open(sys.argv[1], encoding="utf-8") as report:
+              findings = json.load(report)
+          print(f"Potential findings: {len(findings)}")
+          for item in findings[:50]:
+              rule = item.get("RuleID", "")
+              commit = item.get("Commit", "")
+              line = item.get("StartLine", 0)
+              if (isinstance(rule, str) and re.fullmatch(r"[a-zA-Z0-9_-]{1,100}", rule)
+                      and isinstance(commit, str) and re.fullmatch(r"[0-9a-f]{40}", commit)
+                      and type(line) is int):
+                  print(f"Rule {rule}; commit {commit}; line {line}")
+          PY
+            exit 1
+          else
+            echo "::error::Gitleaks could not complete (exit $status). Raw logs withheld."
+            exit 1
+          fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
+          package-manager-cache: false
 
       - name: Python regression tests
         id: python
@@ -100,6 +146,7 @@ jobs:
       - name: Validation summary
         if: always()
         env:
+          SECRET_RESULT: ${{ steps.secrets.outcome }}
           PYTHON_RESULT: ${{ steps.python.outcome }}
           JS_RESULT: ${{ steps.javascript.outcome }}
           CPP_RESULT: ${{ steps.cpp.outcome }}
@@ -114,6 +161,7 @@ jobs:
             echo
             echo '| Check | Result |'
             echo '| --- | --- |'
+            echo "| Git history secret scan | $SECRET_RESULT |"
             echo "| Python regression | $PYTHON_RESULT |"
             echo "| JavaScript syntax and frontend | $JS_RESULT |"
             echo "| C++ host regression | $CPP_RESULT |"

@@ -24,6 +24,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 - [Home Assistant automations](#home-assistant-automations)
 - [Updates and troubleshooting](#updates-and-troubleshooting)
 - [Development and license](#development-and-license)
+- [Report a security issue privately](SECURITY.md)
 
 ## Features
 
