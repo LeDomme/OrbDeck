@@ -5,7 +5,7 @@
 - Suppress echoed API credentials before text trimming or numeric conversion, as well as after conversion.
 - Keep all-day countdowns on the same calendar date as Next event, even when a provider includes a time-zone offset. Reject unrepresentable timed dates without interrupting rendering.
 - Add focused regression cases for both fixes (127 Python tests and full host regression passed).
-- Lock scene editing during save, import, delete and reload to prevent losing edits while the server responds. Add asynchronous scene save and calendar preview cache regression cases. Validation pending.
+- Lock scene editing during save, import, delete and reload to prevent losing edits while the server responds. Add asynchronous scene save and calendar preview cache regression cases. Host regression and ESPHome configuration validation passed.
 
 ## 0.6.0 beta 14 — Month grid readability
 
