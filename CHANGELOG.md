@@ -6,7 +6,7 @@
 - Expose stable native HA sensor entities for configured numeric/text fields; one bounded request per source per interval, shared by every widget/device, with unavailable/recovery handling and private configuration storage. No firmware change or new widget protocol.
 - Restrict destinations to public validated DNS/IP answers on standard ports; disable redirects/proxies, bound response size, timeout, concurrency and polling, keep headers write-only. Local APIs, arbitrary query credentials and provider-specific authentication flows deferred.
 - Group widget types by purpose in the designer and align the native form order without changing saved kind IDs.
-- JavaScript syntax and isolated widget-group checks passed. Added dependency-free Python configuration, resolver and polling tests and JS ordering regression; full host regression and native HA sensor/UI validation pending.
+- JavaScript syntax and isolated widget-group checks passed. Added dependency-free Python configuration, resolver and polling tests and JS ordering regression. On 2026-12-15 the owner reported successful practical operation of beta 8, including the new Data Sources view, sensor creation and grouped widget selector. The supplied Open-Meteo screenshot shows two registered sensors with numeric values and an OK update status. API failure/recovery and HTTP header handling were explicitly not tested by the owner; keep these open for the next validation gate. Detailed final host regression output was not supplied. No firmware changes.
 
 ## 0.6.0 beta 7 — Single-orb Text widget
 

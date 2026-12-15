@@ -427,7 +427,7 @@ OrbDeck is an independent community project, not affiliated with or endorsed by 
 
 Distributed under [AGPL-3.0](LICENSE). Upstream copyright and license notices remain intact. Original clock graphics and third-party fonts are not redistributed without separate provenance review.
 
-## Reusable API data sources (v0.6.0 beta 8, validation pending)
+## Reusable API data sources (v0.6.0 beta 8, owner functional acceptance; outstanding error/header tests)
 
 Open **Data Sources** in the OrbDeck designer. A source is shared across all OrbDeck devices and defines one public HTTP(S) GET endpoint, response format (JSON or UTF-8 plain text), refresh interval and up to 16 output fields. Each field creates a native HA sensor with a stable unique ID; pick that sensor in any compatible existing widget or HA automation. Recorder can record numeric values and provide graph history, subject to your Recorder configuration. Sources and their field definitions are stored separately from scene files; scenes continue to reference ordinary HA entity IDs. No firmware update is needed.
 
