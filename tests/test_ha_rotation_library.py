@@ -44,6 +44,30 @@ class MigrationTest(unittest.TestCase):
         data["rotation_assignments"]["a"] = None
         self.assertEqual(lib.migrate_rotations(data, entries), data)
 
+    def test_colliding_legacy_scene_ids_keep_device_specific_playlists(self):
+        first = {"scenes": {"default": {"name": "Office", "slots": {"1": {"label": "FIRST"}}}},
+                 "rotation": playlist()}
+        second = {"scenes": {"default": {"name": "Office", "slots": {"1": {"label": "SECOND"}}}},
+                  "rotation": playlist()}
+        entries = [("a", "First", first), ("b", "Second", second)]
+        original = deepcopy(entries)
+        base = scenes.merge_legacy_entries({}, [(key, options) for key, _, options in entries])
+        data = lib.migrate_rotations(base, entries)
+        a_id = scenes.map_legacy_scene(data, "a", "default")
+        b_id = scenes.map_legacy_scene(data, "b", "default")
+        self.assertNotEqual(a_id, b_id)
+        self.assertEqual(data["scenes"][a_id]["slots"], first["scenes"]["default"]["slots"])
+        self.assertEqual(data["scenes"][b_id]["slots"], second["scenes"]["default"]["slots"])
+        self.assertNotEqual(data["scenes"][a_id]["name"], data["scenes"][b_id]["name"])
+        self.assertEqual(lib.effective_rotation(data, "a"), playlist(a_id))
+        self.assertEqual(lib.effective_rotation(data, "b"), playlist(b_id))
+        del data["scenes"][b_id]
+        lib.prune_deleted_scenes(data)
+        reloaded = scenes.merge_legacy_entries(data, [(key, options) for key, _, options in entries])
+        self.assertEqual(lib.migrate_rotations(reloaded, entries), data)
+        self.assertNotIn(b_id, reloaded["scenes"])
+        self.assertEqual(entries, original)
+
     def test_existing_catalog_ids_and_deleted_scenes(self):
         base = {"scenes": {"default": {"name": "Default", "slots": {}}},
                 "imports": {"a": {"legacy": "default"}}}
@@ -147,3 +171,26 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.b.options["rotation_enabled"])
         with self.assertRaises(ValueError):
             await c.save_rotation(key, "Stale", playlist(), revision)
+
+
+    async def test_failed_migration_write_preserves_old_catalog_and_entry_options(self):
+        self.persisted = {
+            "scenes": {"default": {"name": "Default", "slots": {}}},
+            "imports": {key: {} for key in ("a", "b", "c")},
+        }
+        original = deepcopy(self.persisted)
+        entry_options = [deepcopy(entry.options) for entry in self.entries]
+        c = self.catalog
+        # Simulate HA Store logging a write error without raising.
+        with patch.object(c.store, "async_save", AsyncMock(return_value=None)):
+            with self.assertRaisesRegex(Exception, "could not be saved"):
+                await c.initialize()
+        self.assertEqual(c.data, original)
+        self.assertEqual(self.persisted, original)
+        self.assertEqual([entry.options for entry in self.entries], entry_options)
+        self.a.runtime_data.async_replace_catalog.assert_not_awaited()
+        # The next initialization may retry without altering legacy data.
+        await c.initialize()
+        self.assertEqual(c.rotation(self.a), playlist())
+        self.assertEqual([entry.options for entry in self.entries], entry_options)
+        self.assertEqual(c.data, self.persisted)
