@@ -2,6 +2,7 @@
 
 import math
 import re
+from .analog_widget import valid_timezone
 
 from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS, DATE_LANGUAGES, WIDGET_ICONS, MULTI_ORB_KINDS
 from .styles import MAX_STYLE_RULES, get_style_rules
@@ -20,6 +21,8 @@ def slot_form_values(config):
         "icon": config.get("icon", "none"),
         "weather_period": config.get("weather_period", "current"),
         "date_language": config.get("date_language", "auto"),
+        "clock_timezone": config.get("clock_timezone", "local"),
+        "clock_seconds": config.get("clock_seconds", True),
         "empty_mode": config.get("empty_mode", "no_data"),
         "empty_text": config.get("empty_text", ""),
         "entity_id": config.get("entity_id", ""),
@@ -50,6 +53,19 @@ def normalize_slot(data):
             return None, None
         return {"kind": "disabled", "empty_mode": mode,
                 "empty_text": pixel_text(text, 8) if mode == "custom" else ""}, None
+    if kind == "analog":
+        zone = data.get("clock_timezone", "local")
+        seconds = data.get("clock_seconds", True)
+        label = data.get("label", "")
+        if not valid_timezone(zone) or type(seconds) is not bool:
+            return None, "invalid_analog_settings"
+        if not isinstance(label, str) or len(label) > 10:
+            return None, "invalid_widget_text"
+        color = normalize_color(data.get("color", "teal"))
+        if color is None:
+            return None, "invalid_color"
+        return {"kind": "analog", "clock_timezone": zone, "clock_seconds": seconds,
+                "label": pixel_text(label, 10, ""), "color": color}, None
     if kind == "date":
         language = data.get("date_language", "auto")
         if language not in DATE_LANGUAGES:

@@ -88,14 +88,14 @@ int main() {
   assert(lease.resolve(4, 0x00000020u + 30000u).face == 4);
 
   // Current menu indices differ from the stable render IDs.
-  constexpr int expected_faces[] = {1, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE, RETRO_LED_FACE, ANALOG_FACE};
-  static_assert(FACE_COUNT == 7);
+  constexpr int expected_faces[] = {1, 3, 4, DIGITAL_GLOW_FACE, VFD_FACE, RETRO_LED_FACE};
+  static_assert(FACE_COUNT == 6);
   for (int i = 0; i < FACE_COUNT; ++i) {
     assert(base_face_from_index(i) == expected_faces[i]);
     assert(base_face_index(expected_faces[i]) == i);
   }
   assert(base_face_index(DISPLAY_TEST_FACE) == -1);
-  assert(base_face_from_index(6) == ANALOG_FACE);
+  assert(base_face_from_index(6) == 4);
   assert(base_face_from_index(7) == 4);
   assert(s.resolve(DISPLAY_TEST_FACE, 2000).face == 4);
   assert(std::string(scene_name(DISPLAY_TEST_FACE)) == "Test Pattern");
@@ -134,12 +134,10 @@ int main() {
   assert(s.resolve(4, 18001).face == RETRO_LED_FACE);
   assert(s.resolve(RETRO_LED_FACE, 19000).face == RETRO_LED_FACE);
 
-  assert(std::string(scene_name(ANALOG_FACE)) == "Analog");
-  assert(s.set_override(std::string("Analog"), 1, 20000));
-  assert(s.resolve(4, 20001).face == ANALOG_FACE);
-  assert(s.set_notification(token, 1, 20000));
-  assert(s.resolve(ANALOG_FACE, 20001).face == NOTIFICATION_FACE);
-  assert(s.resolve(ANALOG_FACE, 21000).face == ANALOG_FACE);
+  assert(base_face_index(11) == -1);
+  assert(!s.set_override(std::string("Analog"), 1, 20000));
+  SceneState retired;
+  assert(retired.resolve(11, 0).face == 4);
 
   // The diagnostic button uses a bounded override, including across rollover.
   SceneState diag;

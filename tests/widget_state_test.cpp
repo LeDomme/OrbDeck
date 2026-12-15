@@ -185,6 +185,24 @@ int main() {
   assert(single_text.get(1).sample_count == 4 && single_text.get(1).samples[3] == ELLIPSIS_GLYPH);
   single_text.expire(10000);
   assert(!single_text.get(1).fresh);
+  WidgetState clocks;
+  const auto clock_update = [&](const std::string &offset, int seconds, uint32_t now) {
+    return clocks.set_styled(1,std::string("analog"),std::string("NEPAL"),offset,
+                             std::string(""),seconds,std::string("#123456"),60,now);
+  };
+  assert(clock_update("20700",0,100));
+  assert(clocks.get(0).kind == WidgetKind::ANALOG);
+  assert(clocks.get(0).progress == 0 && clocks.get(0).sample_count == 0);
+  assert(std::string(clocks.get(0).value) == "20700");
+  const auto clock_revision = clocks.get(0).revision;
+  assert(clock_update("20700",0,200));
+  assert(clocks.get(0).revision == clock_revision);
+  assert(!clock_update("86401",0,300) && !clock_update("-1x",1,300) && !clock_update("0",2,300));
+  assert(clocks.get(0).revision == clock_revision);
+  assert(clock_update("-18000",1,400));
+  assert(clocks.get(0).revision != clock_revision);
+  clocks.expire(60400);
+  assert(!clocks.get(0).fresh);
   WidgetState extended;
   auto rgb = [&](std::string color) {
     return extended.set(1, std::string("TEMP"), std::string("12"), std::string("C"),

@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 12 — Independent analog clock widgets
+
+- Replace the beta 11 hybrid clock with an independent Analog Clock widget for any orb, mixed with sensors and other clocks. IANA time-zone selection, optional label, per-widget color and optional seconds hand. HA resolves DST-aware offsets on the existing heartbeat; firmware computes hands locally from UTC and redraws only changed clock panels.
+- Retire hybrid render ID 11; saved selection falls back to Nixie. Existing six base faces and stable IDs are unchanged. Reuse existing widget storage/atomic transport, no new image assets or framebuffer. Expired clock widgets show STALE; older firmware shows UPDATE.
+- Add preview and native form support, preserve legacy scene-file imports, and extend firmware/HA/JS regression tests. Isolated JS time-zone, DST and raster checks passed; full host suite, ESPHome build, RAM/flash and physical acceptance pending.
+
 ## 0.6.0 beta 11 — Analog clock and designer cleanup
 
 - Add a procedural Analog clock face with center dial and outer digital digits, hour/minute/seconds hands, 12-hour AM/PM, invalid-time handling and existing brightness/night mode. Append render ID 11 without reusing retired IDs or changing saved face mappings. Only the center is time-dirty every second; no image assets or extra framebuffer.

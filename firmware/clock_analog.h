@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <cstddef>
 
 namespace orbdeck {
 
@@ -57,8 +58,27 @@ inline constexpr AnalogHands analog_hands(int time) {
       : AnalogHands{-1,-1,-1};
 }
 
-inline constexpr bool analog_center_changed(int previous, int next, int slot) {
-  return slot == 2 && previous != next;
+// Wire value is a signed UTC offset in seconds. No allocation or libc parsing.
+template<typename String>
+inline constexpr bool parse_analog_offset(const String &value, int &offset) {
+  if (value.size() < 1 || value.size() > 6) return false;
+  size_t i = 0;
+  bool negative = value[0] == '-';
+  if (negative || value[0] == '+') ++i;
+  if (i == value.size()) return false;
+  int result = 0;
+  for (; i < value.size(); ++i) {
+    if (value[i] < '0' || value[i] > '9') return false;
+    result = result * 10 + value[i] - '0';
+    if (result > 86400) return false;
+  }
+  offset = negative ? -result : result;
+  return true;
+}
+inline constexpr int analog_local_time(int utc_seconds, int offset, bool seconds) {
+  if (utc_seconds < 0 || utc_seconds >= 86400 || offset < -86400 || offset > 86400) return -1;
+  int local = (utc_seconds + offset + 86400) % 86400;
+  return seconds ? local : local / 60 * 60;
 }
 
 }  // namespace orbdeck

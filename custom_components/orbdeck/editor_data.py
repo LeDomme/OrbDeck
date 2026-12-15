@@ -34,7 +34,7 @@ def save_layout(options, scene_id, name, slots):
     for key, data in slots.items():
         if not isinstance(data, dict) or data.get("kind") not in KINDS:
             raise ValueError(f"Orb {key}: invalid kind")
-        if data["kind"] in ("disabled", "date", "calendar", "span_text", "text"):
+        if data["kind"] in ("disabled", "date", "calendar", "span_text", "text", "analog"):
             config, error = normalize_slot(data)
             if error:
                 raise ValueError(f"Orb {key}: {error}")
@@ -114,8 +114,10 @@ def import_scene_draft(scenes, raw):
     if not isinstance(slots, dict) or set(slots) != {"1", "2", "3", "4", "5"}:
         raise ValueError("Exactly five orb slots are required.")
     fields = set(slot_form_values({}))
+    legacy_fields = fields - {"clock_timezone", "clock_seconds"}
     for key, slot in slots.items():
-        if not isinstance(slot, dict) or set(slot) != fields:
+        if (not isinstance(slot, dict) or (set(slot) != fields and
+                (set(slot) != legacy_fields or slot.get("kind") == "analog"))):
             raise ValueError(f"Orb {key}: invalid scene file fields.")
     if len(scenes) >= MAX_SCENES:
         raise ValueError("Scene library is full.")

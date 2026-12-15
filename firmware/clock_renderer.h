@@ -28,7 +28,7 @@ struct ClockFrame {
   int glyph[5] = {DASH, DASH, COLON_OFF, DASH, DASH};
   WidgetSlot widgets[5];
   int ampm = 0; // 0 = not shown, 1 = AM, 2 = PM
-  int analog_seconds = -1;
+  int utc_seconds = -1;
 };
 
 // The generated ESPHome component declarations precede user includes.
@@ -50,13 +50,12 @@ inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float 
   ClockFrame frame;
   frame.face = face;
   frame.brightness = clamp_brightness(brightness, 1, 100);
-  if (face == NOTIFICATION_FACE || face == WIDGET_FACE || face == 2)
+  if (face == NOTIFICATION_FACE || face == WIDGET_FACE) {
+    if (now.is_valid()) frame.utc_seconds = static_cast<int>(now.timestamp % 86400);
     return frame;
-  frame.glyph[2] = colon_glyph(colon_mode, now.is_valid(), now.is_valid() ? now.second : 0);
-  if (face == ANALOG_FACE) {
-    frame.glyph[2] = COLON_HIDDEN;
-    frame.analog_seconds = analog_time(now.is_valid(), now.hour, now.minute, now.second);
   }
+  if (face == 2) return frame;
+  frame.glyph[2] = colon_glyph(colon_mode, now.is_valid(), now.is_valid() ? now.second : 0);
   if (!now.is_valid()) return frame;
   int hour = now.hour;
   if (twelve_hour) {
@@ -71,16 +70,24 @@ inline ClockFrame make_frame(const Time &now, int face, bool twelve_hour, float 
   return frame;
 }
 
+inline int analog_slot_time(const ClockFrame &frame, int slot) {
+  const auto &widget = frame.widgets[slot];
+  if (!widget.configured || !widget.fresh || widget.kind != WidgetKind::ANALOG) return -1;
+  // The value was validated before storage and is a bounded ASCII integer.
+  int offset = 0;
+  const char *p = widget.value;
+  const bool negative = *p == '-';
+  if (negative || *p == '+') ++p;
+  while (*p) offset = offset * 10 + *p++ - '0';
+  return analog_local_time(frame.utc_seconds, negative ? -offset : offset, widget.progress == 1);
+}
+
 inline bool slot_changed(const ClockFrame &a, const ClockFrame &b, int slot) {
   if (a.face == b.face && (a.face == WIDGET_FACE || a.face == NOTIFICATION_FACE))
     return a.brightness != b.brightness || a.widgets[slot].revision != b.widgets[slot].revision ||
            a.widgets[slot].kind != b.widgets[slot].kind ||
-           std::strcmp(a.widgets[slot].value, b.widgets[slot].value) != 0;
-  if (a.face == b.face && a.face == ANALOG_FACE) {
-    return a.brightness != b.brightness || a.glyph[slot] != b.glyph[slot] ||
-           analog_center_changed(a.analog_seconds, b.analog_seconds, slot) ||
-           (slot == 2 && a.ampm != b.ampm);
-  }
+           std::strcmp(a.widgets[slot].value, b.widgets[slot].value) != 0 ||
+           analog_slot_time(a, slot) != analog_slot_time(b, slot);
   return a.face != b.face || a.brightness != b.brightness || a.color != b.color ||
          a.glyph[slot] != b.glyph[slot] || (slot == 2 && a.ampm != b.ampm);
 }
@@ -544,17 +551,15 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness, int 
   }
 }
 
-inline void draw_analog(Display &d, const ClockFrame &frame, int slot) {
-  const int bright = frame.brightness;
-  const Color lit = dim(Color(236,240,244),bright);
-  const Color muted = dim(Color(84,101,115),bright);
-  const Color accent = dim(Color(53,214,202),bright);
-  if (slot != 2) {
-    if (frame.glyph[slot] != BLANK)
-      draw_segments(d,frame.glyph[slot],lit,dim(Color(12,18,23),bright));
+inline void draw_analog_widget(Display &d, const WidgetSlot &widget, int bright, int time) {
+  const Color lit = dim(clock_rgb(widget.rgb),bright);
+  const Color muted = dim(clock_rgb(widget.rgb),bright / 3);
+  const Color accent = dim(Color(255,82,82),bright);
+  d.circle(120,120,112,dim(Color(24,35,42),bright));
+  if (!widget.fresh) {
+    draw_widget_text(d,"STALE",EMPTY_VALUE,lit);
     return;
   }
-  d.circle(120,120,112,dim(Color(35,51,60),bright));
   for (int tick = 0; tick < 60; ++tick) {
     const bool major = tick % 5 == 0;
     const auto outer = analog_point(tick*12,105);
@@ -568,23 +573,23 @@ inline void draw_analog(Display &d, const ClockFrame &frame, int slot) {
   draw_bitmap_char(d,'3',190,110,3,2,lit);
   draw_bitmap_char(d,'6',113,190,3,2,lit);
   draw_bitmap_char(d,'9',36,110,3,2,lit);
-  if (frame.analog_seconds < 0) {
-    draw_widget_text(d,"NO TIME",{102,138,4,175},muted);
+  if (time < 0) {
+    draw_widget_text(d,"NO TIME",{102,138,4,175},lit);
     return;
   }
-  if (frame.ampm) {
-    draw_bitmap_char(d,frame.ampm == 1 ? 'A' : 'P',108,158,2,1,muted);
-    draw_bitmap_char(d,'M',120,158,2,1,muted);
-  }
-  const auto hands = analog_hands(frame.analog_seconds);
+  if (std::strcmp(widget.label,"-") != 0)
+    draw_widget_text(d,widget.label,{151,183,3,160},lit);
+  const auto hands = analog_hands(time);
   const auto hour = analog_point(hands.hour,54);
   const auto minute = analog_point(hands.minute,80);
-  const auto second = analog_point(hands.second,95);
-  const auto tail = analog_point(hands.second+360,18);
   wire_line(d,{120,120},{static_cast<int16_t>(hour.x),static_cast<int16_t>(hour.y)},4,lit);
   wire_line(d,{120,120},{static_cast<int16_t>(minute.x),static_cast<int16_t>(minute.y)},2,lit);
-  d.line(tail.x,tail.y,second.x,second.y,accent);
-  d.filled_circle(120,120,5,accent);
+  if (widget.progress == 1) {
+    const auto second = analog_point(hands.second,95);
+    const auto tail = analog_point(hands.second+360,18);
+    d.line(tail.x,tail.y,second.x,second.y,accent);
+  }
+  d.filled_circle(120,120,5,widget.progress == 1 ? accent : lit);
 }
 
 inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
@@ -597,11 +602,10 @@ inline void draw_clock(Display &d, const ClockFrame &frame, int slot) {
   }
   d.fill(Color(0,0,0));
   if (frame.face == WIDGET_FACE || frame.face == NOTIFICATION_FACE) {
-    draw_widget(d, frame.widgets[slot], bright, slot);
-    return;
-  }
-  if (frame.face == ANALOG_FACE) {
-    draw_analog(d,frame,slot);
+    const auto &widget = frame.widgets[slot];
+    if (widget.configured && widget.kind == WidgetKind::ANALOG)
+      draw_analog_widget(d, widget, bright, analog_slot_time(frame, slot));
+    else draw_widget(d, widget, bright, slot);
     return;
   }
   const int glyph = frame.glyph[slot];

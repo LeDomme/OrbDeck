@@ -285,3 +285,42 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(single_orb_text("  Druck\n  fertig "), "DRUCK FERTIG")
         self.assertEqual(single_orb_text("X"*80), "X"*31+"…")
         self.assertEqual(single_orb_text("ÄÖÜ ß µ ² ³ ₂"), "ÄÖÜ ß µ ² ³ ₂")
+
+    def test_analog_scene_and_legacy_import(self):
+        from orbdeck_editor_test.options import slot_form_values
+        cfg, error = editor.normalize_slot({"kind": "analog", "clock_timezone": "Asia/Kathmandu",
+                                           "clock_seconds": False, "label": "Nepal", "color": "#123456"})
+        self.assertIsNone(error)
+        self.assertEqual(cfg, {"kind": "analog", "clock_timezone": "Asia/Kathmandu",
+                               "clock_seconds": False, "label": "NEPAL", "color": "#123456"})
+        slots = {str(i): slot_form_values({}) for i in range(1, 6)}
+        slots["2"] = slot_form_values(cfg)
+        slots["4"] = slot_form_values({"kind": "analog", "clock_timezone": "local"})
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "Clocks", "slots": slots}})
+        self.assertEqual(editor.import_scene_draft({}, raw)["slots"], slots)
+        old = {str(i): slot_form_values({}) for i in range(1, 6)}
+        expected = json.loads(json.dumps(old))
+        for slot in old.values():
+            slot.pop("clock_timezone")
+            slot.pop("clock_seconds")
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "Old", "slots": old}})
+        self.assertEqual(editor.import_scene_draft({}, raw)["slots"], expected)
+        for settings in ({"clock_timezone": "No/Such_Zone"}, {"clock_seconds": 1},
+                         {"label": "X"*11}):
+            self.assertIsNotNone(editor.normalize_slot({"kind": "analog", **settings})[1])
+
+    def test_analog_timezone_payload(self):
+        from datetime import datetime, timezone
+        from orbdeck_editor_test.analog_widget import clock_payload
+        instant = datetime(2026, 12, 15, 12, tzinfo=timezone.utc)
+        self.assertEqual(clock_payload({"clock_timezone": "local"}, "Europe/Berlin", instant)["value"], "3600")
+        self.assertEqual(clock_payload({"clock_timezone": "Asia/Kathmandu"}, "UTC", instant)["value"], "20700")
+        self.assertEqual(clock_payload({"clock_timezone": "America/New_York"}, "UTC", instant)["value"], "-18000")
+        before = datetime(2026, 3, 29, 0, 59, tzinfo=timezone.utc)
+        after = datetime(2026, 3, 29, 1, 0, tzinfo=timezone.utc)
+        cfg = {"clock_timezone": "Europe/Berlin", "clock_seconds": False}
+        self.assertEqual(clock_payload(cfg, "UTC", before)["value"], "3600")
+        self.assertEqual(clock_payload(cfg, "UTC", after)["value"], "7200")
+        self.assertEqual(clock_payload(cfg, "UTC", after)["progress"], 0)

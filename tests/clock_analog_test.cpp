@@ -1,6 +1,7 @@
 #include "../firmware/clock_analog.h"
 #include <cassert>
 #include <cstdlib>
+#include <string>
 
 using namespace orbdeck;
 
@@ -18,6 +19,15 @@ int main() {
   static_assert(analog_hands(analog_time(true,3,30,15)).second==180);
   static_assert(analog_hands(analog_time(true,12,0,0)).hour==0);
   static_assert(analog_hands(-1).hour==-1);
+  int offset=0;
+  assert(parse_analog_offset(std::string("-18000"),offset) && offset==-18000);
+  assert(parse_analog_offset(std::string("20700"),offset) && offset==20700);
+  assert(!parse_analog_offset(std::string("86401"),offset));
+  assert(!parse_analog_offset(std::string("12x"),offset));
+  assert(!parse_analog_offset(std::string("-"),offset));
+  assert(analog_local_time(-1,3600,true)==-1);
+  assert(analog_local_time(86399,3600,true)==3599);
+  assert(analog_local_time(0,-18000,true)==68400);
   for (int a=-720;a<1440;++a) {
     const auto p=analog_point(a,105);
     assert(p.x>=15 && p.x<=225 && p.y>=15 && p.y<=225);
@@ -29,9 +39,7 @@ int main() {
   for (int t=0;t<86400;++t) {
     const auto h=analog_hands(t);
     assert(h.hour>=0 && h.hour<720 && h.minute>=0 && h.minute<720 && h.second>=0 && h.second<720);
-    for (int slot=0;slot<5;++slot) {
-      assert(analog_center_changed(t,t,slot)==false);
-      assert(analog_center_changed(t,(t+1)%86400,slot)==(slot==2));
-    }
+    assert(analog_local_time(t,19800,true)==(t+19800)%86400);
+    assert(analog_local_time(t,-18000,false)==((t-18000+86400)%86400)/60*60);
   }
 }

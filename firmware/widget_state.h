@@ -3,10 +3,11 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+#include "clock_analog.h"
 
 namespace orbdeck {
 
-enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE, SPAN_GRAPH, TEXT };
+enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE, SPAN_GRAPH, TEXT, ANALOG };
 inline constexpr size_t MAX_GRAPH_SAMPLES = 32;
 inline constexpr uint32_t MARQUEE_STEP_MS = 500;
 inline constexpr size_t MARQUEE_GAP = 3;
@@ -88,6 +89,13 @@ class WidgetState {
   bool set_styled(int32_t slot, const String &kind, const String &label, const String &value,
                   const String &unit, int32_t progress, const String &color,
                   int32_t ttl_s, uint32_t now) {
+    if (kind == "analog") {
+      int offset = 0;
+      if ((progress != 0 && progress != 1) || !unit.empty() || !parse_analog_offset(value, offset))
+        return false;
+      return set_impl(slot, label, value, unit, progress, color, ttl_s, now,
+                      WidgetKind::ANALOG, nullptr, 0);
+    }
     if (kind == "text") {
       // Text is mutually exclusive with graph data. Reuse its glyph buffer.
       char text[MAX_GRAPH_SAMPLES + 1] = {};

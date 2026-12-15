@@ -590,6 +590,34 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(batch[1][0], "set_large_widget")
         self.assertLessEqual(len(batch[1][1]["value"]), 8)
 
+    async def test_analog_delivery_atomic_and_notification(self):
+        d = self.dispatcher
+        d.hass.config = types.SimpleNamespace(time_zone="Europe/Berlin")
+        d.slots = {"1": {"kind": "analog", "clock_timezone": "UTC", "color": "teal"},
+                   "4": {"kind": "analog", "clock_timezone": "Asia/Kathmandu",
+                         "clock_seconds": False, "label": "NEPAL", "color": "green"}}
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual(batch[1][0], "set_analog_widget")
+        self.assertEqual(batch[1][1]["value"], "0")
+        self.assertEqual(batch[4][1]["value"], "20700")
+        self.assertEqual(batch[4][1]["progress"], 0)
+        await d._apply_widget_scene(30)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_widget_scene")
+        self.assertEqual(payload["widget_kinds"][3], "analog")
+        self.assertEqual(payload["widget_counts"], [0]*5)
+        d.scenes["clocks"] = {"name": "Clocks", "slots": d.slots}
+        await d.show_notification(notification_id="clock", content_type="scene", scene="clocks")
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_notification_scene")
+        self.assertEqual(payload["widget_values"][3], "20700")
+        d.supports_analog = lambda: False
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual(batch[1][0], "set_empty_widget")
+        self.assertEqual(batch[1][1]["empty_text"], "UPDATE")
+
 
 if __name__ == "__main__":
     unittest.main()

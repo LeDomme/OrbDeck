@@ -22,6 +22,7 @@ from .formatting import finite_number, normalize_history, percent, pixel_text, p
 from .history import async_graph_history
 from .weather import async_daily_forecast, FORECAST_LABELS
 from .date_widget import date_fields
+from .analog_widget import clock_payload
 from .calendar_widget import calendar_fields
 from .styles import resolve_style
 from .colors import legacy_color
@@ -110,6 +111,9 @@ class OrbDeckDispatcher:
 
     def supports_icon_widgets(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_icon_widget")
+
+    def supports_analog(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_analog_widget")
 
     def supports_text(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_text_widget")
@@ -557,6 +561,31 @@ class OrbDeckDispatcher:
                     self._cleared.add(slot)
                     self._sent.pop(slot, None)
                 self._reset_slots.discard(slot)
+                continue
+            if cfg["kind"] == "analog":
+                fields = clock_payload(cfg, getattr(self.hass.config, "time_zone", "UTC"))
+                if fields is None:
+                    if self.supports_extended_widgets():
+                        await send("set_empty_widget", {"slot": slot, "mode": "no_data",
+                                   "empty_text": "", "ttl_s": TTL_SECONDS})
+                    elif slot not in self._cleared:
+                        await clear(slot)
+                        self._cleared.add(slot)
+                        self._sent.pop(slot, None)
+                    continue
+                self._cleared.discard(slot)
+                if self.supports_analog():
+                    await send("set_analog_widget", {"slot": slot, "kind": "analog",
+                               **fields, "ttl_s": TTL_SECONDS})
+                else:
+                    # Do not send an unknown kind to an older atomic-scene receiver.
+                    if self.supports_extended_widgets():
+                        await send("set_empty_widget", {"slot": slot, "mode": "custom",
+                                   "empty_text": "UPDATE", "ttl_s": TTL_SECONDS})
+                    else:
+                        await send("set_widget_style", {"slot": slot, "kind": "sensor",
+                                   "label": "CLOCK", "value": "UPDATE", "unit": "",
+                                   "progress": -1, "color": legacy_color(fields["color"]), "ttl_s": TTL_SECONDS})
                 continue
             if cfg["kind"] == "date":
                 if today is None:

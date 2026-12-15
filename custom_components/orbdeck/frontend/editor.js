@@ -45,13 +45,13 @@ const WIDGET_GROUPS = [
   ["",["disabled"]],
   ["Values & status",["sensor","large","status","text"]],
   ["Data visualization",["gauge","progress","graph"]],
-  ["Time & environment",["date","calendar","weather"]],
+  ["Time & environment",["date","calendar","weather","analog"]],
   ["Multi-Orb",["span_value","span_text","span_progress","span_graph"]]
 ];
 const KINDS = WIDGET_GROUPS.flatMap(([,kinds])=>kinds);
 const MULTI_ORB_KINDS=["span_progress","span_text","span_value","span_graph"];
 const PERIODS = [15,30,60,180,360,720,1440];
-const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar",large:"Large value",span_progress:"Multi-Orb Progress",span_text:"Multi-Orb Text",span_value:"Multi-Orb Value",span_graph:"Multi-Orb Graph",text:"Text"};
+const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar",large:"Large value",span_progress:"Multi-Orb Progress",span_text:"Multi-Orb Text",span_value:"Multi-Orb Value",span_graph:"Multi-Orb Graph",text:"Text",analog:"Analog Clock"};
 const UNIT_GROUPS = [
   ["Temperature", ["°C","°F","K"]],
   ["Power & energy", ["W","kW","MW","Wh","kWh","MWh","BTU/h","BTU"]],
@@ -90,7 +90,7 @@ const DATE_LANGUAGES = [["auto","Home Assistant language"],["en","English"],["de
 const DATE_WEEKDAYS = {Monday:"MONTAG",Tuesday:"DIENSTAG",Wednesday:"MITTWOCH",Thursday:"DONNERSTAG",Friday:"FREITAG",Saturday:"SAMSTAG",Sunday:"SONNTAG"};
 const WIDGET_ICON_CHOICES = [["none","None"],["temperature","Temperature"],["humidity","Humidity"],["power","Power"],["battery","Battery"],["wifi","Wi-Fi"],["computer","Computer"],["server","Server"],["printer","3D printer"],["fan","Fan"],["light","Light"],["water","Water"],["air","Air quality"]];
 const WIDGET_ICONS = [[0,992,556,544,672,684,672,672,1004,2032,1712,3224,1712,1904,992,128],[0,0,0,4096,14434,14434,31748,31748,65032,65032,65040,31766,14374,0,0,0],[0,124,248,496,992,1984,3968,8184,4088,496,992,960,1920,1792,3584,0],[0,0,0,0,32764,16388,24564,24566,24566,24566,24564,16388,32764,0,0,0],[0,0,2016,14364,24582,32769,4080,14364,8196,960,1056,0,128,448,128,0],[0,0,32766,16386,16386,16386,16386,16386,16386,16386,16386,32766,384,384,4080,0],[0,32766,22770,22770,32766,0,32766,22770,22770,32766,0,32766,22770,22770,32766,0],[0,32766,16386,17346,17346,24570,17346,16770,16514,16706,16930,18418,24570,16386,32766,0],[0,32,112,248,7416,16120,32752,16320,8188,1022,2047,4030,3996,3968,1792,512],[0,128,2032,3960,3096,3096,6156,3096,3096,4088,2032,992,0,992,0,448],[0,0,0,256,896,896,1984,1984,4064,4064,4064,1984,896,0,0,0],[0,0,8,22,32740,0,8,22,32740,0,8,22,32740,0,0,0]];
-const fresh = () => ({kind:"disabled",icon:"none",weather_period:"current",date_language:"auto",empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
+const fresh = () => ({kind:"disabled",icon:"none",weather_period:"current",date_language:"auto",clock_timezone:"local",clock_seconds:true,empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
 const clone = x => JSON.parse(JSON.stringify(x));
 const el = (tag, text, cls) => {const e=document.createElement(tag); if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const pixel = (v, n) => [...String(v??"").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂]/gu,"?").slice(0,n).trim();
@@ -309,6 +309,44 @@ function drawWrappedText(painter,text,color){
     }
   }
 }
+function analogDisplay(slot,localZone,instant=new Date()){
+  try{
+    const zone=slot.clock_timezone==="local"||!slot.clock_timezone?localZone||"UTC":slot.clock_timezone;
+    const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:zone,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(instant).map(p=>[p.type,p.value]));
+    const seconds=slot.clock_seconds!==false;
+    return {color:slot.color,label:pixel(slot.label,10),time:Number(parts.hour)*3600+Number(parts.minute)*60+(seconds?Number(parts.second):0),seconds};
+  }catch{return {color:slot.color,label:"",time:-1,seconds:false};}
+}
+const ANALOG_SIN_QUARTER=Array.from({length:91},(_,i)=>Math.round(Math.sin(i*Math.PI/180)*1024));
+function analogSin(half){
+  let angle=((half%720)+720)%720;const negative=angle>=360;if(negative)angle-=360;if(angle>180)angle=360-angle;
+  const i=idiv(angle,2);let value=ANALOG_SIN_QUARTER[i];if(angle%2)value=idiv(value+ANALOG_SIN_QUARTER[i+1]+1,2);
+  return negative?-value:value;
+}
+function analogPoint(angle,radius){
+  const scale=v=>idiv(v*radius+(v<0?-512:512),1024);
+  return [120+scale(analogSin(angle)),120-scale(analogSin(angle+180))];
+}
+function drawAnalogRaster(p,v,brightness){
+  const lit=rgb565Color(v.color,brightness),muted=rgb565Color(v.color,idiv(brightness,3)),accent=rgb565Color("#FF5252",brightness);
+  const wire=(a,b,r,c)=>{const dx=b[0]-a[0],dy=b[1]-a[1],steps=Math.max(Math.abs(dx),Math.abs(dy));
+    if(steps)for(let i=0;i<=steps;i+=Math.max(1,r))p.circle(a[0]+idiv(dx*i,steps),a[1]+idiv(dy*i,steps),r,c,true);
+    p.circle(b[0],b[1],r,c,true);};
+  for(let tick=0;tick<60;tick++){
+    const major=tick%5===0,a=analogPoint(tick*12,major?92:100),b=analogPoint(tick*12,105);
+    if(major)wire(a,b,1,lit);else p.line(...a,...b,muted);
+  }
+  for(const [ch,x,y] of [["1",103,31],["2",121,31],["3",190,110],["6",113,190],["9",36,110]]){
+    const glyph=PIXEL_FONT[PIXEL_GLYPHS.indexOf(ch)];
+    for(let row=0;row<7;row++)for(let col=0;col<5;col++)if(glyph[row]&(16>>col))p.rect(x+col*3,y+row*3,2,2,lit);
+  }
+  if(v.time<0||!Number.isFinite(v.time)){drawPixelText(p,"NO TIME",[102,138,4,175],lit);return;}
+  if(v.label&&v.label!=="-")drawPixelText(p,v.label,[151,183,3,160],lit);
+  wire([120,120],analogPoint(idiv(v.time,60)%720,54),4,lit);
+  wire([120,120],analogPoint(idiv(v.time,5)%720,80),2,lit);
+  if(v.seconds){const second=(v.time%60)*12;p.line(...analogPoint(second+360,18),...analogPoint(second,95),accent);}
+  p.circle(120,120,5,v.seconds?accent:lit,true);
+}
 function rgb565Color(value,brightness=100) {
   const [r,g,b]=colorArray(value).map(v=>idiv(v*brightness,100));
   const R=r>>3,G=g>>2,B=b>>3;
@@ -381,6 +419,7 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotInd
   if(v.empty){text(v.empty,"EMPTY_VALUE",muted);return;}
   if(v.stale){text(v.label,"WIDGET_LABEL",accent);text("--","WIDGET_VALUE",muted);text("STALE","WIDGET_UNIT",muted);return;}
   if(kind==="graph"&&normalizedSamples.length<2)kind="sensor";
+  if(kind==="analog"){drawAnalogRaster(p,v,brightness);return;}
   if(kind==="text"){drawWrappedText(p,v.value||"",accent);return;}
   const hasUnit=!!v.unit;
   if(kind==="span_progress"){
@@ -557,11 +596,12 @@ class OrbDeckEditor extends HTMLElement {
     this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
-  disconnectedCallback(){this.started=false;clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);this.previewHistory.clear();this.weatherPreview.clear();}
+  disconnectedCallback(){this.started=false;clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();}
   set narrow(value){this._narrow=value;if(this.menuButton)this.menuButton.narrow=value;}
   ws(type,data={}){return this._hass.callWS({type:"orbdeck/editor/"+type,...data});}
   build(){
     clearInterval(this.previewTimer);this.previewTimer=setInterval(()=>this.redraw(),15000);
+    clearInterval(this.analogTimer);this.analogTimer=setInterval(()=>this.redrawAnalog(),1000);
     clearInterval(this.marqueeTimer);this.marqueeTimer=setInterval(()=>{if(this.view==="scenes"&&this.draft?.slots["1"]?.kind==="span_text")this.redrawMarquee();},250);
     this.shadowRoot.replaceChildren();
     const style=el("style");style.textContent=`
@@ -958,6 +998,13 @@ class OrbDeckEditor extends HTMLElement {
       this.entityField(fields,s);
       this.field(fields,"Custom title (optional)",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:"Use event title automatically"}),"Leave blank to show the event title. Long event titles end with an ellipsis. A custom title replaces the event title (max. 10 glyphs).");
       this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the event label.");
+    }else if(s.kind==="analog"){
+      const zones=typeof Intl.supportedValuesOf==="function"?Intl.supportedValuesOf("timeZone"):["Europe/Berlin","Europe/London","America/New_York","Asia/Tokyo","Asia/Kolkata","Asia/Kathmandu"];
+      const zoneList=[...new Set(["UTC",...zones,...(s.clock_timezone&&s.clock_timezone!=="local"?[s.clock_timezone]:[])])].sort();
+      this.field(fields,"Time zone",this.selectControl([["local","Home Assistant local time"],...zoneList.map(z=>[z,z])],s.clock_timezone||"local",v=>{s.clock_timezone=v;this.change();}),"Uses IANA time zones, including automatic daylight-saving time.");
+      this.field(fields,"Display label (optional)",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:"BERLIN"}),"Up to ten glyphs.");
+      this.field(fields,"Clock color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Dial and hour/minute hands. Seconds hand is red.");
+      const check=el("label",undefined,"check-row");check.append(this.input(s.clock_seconds!==false,v=>{s.clock_seconds=v;this.change();},"checkbox"),el("span","Show seconds hand"));fields.append(check);
     }else if(s.kind==="date"){
       this.field(fields,"Weekday language",this.selectControl(DATE_LANGUAGES,s.date_language||"auto",v=>{s.date_language=v;this.change();}),"Uses Home Assistant local date; no entity required.");
       this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the weekday label.");
@@ -991,6 +1038,10 @@ class OrbDeckEditor extends HTMLElement {
     if(this.marqueeText!==text){this.marqueeText=text;this.marqueeStarted=Date.now();}
     return Math.max(0,Math.floor((Date.now()-(this.marqueeStarted||Date.now()))/500));
   }
+  redrawAnalog(){
+    if(this.view!=="scenes"||!this.draft||!this.canvases||!this._hass)return;
+    for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)];if(s.kind==="analog")drawWidgetRaster(this.canvases[i-1].getContext("2d"),analogDisplay(s,this._hass.config?.time_zone),"analog");}
+  }
   redrawMarquee(){
     if(!this.canvases||!this._hass)return;
     const s=this.draft.slots["1"],state=this._hass.states?.[s.entity_id];
@@ -1012,7 +1063,8 @@ class OrbDeckEditor extends HTMLElement {
     for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)],state=this.weatherPreview.state(s,this._hass.states?.[s.entity_id]);
       const samples=["graph","span_graph"].includes(s.kind)?this.previewHistory.values(s):[];
       if((s.kind==="graph"||(s.kind==="span_graph"&&i===3))&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
-      if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),"sensor");
+      if(s.kind==="analog")drawWidgetRaster(this.canvases[i-1].getContext("2d"),analogDisplay(s,this._hass.config?.time_zone),"analog");
+      else if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),"sensor");
       else if(s.kind==="calendar")drawWidgetRaster(this.canvases[i-1].getContext("2d"),calendarDisplay(s,state,this._hass.config?.time_zone),"sensor");
       else if(["span_text","span_value"].includes(s.kind))drawWidgetRaster(this.canvases[i-1].getContext("2d"),multiOrbDisplay(s,state,i,marqueeStep),"large");
       else draw(this.canvases[i-1],s,state,samples,i);
@@ -1369,7 +1421,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   async save(){
     if(this.busy||!this.dirty)return;
-    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&!((s.kind==="span_text"||s.kind==="text")&&!s.entity_id)&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.showSaveError("Orb "+i+": select a valid source entity.");return;}}
+    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&s.kind!=="analog"&&!((s.kind==="span_text"||s.kind==="text")&&!s.entity_id)&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.showSaveError("Orb "+i+": select a valid source entity.");return;}}
     this.busy=true;this.saveButton.disabled=true;this.setSaveFeedback(null);this.status("Saving shared scene…");
     try{const result=await this.ws("save",{revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;this.draft.id=result.scene_id;
       if(await this.load(result.scene_id,this.selectedSlot)){
