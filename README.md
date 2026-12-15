@@ -55,7 +55,7 @@ The firmware can be used as a standalone clock without installing the companion.
 
 ## Quick start
 
-**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, manually generated artwork or local Linux/WSL environment is required. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. The development package prepares the two Nixie artwork styles, VFD and Retro LED automatically during code generation using the four included generated PNG sets. Beta 13 removes the original Info Orbs JPEGs and their build-time download to reduce flash usage. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The examples pin the validated v0.5.0 firmware revision. The local build below remains the fallback; its wrapper continues using the same four local secrets.
+**Browser-based fresh installation (experimental):** follow the [ESPHome Device Builder guide](docs/device-builder.md#fresh-installation) with a blank compatible ESP32. No previous firmware, fixed IP, manually generated artwork or local Linux/WSL environment is required. Validate, compile the complete factory image and install over USB, then connect to HA. Back up any existing firmware before overwriting it. The optional [migration guide](docs/device-builder.md#existing-orbdeck-migration-optional) explains how to preserve existing credentials and prepared Nixie artwork. The development package prepares the two Nixie artwork styles, VFD and Retro LED automatically during code generation using the four included generated PNG sets. Beta 13 removes the original Info Orbs JPEGs and their build-time download to reduce flash usage. Keep the Device Builder wizard's local Wi-Fi, API encryption and OTA configuration; the new shared core package contains no secrets. The examples use the stable firmware channel; see the update instructions below for an exact release pin. The local build below remains the fallback; its wrapper continues using the same four local secrets.
 
 ### 1. Download and configure the firmware
 
@@ -371,7 +371,24 @@ Use Marketplace to install a newer version, then restart Home Assistant Core. Up
 
 ### Update the firmware
 
-If you have migrated to [Device Builder](docs/device-builder.md), change the package reference to the desired tested release and compile/install there. The new automatic artwork build needs no local header. Keep any deliberate custom header override only if you want to retain custom artwork. Otherwise use the local build below.
+If you use [Device Builder](docs/device-builder.md), choose the **stable channel** once instead of changing the version for each stable update.
+
+```yaml
+packages:
+  orbdeck:
+    url: https://github.com/LeDomme/OrbDeck
+    ref: stable
+    files:
+      - firmware/orbdeck-core.yaml
+    refresh: 1d
+```
+
+1. Back up your HA configuration and keep your device name, Wi-Fi, API and OTA settings unchanged.
+2. On a stable installation, replace the existing OrbDeck package block with the block above and save. The channel currently contains v0.5.0. If you already run a newer beta, keep its existing reference until a stable release at least as new has been approved.
+3. When a new stable release is announced, validate and compile, check the firmware size and install through Device Builder. The package refresh setting controls cached source refresh; it does not flash devices automatically or guarantee an update notification.
+4. Install the matching stable OrbDeck companion release in HA and restart HA when updating the integration. Companion-only updates do not need a firmware flash.
+
+Use a release tag such as `v0.5.0` or its exact commit instead of `stable` when you need a reproducible build. See [update channels and rollback](docs/device-builder.md#future-updates). Keep a custom artwork override only when intended. The local build below remains an alternative.
 
 From the repository in Linux/WSL, activate the virtual environment, pull the desired firmware revision, and use authenticated OTA after the first USB installation:
 
