@@ -35,6 +35,28 @@ inline constexpr TextBand LARGE_UNIT{158, 193, 5, 158};
 inline constexpr TextBand LARGE_VALUE_ONLY{58, 182, 17, 198};
 inline constexpr TextBand SPAN_VALUE{150, 202, 7, 160};
 
+// Compact, solid 3x5 calendar digits. The 14-pixel two-digit width
+// leaves eight pixels between adjacent dates on the 22-pixel column pitch.
+inline constexpr uint8_t MONTH_DIGITS[10][5] = {
+  {7,5,5,5,7},
+  {2,6,2,2,7},
+  {7,1,7,4,7},
+  {7,1,7,1,7},
+  {5,5,7,1,1},
+  {7,4,7,1,7},
+  {7,4,7,5,7},
+  {7,1,2,2,2},
+  {7,5,7,5,7},
+  {7,5,7,1,7}
+};
+struct MonthCell { int x, y; };
+inline constexpr MonthCell month_cell(int weekday, int day) {
+  const int pos = weekday + day - 1;
+  return {54 + pos%7*22, 77 + pos/7*20};
+}
+inline constexpr int MONTH_DAY_WIDTH = 14;
+inline constexpr int MONTH_DAY_HEIGHT = 15;
+
 inline constexpr int span_bar_width(int segment_percent) {
   return 220 * std::clamp(segment_percent, 0, 100) / 100;
 }

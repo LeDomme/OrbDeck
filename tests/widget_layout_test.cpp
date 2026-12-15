@@ -5,6 +5,24 @@
 
 using namespace orbdeck;
 int main() {
+  // All possible month grids, including a 31-day month beginning on Sunday.
+  for (int weekday = 0; weekday < 7; ++weekday) {
+    for (int day = 1; day <= 31; ++day) {
+      const auto cell = month_cell(weekday,day);
+      for (int x : {cell.x-9, cell.x+8})
+        for (int y : {cell.y-1, cell.y+15})
+          assert(inside_text_circle(x,y,105));
+      if ((weekday+day-1)%7 != 6 && day < 31) {
+        const auto next = month_cell(weekday,day+1);
+        assert(next.x-cell.x-MONTH_DAY_WIDTH == 8);
+        assert(next.x-9-(cell.x+8) == 5);
+      }
+      if (day+7 <= 31) {
+        const auto next = month_cell(weekday,day+7);
+        assert(next.y-cell.y-MONTH_DAY_HEIGHT == 5);
+      }
+    }
+  }
   const auto wrapped = [](const std::string &text) {
     return fit_wrapped_text(reinterpret_cast<const uint8_t *>(text.c_str()), static_cast<int>(text.size()));
   };
@@ -14,7 +32,7 @@ int main() {
   assert(online.count == 1 && online.lines[0].length == 6 && online.step > 0);
   const auto ready = wrapped("DRUCK FERTIG");
   assert(ready.count == 2 && ready.lines[0].length == 5 && ready.lines[1].length == 6);
-  for (const std::string text : {std::string("ONLINE"), std::string("DRUCK FERTIG"),
+  for (const std::string &text : {std::string("ONLINE"), std::string("DRUCK FERTIG"),
           std::string("GARAGE TOR IST OFFEN"), std::string(32,'A'), std::string("A B C D E F G H I J")}) {
     const auto fit = wrapped(text);
     assert(fit.count >= 1 && fit.count <= 4 && fit.step > 0);

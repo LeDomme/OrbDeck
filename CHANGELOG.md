@@ -1,5 +1,10 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 14 — Month grid readability
+
+- Use compact solid 3×5 digit glyphs for Month overview with eight pixels between adjacent two-digit dates and five pixels between rows. Narrow the current-day highlight and mirror firmware geometry in the designer preview.
+- Preserve the existing device control order and all calendar behavior. Fix a host-only range-loop string copy warning. Isolated JS geometry/raster checks passed; full regression, build and physical verification pending.
+
 ## 0.6.0 beta 13 — Calendar views and scene activation
 
 - Add Countdown, Agenda and Event count modes to Calendar, with Today, Tomorrow and Next 7 days for Agenda/count. Share bounded HA calendar.get_events queries between devices and admin preview; distinguish successful empty results from unavailable data. Preserve existing Next event behavior and custom titles.

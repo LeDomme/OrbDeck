@@ -429,6 +429,13 @@ inline void draw_sensor_icon(Display &d, int id, Color accent) {
 }
 
 // Reuse the bitmap font and the bounded widget storage for calendar layouts.
+inline void draw_month_digit(Display &d, int digit, int x, int y, Color color) {
+  for (int row = 0; row < 5; ++row)
+    for (int col = 0; col < 3; ++col)
+      if (MONTH_DIGITS[digit][row] & (4 >> col))
+        d.filled_rectangle(x+col*2,y+row*3,2,3,color);
+}
+
 inline void draw_month(Display &d, const WidgetSlot &slot, Color accent, Color white, Color muted) {
   draw_widget_text(d,slot.label,{25,52,3,154},accent);
   const bool german = slot.unit[0] == 'K';
@@ -444,13 +451,13 @@ inline void draw_month(Display &d, const WidgetSlot &slot, Color accent, Color w
   const int current = (slot.value[0]-'0')*10 + slot.value[1]-'0';
   const int days = (slot.value[3]-'0')*10 + slot.value[4]-'0';
   for (int day = 1; day <= days; ++day) {
-    const int pos = slot.progress + day-1;
-    const int x = 54 + pos%7*22, y = 77 + pos/7*20;
+    const auto cell = month_cell(slot.progress,day);
+    const int x = cell.x, y = cell.y;
     const bool active = current == day;
-    if (active) d.filled_rectangle(x-11,y-2,22,18,accent);
+    if (active) d.filled_rectangle(x-9,y-1,18,17,accent);
     const Color color = active ? Color(0,0,0) : white;
-    if (day >= 10) draw_bitmap_char(d,'0'+day/10,x-11,y,2,2,color);
-    draw_bitmap_char(d,'0'+day%10,day>=10?x+1:x-5,y,2,2,color);
+    if (day >= 10) draw_month_digit(d,day/10,x-7,y,color);
+    draw_month_digit(d,day%10,day>=10?x+1:x-3,y,color);
   }
   draw_widget_text(d,slot.unit,{199,214,2,100},muted);
 }

@@ -40,7 +40,17 @@ assert.deepEqual(json('dateDisplay({date_view:"month",date_language:"de"},"Europ
 assert.equal(run('dateDisplay({date_view:"month"},"UTC","en",new Date("2024-02-29T12:00:00Z")).value'),"29/29");
 assert.equal(run('dateDisplay({date_view:"month"},"UTC","en",new Date("2021-01-01T12:00:00Z")).unit'),"W 53");
 const monthRaster=json('(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"DEZ 2026",value:"15/31",unit:"KW 51",progress:1,color:"teal"},"month");return calls;})()');
-assert.ok(monthRaster.some(a=>a.join(",")==="65,115,22,18"));
+assert.ok(monthRaster.some(a=>a.join(",")==="67,116,18,17"));
+const monthDigits=Array.from(layout.match(/MONTH_DIGITS\[10\]\[5\] = \{([\s\S]*?)\n\};/)[1].matchAll(/\{([\d,]+)\}/g),m=>m[1].split(",").map(Number));
+assert.deepEqual(json("MONTH_DIGITS"),monthDigits);
+for(let weekday=0;weekday<7;weekday++){
+  for(let day=1;day<=31;day++){
+    const [x,y]=json("monthCell("+weekday+","+day+")");
+    for(const a of [x-9,x+8])for(const b of [y-1,y+15])assert.ok((a-120)**2+(b-120)**2<=105**2);
+    if((weekday+day-1)%7!==6&&day<31)assert.equal(json("monthCell("+weekday+","+(day+1)+")")[0]-x-14,8);
+  }
+}
+assert.ok(monthRaster.some(a=>a[2]===2&&a[3]===3));
 const agendaRaster=json('(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"TODAY",value:"09:00MEETING   15:30ZAHNARZT  01",color:"teal"},"agenda");return calls;})()');
 assert.ok(agendaRaster.length>500);
 assert.ok(agendaRaster.some(a=>a[1]>=159&&a[1]<188&&a[2]===2&&a[3]===2));

@@ -416,6 +416,8 @@ function splitSpanGraph(samples){
   return Array.from({length:5},(_,i)=>points.slice(i*6,i*6+7));
 }
 // Draw an unscaled logical 240x240 display. CSS clips it to the round panel.
+const MONTH_DIGITS=[[7,5,5,5,7],[2,6,2,2,7],[7,1,7,4,7],[7,1,7,1,7],[5,5,7,1,1],[7,4,7,1,7],[7,4,7,5,7],[7,1,2,2,2],[7,5,7,5,7],[7,5,7,1,7]];
+function monthCell(weekday,day){const pos=weekday+day-1;return [54+pos%7*22,77+idiv(pos,7)*20];}
 function spanSegment(total,slot){return Math.max(0,Math.min(100,total*5-(slot-1)*100));}
 function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotIndex=1) {
   const p=pixelPainter(ctx),color=c=>rgb565Color(c,brightness);
@@ -438,11 +440,14 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotInd
     p.line(43,69,197,69,muted);
     const [current,days]=v.value.split("/").map(Number);
     for(let day=1;day<=days;day++){
-      const pos=v.progress+day-1,x=54+pos%7*22,y=77+idiv(pos,7)*20,active=day===current;
-      if(active)p.rect(x-11,y-2,22,18,accent);
+      const [x,y]=monthCell(v.progress,day),active=day===current;
+      if(active)p.rect(x-9,y-1,18,17,accent);
       const c=active?"#000000":white;
-      if(day>=10)glyph(String(idiv(day,10)),x-11,y,2,2,c);
-      glyph(String(day%10),day>=10?x+1:x-5,y,2,2,c);
+      const digit=(n,left)=>{
+        for(let r=0;r<5;r++)for(let col=0;col<3;col++)if(MONTH_DIGITS[n][r]&(4>>col))p.rect(left+col*2,y+r*3,2,3,c);
+      };
+      if(day>=10)digit(idiv(day,10),x-7);
+      digit(day%10,day>=10?x+1:x-3);
     }
     drawPixelText(p,v.unit,[199,214,2,100],muted);return;
   }
