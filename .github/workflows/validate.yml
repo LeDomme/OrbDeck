@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       compile:
-        description: "Compile firmware after config validation"
+        description: "Compile complete firmware (including clock artwork)"
         type: boolean
         default: false
 
@@ -19,13 +19,107 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    env:
+      ESPHOME_IMAGE: ghcr.io/esphome/esphome:2026.11.0
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Python regression tests
+        id: python
+        run: |
+          docker run --rm -v "$PWD:/config" -w /config --entrypoint python3 "$ESPHOME_IMAGE" -c 'import PIL'
+          docker run --rm -v "$PWD:/config" -w /config --entrypoint python3 "$ESPHOME_IMAGE" -m unittest discover -s tests -p 'test_*.py' -v
+
+      - name: JavaScript syntax and frontend tests
+        id: javascript
+        run: |
+          shopt -s nullglob
+          sources=(custom_components/orbdeck/frontend/*.js)
+          tests=(tests/test_frontend_*.cjs)
+          (( ${#sources[@]} > 0 && ${#tests[@]} > 0 ))
+          for source in "${sources[@]}"; do
+            node --check "$source"
+          done
+          for test in "${tests[@]}"; do
+            echo "::group::$test"
+            node "$test"
+            echo "::endgroup::"
+          done
+
+      - name: C++ host regression tests
+        id: cpp
+        run: |
+          shopt -s nullglob
+          tests=(tests/*_test.cpp)
+          (( ${#tests[@]} > 0 ))
+          temp_dir="$(mktemp -d)"
+          trap 'rm -rf "$temp_dir"' EXIT
+          for test in "${tests[@]}"; do
+            echo "::group::$test"
+            executable="$temp_dir/$(basename "$test" .cpp)"
+            g++ -std=c++17 -Wall -Wextra -pedantic "$test" -o "$executable"
+            "$executable"
+            echo "::endgroup::"
+          done
+
       - name: Prepare dummy credentials
         run: cp firmware/secrets.example.yaml firmware/secrets.yaml
-      - name: Validate ESPHome config
-        run: docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 config firmware/orbdeck-test.yaml
-      - name: Compile test firmware
+
+      - name: Validate ESPHome config (complete artwork)
+        id: config
+        run: |
+          docker run --rm -v "$PWD:/config" "$ESPHOME_IMAGE" -s nixie_assets_header clock_assets_auto.h config firmware/orbdeck-test.yaml
+
+      - name: Compile complete firmware
+        id: compile
         if: inputs.compile
-        run: docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 compile firmware/orbdeck-test.yaml
+        run: |
+          docker run --rm -v "$PWD:/config" "$ESPHOME_IMAGE" -s nixie_assets_header clock_assets_auto.h compile firmware/orbdeck-test.yaml 2>&1 | tee "$RUNNER_TEMP/orbdeck-build.log"
+
+      - name: Check OTA image against both application partitions
+        id: partition
+        if: inputs.compile
+        run: |
+          build_dir=firmware/.esphome/build/orbdeck-test/build
+          python3 tools/check_firmware_size.py "$build_dir/firmware.ota.bin" "$build_dir/partition_table/partition-table.bin" | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo
+            echo '### Compiler memory report'
+            echo '~~~text'
+            sed -E 's/\x1B\[[0-9;]*[mK]//g' "$RUNNER_TEMP/orbdeck-build.log" | grep -E 'RAM:|Flash:' || true
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Validation summary
+        if: always()
+        env:
+          PYTHON_RESULT: ${{ steps.python.outcome }}
+          JS_RESULT: ${{ steps.javascript.outcome }}
+          CPP_RESULT: ${{ steps.cpp.outcome }}
+          CONFIG_RESULT: ${{ steps.config.outcome }}
+          BUILD_RESULT: ${{ steps.compile.outcome }}
+          PARTITION_RESULT: ${{ steps.partition.outcome }}
+        run: |
+          {
+            echo '## OrbDeck validation'
+            echo
+            printf 'Commit: %s\n' "$GITHUB_SHA"
+            echo
+            echo '| Check | Result |'
+            echo '| --- | --- |'
+            echo "| Python regression | $PYTHON_RESULT |"
+            echo "| JavaScript syntax and frontend | $JS_RESULT |"
+            echo "| C++ host regression | $CPP_RESULT |"
+            echo "| ESPHome config | $CONFIG_RESULT |"
+            echo "| Complete firmware build | $BUILD_RESULT |"
+            echo "| OTA partition fit | $PARTITION_RESULT |"
+            echo
+            echo 'Hardware acceptance and runtime heap are separate checks.'
+          } >> "$GITHUB_STEP_SUMMARY"

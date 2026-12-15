@@ -25,6 +25,12 @@ docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 config firmw
 docker run --rm -v "$PWD:/config" ghcr.io/esphome/esphome:2026.11.0 compile firmware/orbdeck-test.yaml
 ```
 
+## Manual CI regression and firmware size check
+
+Open [GitHub Actions — Validate OrbDeck](https://github.com/LeDomme/OrbDeck/actions/workflows/validate.yml), select **Run workflow**, choose the branch to test, and leave the compile option off for host regression and ESPHome configuration validation only. Enable **Compile complete firmware (including clock artwork)** for a release candidate or firmware change. The workflow uses the pinned ESPHome image, Node.js 22, and the runner's C++ compiler. It runs all discovered Python, frontend JavaScript and C++ host tests, including artwork tests with Pillow available. No scheduled builds or downloadable firmware artifacts are created.
+
+The optional build overrides the CLI stub with `clock_assets_auto.h`, matching the Device Builder artwork configuration. The build summary reports static RAM/flash when emitted by ESPHome and the exact OTA image size checked against both generated OTA application partitions (1,835,008 bytes each). A missing or oversized image or changed OTA slot size fails the check. The factory image is not used for this comparison. Hardware rendering, connected heap, migration and reconnect behavior still require separate acceptance. The expanded workflow has not yet been run; record the first successful result in the roadmap.
+
 ## Verified CI baseline
 
 [Build 47721578103](https://github.com/LeDomme/OrbDeck/actions/runs/47721578103) passed validation and compilation for commit 05f859e70d541e35400e6e6ffe4b1d7b0fd12238 with ESPHome 2026.11.0 and native ESP-IDF. Reported image size: 784315 bytes (42.7% of 1835008); static DRAM: 46164 bytes (25.5% of 180736); IRAM: 79355 bytes (60.54% of 131072). The initial on-device test confirmed 14,400 bytes per panel (72,000 bytes total) and 124,416 bytes of free internal heap after the first redraw, before Wi-Fi association.
