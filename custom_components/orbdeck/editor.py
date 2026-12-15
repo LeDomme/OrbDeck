@@ -14,12 +14,12 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import DOMAIN, GRAPH_PERIODS
 from .history import async_graph_history
 from .weather import async_daily_forecast
-from .editor_data import delete_layout, import_scene_draft, rotation_revision, save_layout, save_rotation_options
+from .editor_data import delete_layout, import_scene_draft, save_layout
 from .rotation import CLOCK_STEP, MAX_STEPS, MIN_DURATION, MAX_DURATION
 from .options import slot_form_values
 from .catalog import get_catalog
 
-VERSION = "0.6.0-beta.9"
+VERSION = "0.6.0-beta.10"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -160,76 +160,75 @@ async def _forecast(hass, connection, msg):
     connection.send_result(msg["id"], await async_daily_forecast(hass, entity))
 
 
+def rotation_snapshot(hass):
+    catalog = get_catalog(hass)
+    return {
+        "revision": catalog.rotation_revision,
+        "scenes": [{"id": key, "name": scene["name"]} for key, scene in catalog.scenes.items()],
+        "rotations": [{"id": key, **rotation} for key, rotation in catalog.rotations.items()],
+        "devices": [{"id": e.entry_id, "title": e.title, "rotation_id": catalog.assigned_rotation(e.entry_id)}
+                    for e in hass.config_entries.async_entries(DOMAIN)],
+        "clock_step": CLOCK_STEP, "max_steps": MAX_STEPS,
+        "min_duration": MIN_DURATION, "max_duration": MAX_DURATION,
+    }
+
+
 @websocket_api.websocket_command({"type": "orbdeck/editor/rotation/load"})
 @websocket_api.require_admin
 @callback
 def _rotation_load(hass, connection, msg):
-    catalog = get_catalog(hass)
-    connection.send_result(msg["id"], {
-        "revision": catalog.revision,
-        "scenes": [{"id": key, "name": scene["name"]}
-                   for key, scene in catalog.scenes.items()],
-        "devices": [
-            {"id": entry.entry_id, "title": entry.title,
-             "revision": rotation_revision(entry.options),
-             "steps": catalog.rotation(entry)}
-            for entry in hass.config_entries.async_entries(DOMAIN)
-        ],
-        "clock_step": CLOCK_STEP, "max_steps": MAX_STEPS,
-        "min_duration": MIN_DURATION, "max_duration": MAX_DURATION,
-    })
+    connection.send_result(msg["id"], rotation_snapshot(hass))
 
 
 @websocket_api.websocket_command({
     "type": "orbdeck/editor/rotation/save",
-    vol.Required("entry_id"): str,
     vol.Required("revision"): str,
-    vol.Required("rotation_revision"): str,
+    vol.Required("rotation_id"): vol.Any(None, str),
+    vol.Required("name"): str,
     vol.Required("steps"): list,
 })
 @websocket_api.require_admin
 @websocket_api.async_response
 async def _rotation_save(hass, connection, msg):
-    catalog = get_catalog(hass)
-    async with catalog.lock:
-        if catalog.revision != msg["revision"]:
-            connection.send_error(msg["id"], "conflict", "Scenes changed. Reload the rotation editor.")
-            return
-        entry = next((e for e in hass.config_entries.async_entries(DOMAIN)
-                      if e.entry_id == msg["entry_id"]), None)
-        if entry is None:
-            connection.send_error(msg["id"], "unknown_device", "OrbDeck device no longer exists.")
-            return
-        try:
-            options = save_rotation_options(entry.options, catalog.scenes,
-                                            msg["steps"], msg["rotation_revision"])
-        except ValueError as err:
-            messages = {
-                "rotation_conflict": "Rotation changed. Reload before saving.",
-                "rotation_limit": "Too many rotation steps.",
-                "invalid_rotation_scene": "Choose a saved scene or the base clock.",
-                "invalid_rotation_duration": "Duration must be a whole number within the allowed range.",
-            }
-            connection.send_error(msg["id"], str(err), messages.get(str(err), "Invalid rotation."))
-            return
-        if options != entry.options:
-            hass.config_entries.async_update_entry(entry, options=options)
-        # Reuse the catalog refresh path for this device only. Updating a
-        # changed playlist stops its active rotation without starting a new one.
-        warning = None
-        if any(e.entry_id == entry.entry_id
-               for e in hass.config_entries.async_loaded_entries(DOMAIN)):
-            dispatcher = getattr(entry, "runtime_data", None)
-            if dispatcher is not None:
-                try:
-                    await dispatcher.async_replace_catalog(catalog.scenes, catalog.rotation(entry))
-                except Exception:
-                    _LOGGER.exception("Rotation saved but could not refresh OrbDeck %s", entry.title)
-                    warning = "Rotation saved. Reload this OrbDeck integration to apply it."
-        connection.send_result(msg["id"], {
-            "rotation_revision": rotation_revision(entry.options),
-            "steps": catalog.rotation(entry), "warning": warning,
-        })
+    try:
+        key = await get_catalog(hass).save_rotation(msg["rotation_id"], msg["name"], msg["steps"], msg["revision"])
+    except (ValueError, HomeAssistantError) as err:
+        connection.send_error(msg["id"], "rotation_error", str(err))
+    else:
+        connection.send_result(msg["id"], {**rotation_snapshot(hass), "rotation_id": key})
+
+
+@websocket_api.websocket_command({
+    "type": "orbdeck/editor/rotation/delete",
+    vol.Required("revision"): str,
+    vol.Required("rotation_id"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _rotation_delete(hass, connection, msg):
+    try:
+        await get_catalog(hass).delete_rotation(msg["rotation_id"], msg["revision"])
+    except (ValueError, HomeAssistantError) as err:
+        connection.send_error(msg["id"], "rotation_error", str(err))
+    else:
+        connection.send_result(msg["id"], rotation_snapshot(hass))
+
+
+@websocket_api.websocket_command({
+    "type": "orbdeck/editor/rotation/assign",
+    vol.Required("revision"): str,
+    vol.Required("entry_id"): str,
+    vol.Required("rotation_id"): vol.Any(None, str),
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _rotation_assign(hass, connection, msg):
+    try:
+        await get_catalog(hass).assign_rotation(msg["entry_id"], msg["rotation_id"], msg["revision"])
+    except (ValueError, HomeAssistantError) as err:
+        connection.send_error(msg["id"], "rotation_error", str(err))
+    else:
+        connection.send_result(msg["id"], rotation_snapshot(hass))
 
 
 async def async_setup_editor(hass):
@@ -238,7 +237,7 @@ async def async_setup_editor(hass):
         StaticPathConfig("/orbdeck-editor-assets", str(Path(__file__).parent / "frontend"), False)
     ])
     frontend.add_extra_js_url(hass, f"/orbdeck-editor-assets/icons.js?v={VERSION}")
-    for command in (_list, _load, _save, _import, _delete, _history, _forecast, _rotation_load, _rotation_save):
+    for command in (_list, _load, _save, _import, _delete, _history, _forecast, _rotation_load, _rotation_save, _rotation_delete, _rotation_assign):
         websocket_api.async_register_command(hass, command)
     await async_register_panel(
         hass, frontend_url_path="orbdeck-editor",

@@ -191,8 +191,15 @@ class OrbDeckDispatcher:
             selected = self.scene_id if self.scene_id in scenes else next(iter(scenes))
             changed = selected != self.scene_id or self.scenes.get(selected) != scenes[selected]
             if rotation != self.rotation:
+                was_running = self.rotation_active
                 self._stop_rotation()
                 self.rotation = rotation
+                if was_running and self.available():
+                    try:
+                        await self._call("clear_scene_override", {})
+                    except HomeAssistantError as err:
+                        # The previous finite firmware override still expires.
+                        self._report_error(err)
             self.scenes = scenes
             if changed:
                 self._bind_scene(selected, force=True)

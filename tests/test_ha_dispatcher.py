@@ -383,6 +383,7 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
                       {"scene_id": d.scene_id, "duration": 20}]
         await d.start_rotation()
         await d.async_replace_catalog(d.scenes, [])
+        d._call.assert_awaited_with("clear_scene_override", {})
         self.assertFalse(d.rotation_enabled)
         self.assertFalse(d.rotation_active)
 

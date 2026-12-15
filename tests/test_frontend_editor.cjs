@@ -78,22 +78,51 @@ async function checkEditorViews(source){
   const dup=duplicateApiSource({...existing,headers:{Authorization:"SECRET"},fields:existing.fields},["API copy","api copy 2"]);
   assert(dup.name==="API copy 3"&&!JSON.stringify(dup).includes("SECRET")&&!dup.fields[0].id,"Unsafe duplicate");
   editor.content.replaceChildren();
-  let rotationSaved=null;
+  let rotationSaved=null,assignmentSaved=null;
+  let rotationSnapshot={revision:"r1",devices:[{id:"device",title:"OrbDeck",rotation_id:"rotation"},{id:"second",title:"Second OrbDeck",rotation_id:null}],rotations:[{id:"rotation",name:"Office",steps:[{scene_id:"__clock__",duration:5},{scene_id:"scene",duration:10}]}],scenes:[{id:"scene",name:"Office"}],clock_step:"__clock__",min_duration:5,max_duration:3600,max_steps:40};
   editor.ws=async(type,data)=>{
-    if(type==="rotation/load")return {revision:"scene-rev",devices:[{id:"device",title:"OrbDeck",revision:"rotation-rev",steps:[{scene_id:"__clock__",duration:5},{scene_id:"scene",duration:10}]}],scenes:[{id:"scene",name:"Office"}],clock_step:"__clock__",min_duration:5,max_duration:3600,max_steps:40};
-    if(type==="rotation/save"){rotationSaved=data;return {rotation_revision:"new-rev",steps:data.steps};}
+    if(type==="rotation/load")return rotationSnapshot;
+    if(type==="rotation/save"){
+      rotationSaved=data;
+      const key=data.rotation_id||"copy";
+      rotationSnapshot={...rotationSnapshot,revision:"r2",rotations:[...rotationSnapshot.rotations.filter(r=>r.id!==key),{id:key,name:data.name,steps:data.steps}]};
+      return {...rotationSnapshot,rotation_id:key};
+    }
+    if(type==="rotation/assign"){
+      assignmentSaved=data;
+      rotationSnapshot={...rotationSnapshot,revision:"r3",devices:rotationSnapshot.devices.map(d=>d.id===data.entry_id?{...d,rotation_id:data.rotation_id}:d)};
+      return rotationSnapshot;
+    }
+    if(type==="rotation/delete"){
+      rotationSnapshot={...rotationSnapshot,revision:"r4",rotations:rotationSnapshot.rotations.filter(r=>r.id!==data.rotation_id)};
+      return rotationSnapshot;
+    }
     throw Error("Unexpected request "+type);
   };
   await editor.openRotationView();
-  assert(headings()==="Rotation|Scene playlist","Rotation cards differ");
+  assert(headings()==="Rotation|Scene playlist|Device assignments","Rotation cards differ");
   assert(buttons("Save rotation").disabled,"Clean rotation can be saved");
+  assert(buttons("Delete rotation").disabled,"Assigned rotation deletable");
   await field("Seconds").input("1");
+  assert(field("OrbDeck","select").disabled,"Assignment enabled with unsaved edits");
   await buttons("Save rotation").click();
   assert(notice().className.includes("error")&&rotationSaved===null,"Invalid duration accepted");
   await field("Seconds").input("20");
   await buttons("Save rotation").click();
-  assert(rotationSaved.steps[0].duration===20&&rotationSaved.entry_id==="device"&&rotationSaved.rotation_revision==="rotation-rev","Rotation payload changed");
+  assert(rotationSaved.steps[0].duration===20&&rotationSaved.rotation_id==="rotation"&&rotationSaved.revision==="r1","Rotation save payload changed");
   assert(notice().textContent.startsWith("Rotation saved")&&buttons("Save rotation").disabled,"Rotation save feedback missing");
+  await buttons("Duplicate rotation").click();
+  assert(field("Rotation name").value==="Office copy","Copy name incorrect");
+  await buttons("Save rotation").click();
+  assert(rotationSaved.rotation_id===null&&rotationSaved.name==="Office copy","Copy overwrote original");
+  await field("Second OrbDeck","select").change("copy");
+  assert(assignmentSaved.entry_id==="second"&&assignmentSaved.rotation_id==="copy","Assignment payload incorrect");
+  assert(buttons("Delete rotation").disabled,"Assigned copy deletable");
+  await field("Second OrbDeck","select").change("");
+  assert(assignmentSaved.rotation_id===null,"Unassign failed");
+  assert(!buttons("Delete rotation").disabled,"Unassigned copy not deletable");
+  await buttons("Delete rotation").click();
+  assert(rotationSnapshot.rotations.length===1&&rotationSnapshot.rotations[0].id==="rotation","Wrong rotation deleted");
   return "Source/rotation view smoke checks passed";
 }
 checkEditorViews(fs.readFileSync(path.join(__dirname,"../custom_components/orbdeck/frontend/editor.js"),"utf8")).then(console.log).catch(err=>{console.error(err);process.exitCode=1;});

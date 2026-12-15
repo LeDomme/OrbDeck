@@ -1,11 +1,18 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 10 — Shared rotation library
+
+- Add a shared named rotation catalog with create, duplicate, rename, edit and delete, explicit save/revision checks, usage information and per-device assignment. Native HA Rotation selects expose the saved names while assignments persist stable IDs.
+- Migrate valid legacy playlists once, remap scene IDs and reuse identical ordered playlists; retain original options and enabled preferences. Empty or invalid playlists become unassigned.
+- Prevent deletion of assigned rotations and prune deleted scene references. Effective playlist changes stop affected rotations and clear reachable running overrides, without changing unrelated devices or notification priority. Renames preserve assignments and playback.
+- Remove the old native per-device playlist form. No firmware changes. JavaScript syntax and simulated editor interaction tests passed; new Python migration/catalog tests, full regression and actual HA validation pending.
+
 ## 0.6.0 beta 9 — Consistent editor design
 
 - Share panel headings, primary save/discard action bars and accessible feedback across Scenes, Rotation and Data Sources, preserving the existing scene workflow.
 - Reorganize Data Sources into library, connection, compact expandable sensor fields and separate test response panels. Add New / Duplicate / Delete source controls; duplicated drafts have fresh field identities and do not copy headers. Collapse advanced HTTP settings by default, invalidate stale test results on edit and show errors beside Save source.
 - Separate the current per-device rotation selection from playlist editing with consistent controls and validation feedback. Named shared rotations remain planned for beta 10.
-- No backend data-model, API transport or firmware changes. JavaScript syntax and simulated source/rotation view interactions passed; full host suite and native HA visual/functional acceptance pending.
+- No backend data-model, API transport or firmware changes. JavaScript syntax and simulated source/rotation view interactions passed; On 2026-12-15 the owner confirmed beta 9 functionality and checked all 14 practical acceptance items, including API failure, recovery after correcting the endpoint, HTTP headers/authentication and existing scene/rotation operation. Automatic recovery on an unchanged endpoint and full host regression output were not separately verified.
 
 ## 0.6.0 beta 8 — Reusable API data sources
 

@@ -9,7 +9,6 @@ from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTI
 from .options import EMPTY_MODES, normalize_slot, native_form_values, valid_spanning_scene
 from .colors import rgb_array
 from .scenes import MAX_SCENES, new_scene_id, scene_name_error
-from .rotation import CLOCK_STEP, MIN_DURATION, MAX_DURATION, normalize_rotation
 from .catalog import get_catalog
 
 
@@ -136,7 +135,7 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
         self._scenes = self._catalog.scenes
         self._revision = self._catalog.revision
         return self.async_show_menu(
-            step_id="init", menu_options=["edit", "new", "duplicate", "delete", "rotation"]
+            step_id="init", menu_options=["edit", "new", "duplicate", "delete"]
         )
 
     def _scene_picker(self, step_id):
@@ -199,50 +198,6 @@ class OrbDeckOptionsFlow(config_entries.OptionsFlowWithReload):
         except ValueError:
             return self.async_abort(reason="catalog_conflict")
         return self.async_create_entry(title="", data=dict(self.config_entry.options))
-
-    async def async_step_rotation(self, user_input=None):
-        steps = self._catalog.rotation(self.config_entry)
-        errors = {}
-        if user_input is not None:
-            steps = user_input.get("steps", [])
-            normalized, error = normalize_rotation(steps, self._scenes)
-            if not error:
-                if self._revision != self._catalog.revision:
-                    return self.async_abort(reason="catalog_conflict")
-                options = dict(self.config_entry.options)
-                if normalized != self._catalog.rotation(self.config_entry):
-                    options["rotation_enabled"] = False
-                options["rotation"] = normalized
-                options["catalog_rotation"] = True
-                return self.async_create_entry(title="", data=options)
-            errors["steps"] = error
-        choices = [{"value": CLOCK_STEP, "label": "Clock (base face)"}]
-        choices.extend({"value": key, "label": scene["name"]}
-                       for key, scene in self._scenes.items())
-        return self.async_show_form(
-            step_id="rotation",
-            data_schema=vol.Schema({
-                vol.Optional("steps", default=steps): selector.ObjectSelector({
-                    "multiple": True,
-                    "label_field": "scene_id",
-                    "description_field": "duration",
-                    "translation_key": "rotation_step",
-                    "fields": {
-                        "scene_id": {
-                            "selector": selector.SelectSelector({"options": choices}),
-                            "required": True, "default": CLOCK_STEP,
-                        },
-                        "duration": {
-                            "selector": selector.NumberSelector({
-                                "mode": "box", "min": MIN_DURATION, "max": MAX_DURATION,
-                                "step": 1, "unit_of_measurement": "s",
-                            }),
-                            "required": True, "default": 30,
-                        },
-                    },
-                })
-            }), errors=errors,
-        )
 
     async def async_step_layout(self, user_input=None):
         slots = self._draft["slots"]

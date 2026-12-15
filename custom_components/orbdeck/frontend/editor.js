@@ -681,7 +681,7 @@ class OrbDeckEditor extends HTMLElement {
     this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
     this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;this.saveNotice=null;this.orbButtons=[];this.settingsPanel=null;
     this.previewHistory.clear();this.weatherPreview.clear();
-    if(view==="rotation"){this.status("Configure the playlist independently for each OrbDeck device.");this.openRotationView();}
+    if(view==="rotation"){this.status("Manage reusable rotations and assign them to OrbDeck devices.");this.openRotationView();}
     else if(view==="sources"){this.status("Reusable API values become Home Assistant sensors.");this.openSourcesView();}
     else if(this.draft){this.status(this.dirty?"Unsaved scene changes retained.":"Edit a scene, then save. Changes in this preview are not sent to the orbs.");this.render();}
     else this.load();
@@ -1020,13 +1020,13 @@ class OrbDeckEditor extends HTMLElement {
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
   }
   async openRotationView(){
-    const body=el("div",undefined,"rotation-page");
-    this.content.append(body);
-    let data=null,device=null,steps=[],dirty=false,busy=false,feedback=null,footer=null,summary=null;
-    const setMessage=(value,error=false)=>{
-      feedback={text:value,error};this.status(value,error);this.renderFeedback(footer?.notice,feedback);
+    const body=el("div",undefined,"rotation-page");this.content.append(body);
+    let data=null,id=null,name="",steps=[],dirty=false,busy=false,feedback=null,footer=null,summary=null,assignmentControls=[],assignmentHint=null;
+    const setMessage=(value,error=false)=>{feedback={text:value,error};this.status(value,error);this.renderFeedback(footer?.notice,feedback);};
+    const choose=key=>{
+      const item=data?.rotations.find(r=>r.id===key);
+      id=item?.id??null;name=item?.name??"";steps=clone(item?.steps||[]);dirty=false;feedback=null;
     };
-    const choose=id=>{device=data.devices.find(d=>d.id===id)||null;steps=clone(device?.steps||[]);dirty=false;feedback=null;};
     const discard=()=>!dirty||window.confirm("Discard unsaved rotation changes?");
     this.rotationLeave=()=>!busy&&discard();
     const refresh=async preferred=>{
@@ -1034,69 +1034,120 @@ class OrbDeckEditor extends HTMLElement {
       try{
         const result=await this.ws("rotation/load");
         if(!body.isConnected)return;
-        data=result;choose(preferred||data.devices[0]?.id);
-        if(!device&&data.devices.length)choose(data.devices[0].id);
-        this.status(device?"Configure the playlist independently for each OrbDeck device.":"No OrbDeck devices configured.");
+        data=result;choose(preferred&&data.rotations.some(r=>r.id===preferred)?preferred:data.rotations[0]?.id);
+        this.status("Manage reusable rotations and assign them to OrbDeck devices.");
       }catch(e){setMessage(e.message||"Unable to load rotations.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
+    const usage=()=>data?.devices.filter(d=>id!==null&&d.rotation_id===id)||[];
+    const summaryText=()=>steps.length+" steps · "+steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0)+" s total";
+    const changed=()=>{
+      dirty=true;feedback=null;this.renderFeedback(footer?.notice,null);this.status("Unsaved rotation changes.");
+      if(footer)footer.saveButton.disabled=busy;
+      if(summary)summary.textContent=summaryText();
+      for(const control of assignmentControls)control.disabled=true;
+      if(assignmentHint)assignmentHint.hidden=false;
+    };
     const save=async()=>{
-      if(busy||!dirty||!device)return;
+      if(busy||!dirty||!data)return;
+      if(!name.trim()){setMessage("Enter a rotation name.",true);return;}
       if(steps.some(s=>!Number.isInteger(s.duration)||s.duration<data.min_duration||s.duration>data.max_duration)){
         setMessage("Enter a whole-number duration within the allowed range.",true);return;
       }
+      const previous=data.rotations.find(r=>r.id===id);
+      if(previous&&usage().length&&JSON.stringify(previous.steps)!==JSON.stringify(steps)&&
+         !window.confirm("Save changed playlist? Affected running rotations will stop. Enable their switches again to start."))return;
       busy=true;feedback=null;render();setMessage("Saving rotation…");
       try{
-        const result=await this.ws("rotation/save",{entry_id:device.id,revision:data.revision,rotation_revision:device.revision,steps});
-        device.revision=result.rotation_revision;device.steps=clone(result.steps);steps=clone(result.steps);dirty=false;
-        setMessage(result.warning||"Rotation saved. Use the Scene rotation switch to start.",!!result.warning);
+        data=await this.ws("rotation/save",{rotation_id:id,revision:data.revision,name,steps});
+        choose(data.rotation_id);setMessage("Rotation saved. Assign it to a device and use the Scene rotation switch to start.");
       }catch(e){setMessage(e.message||"Save failed.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
-    const summaryText=()=>steps.length+" steps · "+steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0)+" s total";
-    const changed=()=>{
-      dirty=true;feedback=null;this.renderFeedback(footer?.notice,null);
-      this.status("Unsaved rotation changes.");
-      if(footer)footer.saveButton.disabled=busy||!device;
-      if(summary)summary.textContent=summaryText();
+    const remove=async()=>{
+      if(busy||!id||usage().length||!window.confirm("Delete this rotation?"+(dirty?" Unsaved changes will be lost.":"")))return;
+      busy=true;feedback=null;render();
+      try{
+        data=await this.ws("rotation/delete",{rotation_id:id,revision:data.revision});
+        choose(data.rotations[0]?.id);setMessage("Rotation deleted.");
+      }catch(e){setMessage(e.message||"Delete failed.",true);}
+      finally{busy=false;if(body.isConnected)render();}
+    };
+    const assign=async(device,key)=>{
+      if(busy||dirty)return;
+      if((device.rotation_id??null)===(key||null))return;
+      busy=true;feedback=null;render();
+      try{
+        data=await this.ws("rotation/assign",{entry_id:device.id,rotation_id:key||null,revision:data.revision});
+        setMessage("Rotation assignment saved. Use the device's Scene rotation switch to start if needed.");
+      }catch(e){setMessage(e.message||"Assignment failed.",true);}
+      finally{busy=false;if(body.isConnected)render();}
     };
     const render=()=>{
-      body.replaceChildren();footer=null;summary=null;
-      const selection=this.editorPanel("Rotation");
-      body.append(selection.panel);
-      if(data?.devices.length){
-        const selector=this.selectControl(data.devices.map(d=>[d.id,d.title]),device?.id,v=>{
-          if(!discard()){selector.value=device?.id??"";return;}
-          choose(v);this.status("Configure the playlist independently for each OrbDeck device.");render();
+      body.replaceChildren();footer=null;summary=null;assignmentControls=[];assignmentHint=null;
+      const selection=this.editorPanel("Rotation");body.append(selection.panel);
+      if(data){
+        const add=this.button("New rotation",()=>{if(!discard())return;choose(null);changed();render();});
+        add.disabled=busy||data.rotations.length>=100;
+        const copy=this.button("Duplicate rotation",()=>{
+          const used=new Set(data.rotations.map(r=>r.name.toLowerCase()));
+          const base=name.trim()||"Rotation";let n=1,next;
+          do{const suffix=n===1?" copy":" copy "+n;next=base.slice(0,40-suffix.length)+suffix;n++;}while(used.has(next.toLowerCase()));
+          name=next;id=null;steps=clone(steps);changed();render();
         });
-        selector.disabled=busy;this.field(selection.panel,"OrbDeck device",selector,"Each device has its own rotation playlist.");
-      }else selection.panel.append(el("p",busy?"Loading devices…":"No OrbDeck devices configured.","helper"));
-      if(device){
+        copy.disabled=busy||id===null||data.rotations.length>=100;
+        const del=this.button("Delete rotation",remove);del.classList.add("danger");del.disabled=busy||id===null||usage().length>0;
+        if(usage().length)del.title="Unassign or reassign all devices before deleting.";
+        selection.actions.append(add,copy,del);
+        const fields=el("div",undefined,"scene-fields");selection.panel.append(fields);
+        const selector=this.selectControl([...data.rotations.map(r=>[r.id,r.name]),...(id===null?[["","New rotation"]]:[])],id??"",v=>{
+          if(!discard()){selector.value=id??"";return;}
+          choose(v||null);this.status("Manage reusable rotations and assign them to OrbDeck devices.");render();
+        });
+        this.field(fields,"Rotation",selector);
+        this.field(fields,"Rotation name",this.input(name,v=>{name=v;changed();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Shared playlist name.");
+        selection.panel.append(el("p",id===null?"New draft — save before assigning.":usage().length?"Assigned to "+usage().map(d=>d.title).join(", "):"Not assigned to any device.","helper"));
         const playlist=this.editorPanel("Scene playlist");
         const choices=[[data.clock_step,"Clock (base face)"],...data.scenes.map(s=>[s.id,s.name])];
-        const add=this.button("Add step",()=>{steps.push({scene_id:data.clock_step,duration:30});changed();render();});
-        add.disabled=busy||steps.length>=data.max_steps;playlist.actions.append(add);
+        const addStep=this.button("Add step",()=>{steps.push({scene_id:data.clock_step,duration:30});changed();render();});
+        addStep.disabled=busy||steps.length>=data.max_steps;playlist.actions.append(addStep);
         playlist.panel.append(el("p","Add at least two steps to start a rotation. Repeated scenes and clock steps are supported.","helper"));
         steps.forEach((step,index)=>{
-          const row=el("div",undefined,"rotation-row");
-          row.append(el("span",String(index+1),"step-number"));
-          const scene=this.selectControl(choices,step.scene_id,v=>{step.scene_id=v;changed();});scene.disabled=busy;this.field(row,"Scene",scene);
-          const duration=this.input(step.duration,v=>{step.duration=v;changed();},"number",{min:data.min_duration,max:data.max_duration,step:1});duration.disabled=busy;this.field(row,"Seconds",duration);
+          const row=el("div",undefined,"rotation-row");row.append(el("span",String(index+1),"step-number"));
+          this.field(row,"Scene",this.selectControl(choices,step.scene_id,v=>{step.scene_id=v;changed();}));
+          this.field(row,"Seconds",this.input(step.duration,v=>{step.duration=v;changed();},"number",{min:data.min_duration,max:data.max_duration,step:1}));
           const controls=el("div",undefined,"step-actions");
           for(const [text,delta] of [["↑",-1],["↓",1]]){
             const b=this.button(text,()=>{if(moveRotationStep(steps,index,delta)){changed();render();}});
             b.setAttribute("aria-label","Move step "+(index+1)+(delta<0?" up":" down"));
             b.disabled=busy||index+delta<0||index+delta>=steps.length;controls.append(b);
           }
-          const remove=this.button("Remove",()=>{steps.splice(index,1);changed();render();});
-          remove.setAttribute("aria-label","Remove step "+(index+1));remove.disabled=busy;controls.append(remove);
+          const removeStep=this.button("Remove",()=>{steps.splice(index,1);changed();render();});
+          removeStep.setAttribute("aria-label","Remove step "+(index+1));controls.append(removeStep);
           row.append(controls);playlist.panel.append(row);
         });
         summary=el("p",summaryText(),"helper");playlist.panel.append(summary);body.append(playlist.panel);
+        const assignment=this.editorPanel("Device assignments");
+        assignment.panel.append(el("p","Assign saved rotations independently. Assignments save immediately; each device has its own Scene rotation switch. You can also use its Rotation select in Home Assistant.","helper"));
+        if(!data.devices.length)assignment.panel.append(el("p","No OrbDeck devices configured.","helper"));
+        for(const device of data.devices){
+          const row=el("div",undefined,"fields");
+          const control=this.selectControl([["","No rotation"],...data.rotations.map(r=>[r.id,r.name])],device.rotation_id??"",v=>assign(device,v));
+          control.disabled=busy||dirty;assignmentControls.push(control);
+          this.field(row,device.title,control,"Assigned rotation");assignment.panel.append(row);
+        }
+        // Keep immediate assignment separate from unsaved library edits.
+        assignmentHint=el("p","Save or discard the rotation draft before changing assignments.","helper");
+        assignmentHint.hidden=!dirty;assignment.panel.append(assignmentHint);
+        body.append(assignment.panel);
+        footer=this.editorActions("Save rotation",save,()=>{if(discard())refresh(id);});
+      }else{
+        selection.panel.append(el("p",busy?"Loading rotations…":"Unable to load rotations. Reload to try again.","helper"));
+        footer=this.editorActions("Save rotation",save,()=>refresh(id));
       }
-      footer=this.editorActions("Save rotation",save,()=>{if(discard())refresh(device?.id);});
-      footer.saveButton.disabled=busy||!dirty||!device;footer.reloadButton.disabled=busy;
+      footer.saveButton.disabled=busy||!dirty||!data;footer.reloadButton.disabled=busy;
       body.append(footer.element);this.renderFeedback(footer.notice,feedback);
+      if(busy)for(const control of body.querySelectorAll("input,select,button"))control.disabled=true;
     };
     await refresh();
   }

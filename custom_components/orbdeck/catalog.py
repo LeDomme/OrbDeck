@@ -8,8 +8,9 @@ from homeassistant.helpers.storage import Store
 
 from .const import DOMAIN
 from .editor_data import options_revision
-from .scenes import merge_legacy_entries, map_legacy_scene, catalog_rotation_options
-from .rotation import load_rotation
+from .scenes import merge_legacy_entries, map_legacy_scene
+from .rotation_library import (NO_ROTATION, migrate_rotations, effective_rotation,
+                               validate_definition, prune_deleted_scenes)
 
 CATALOG_KEY = "orbdeck.scene_catalog"
 _LOGGER = logging.getLogger(__name__)
@@ -35,10 +36,79 @@ class SceneCatalog:
         return map_legacy_scene(self.data, entry_id, scene_id)
 
     def rotation(self, entry):
-        return load_rotation(
-            catalog_rotation_options(self.data, entry.entry_id, entry.options),
-            self.data["scenes"],
-        )
+        return effective_rotation(self.data, entry.entry_id)
+
+    @property
+    def rotations(self):
+        return deepcopy(self.data.get("rotations", {}))
+
+    @property
+    def rotation_revision(self):
+        return options_revision({"scenes": self.data["scenes"],
+                                 "rotations": self.data.get("rotations", {}),
+                                 "assignments": self.data.get("rotation_assignments", {})})
+
+    def assigned_rotation(self, entry_id):
+        return self.data.get("rotation_assignments", {}).get(entry_id)
+
+    def rotation_name(self, entry_id):
+        return self.data.get("rotations", {}).get(self.assigned_rotation(entry_id), {}).get("name", NO_ROTATION)
+
+    def _entries(self):
+        return self.hass.config_entries.async_entries(DOMAIN)
+
+    async def _publish_rotations(self, data):
+        previous = self.data
+        if data == previous:
+            return
+        await self._persist(data)
+        # Disabled/unloaded entries must also lose enabled intent if their
+        # effective playlist changes. Loaded entries cancel under their lock.
+        loaded = {e.entry_id for e in self.hass.config_entries.async_loaded_entries(DOMAIN)
+                  if getattr(e, "runtime_data", None) is not None}
+        for entry in self._entries():
+            if entry.entry_id not in loaded and effective_rotation(previous, entry.entry_id) != self.rotation(entry):
+                if entry.options.get("rotation_enabled") is True:
+                    self.hass.config_entries.async_update_entry(entry, options={**entry.options, "rotation_enabled": False})
+        await self._notify_devices()
+
+    async def save_rotation(self, rotation_id, name, steps, revision):
+        async with self.lock:
+            if revision != self.rotation_revision:
+                raise ValueError("Configuration changed. Reload the rotation editor.")
+            key, rotation = validate_definition(self.rotations, rotation_id, name, steps, self.scenes)
+            data = deepcopy(self.data)
+            data["rotations"][key] = rotation
+            await self._publish_rotations(data)
+            return key
+
+    async def delete_rotation(self, rotation_id, revision):
+        async with self.lock:
+            if revision != self.rotation_revision:
+                raise ValueError("Configuration changed. Reload the rotation editor.")
+            if rotation_id not in self.rotations:
+                raise ValueError("Rotation no longer exists.")
+            if any(self.assigned_rotation(e.entry_id) == rotation_id for e in self._entries()):
+                raise ValueError("Unassign or reassign all devices before deleting this rotation.")
+            data = deepcopy(self.data)
+            del data["rotations"][rotation_id]
+            for entry_id, assigned in data["rotation_assignments"].items():
+                if assigned == rotation_id:
+                    data["rotation_assignments"][entry_id] = None
+            await self._publish_rotations(data)
+
+    async def assign_rotation(self, entry_id, rotation_id, revision=None):
+        async with self.lock:
+            if revision is not None and revision != self.rotation_revision:
+                raise ValueError("Configuration changed. Reload the rotation editor.")
+            if not any(e.entry_id == entry_id for e in self._entries()):
+                raise ValueError("OrbDeck device no longer exists.")
+            if rotation_id is not None and rotation_id not in self.rotations:
+                raise ValueError("Rotation no longer exists.")
+            data = deepcopy(self.data)
+            data["rotation_assignments"][entry_id] = rotation_id
+            await self._publish_rotations(data)
+
 
     async def _persist(self, data):
         await self.store.async_save(data)
@@ -55,14 +125,22 @@ class SceneCatalog:
         if stored is not None:
             if not isinstance(stored, dict) or not isinstance(stored.get("scenes"), dict) or not isinstance(stored.get("imports"), dict):
                 raise HomeAssistantError("Invalid OrbDeck scene catalog; restore a backup")
+            rotations = stored.get("rotations", {})
+            assignments = stored.get("rotation_assignments", {})
+            if (not isinstance(rotations, dict) or not isinstance(assignments, dict)
+                    or any(not isinstance(r, dict) or not isinstance(r.get("name"), str)
+                           or not isinstance(r.get("steps"), list) for r in rotations.values())
+                    or any(a is not None and (not isinstance(a, str) or a not in rotations)
+                           for a in assignments.values())):
+                raise HomeAssistantError("Invalid OrbDeck rotation library; restore a backup")
             self.data = stored
         await self.import_entries()
 
     async def import_entries(self):
         async with self.lock:
-            entries = [(e.entry_id, e.options)
-                       for e in self.hass.config_entries.async_entries(DOMAIN)]
-            merged = merge_legacy_entries(self.data, entries)
+            entries = self._entries()
+            merged = merge_legacy_entries(self.data, [(e.entry_id, e.options) for e in entries])
+            merged = migrate_rotations(merged, [(e.entry_id, e.title, e.options) for e in entries])
             if merged != self.data:
                 await self._persist(merged)
                 await self._notify_devices()
@@ -73,10 +151,8 @@ class SceneCatalog:
                 raise ValueError("catalog_conflict")
             if not scenes:
                 raise ValueError("last_scene")
-            data = {**self.data, "scenes": deepcopy(scenes)}
-            if data != self.data:
-                await self._persist(data)
-                await self._notify_devices()
+            data = prune_deleted_scenes({**deepcopy(self.data), "scenes": deepcopy(scenes)})
+            await self._publish_rotations(data)
 
     async def _notify_devices(self):
         for entry in self.hass.config_entries.async_loaded_entries(DOMAIN):
