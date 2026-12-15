@@ -5,7 +5,8 @@
 - Add a Text widget for static messages or HA entity states, up to 32 glyphs, automatic circle-aware sizing and up to four wrapped lines, configurable RGB color and matching browser preview. Preserve normal words; wrap very long words and truncate longer states with an ellipsis.
 - Reuse the existing graph buffer and atomic scene payload, including scene notifications; no new framebuffer or persistent firmware storage. Older firmware displays shortened text through Large value or Sensor.
 - Switch the notification scene selector from custom-value mode to the standard dropdown with unchanged stable IDs; add the Message template hint. Saved/reopened action UI must be verified on HA.
-- JavaScript syntax and isolated text-layout/raster smoke checks passed. Full host regression, ESPHome build, memory measurements and owner acceptance pending.
+- JavaScript syntax and isolated text-layout/raster smoke checks passed. Owner confirmed successful operation and marked all 14 practical checklist items complete on 2026-12-15, including static/dynamic text, wrapping, color, preview, unavailable state, scene export/import, rotation, scene notifications and both notification UI corrections. Owner-reported firmware build: static DRAM 62772/180736 bytes (34.7%), flash 1715003/1835008 bytes (93.5%, 120005 bytes reported application partition headroom). Detailed final host regression output, runtime heap and scene-rename behavior were not separately supplied.
+- Owner requested a clearer widget-type ordering in the next beta, not a separate release. Group independent widgets logically, keep Disabled easy to find, and keep Multi-Orb types together at the end; consider category headings in the designer and a matching order in the native options form. Preserve all stored kind identifiers, existing scene files, and firmware enum values. Verify selection, save/reopen and import/export after the change.
 
 ## 0.6.0 beta 6 — Unified Notification System
 
