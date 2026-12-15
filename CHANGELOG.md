@@ -1,5 +1,12 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 9 — Consistent editor design
+
+- Share panel headings, primary save/discard action bars and accessible feedback across Scenes, Rotation and Data Sources, preserving the existing scene workflow.
+- Reorganize Data Sources into library, connection, compact expandable sensor fields and separate test response panels. Add New / Duplicate / Delete source controls; duplicated drafts have fresh field identities and do not copy headers. Collapse advanced HTTP settings by default, invalidate stale test results on edit and show errors beside Save source.
+- Separate the current per-device rotation selection from playlist editing with consistent controls and validation feedback. Named shared rotations remain planned for beta 10.
+- No backend data-model, API transport or firmware changes. JavaScript syntax and simulated source/rotation view interactions passed; full host suite and native HA visual/functional acceptance pending.
+
 ## 0.6.0 beta 8 — Reusable API data sources
 
 - Add shared Data Sources admin editor for public HTTP(S) GET, JSON/plain-text formats, field discovery, selected value preview, explicit save/delete and optional HTTPS headers.

@@ -539,6 +539,15 @@ function sceneFilename(name){
   return "orbdeck-"+(name.replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"scene")+".json";
 }
 
+// Duplicate only editable non-secret settings. New fields get fresh IDs on save.
+function duplicateApiSource(draft,names){
+  const used=new Set(names.map(n=>n.trim().toLowerCase()));
+  const base=(draft.name.trim()||"Source");
+  let n=1,name;
+  do{const suffix=n===1?" copy":" copy "+n;name=base.slice(0,60-suffix.length)+suffix;n++;}while(used.has(name.toLowerCase()));
+  return {name,url:draft.url,format:draft.format,interval:draft.interval,headers_mode:"clear",
+    fields:draft.fields.map(({name,type,path,unit})=>({name,type,path,unit}))};
+}
 class OrbDeckEditor extends HTMLElement {
   constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.unitModes=new Map();this.numericOnly=new Map();}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
@@ -604,8 +613,6 @@ class OrbDeckEditor extends HTMLElement {
       .rotation-row .step-number{align-self:center;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}
       .rotation-row .step-actions{display:flex;gap:4px;flex-wrap:wrap}
       .step-actions button{padding:9px 10px}
-      .rotation-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-top:18px}
-      .rotation-actions .helper{margin-right:auto}
       @media(max-width:600px){.rotation-page .rotation-row{grid-template-columns:20px minmax(0,1fr) 90px}.rotation-row .step-actions{grid-column:2/-1}}
       .color-dialog h2{margin:0 0 20px}
       .wheel-host{display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 20px;width:min(100%,264px)}
@@ -624,13 +631,28 @@ class OrbDeckEditor extends HTMLElement {
       .unit-stack{display:flex;flex-direction:column;gap:8px}
       .actions{position:sticky;bottom:0;background:var(--primary-background-color);padding:12px 0;z-index:1;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
       .actions .helper{margin-left:auto}
+      .editor-extra-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+      .editor-extra-actions:empty,.scene-actions:empty{display:none}
+      .source-field-header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+      .source-field-title{flex:1;min-width:120px;overflow-wrap:anywhere}
+      .source-field-title strong,.source-field-title .helper{display:block}
+      .source-field-state{font-size:18px;font-weight:600;max-width:100%;overflow-wrap:anywhere}
+      .source-field-body{margin-top:16px}
+      .source-field-body[hidden]{display:none}
+      .source-advanced{margin-top:18px;border-top:1px solid var(--divider-color);padding-top:14px}
+      .source-advanced summary{cursor:pointer;font-size:13px;font-weight:500;margin-bottom:12px}
+      .source-status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+      .source-status .ok{color:var(--success-color,#43a047)}
+      .source-preview-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+      .source-preview-value{padding:10px;border:1px solid var(--divider-color);border-radius:8px}
+      @media(max-width:600px){.source-preview-values{grid-template-columns:1fr}.actions .helper{flex-basis:100%;margin-left:0}.source-field-header{gap:8px}.source-field-state{font-size:16px}}
       .save-notice{flex:0 0 100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--divider-color);border-radius:8px;font-size:14px;font-weight:500;overflow-wrap:anywhere}
       .save-notice[hidden]{display:none}
       .save-notice.error{border-color:var(--error-color,#f44);background:color-mix(in srgb,var(--error-color,#f44) 10%,var(--primary-background-color));color:var(--error-color,#f44)}
       .orb.invalid{border-color:var(--error-color,#f44);border-radius:12px}
       .panel.invalid{outline:2px solid var(--error-color,#f44);outline-offset:-2px}
       select optgroup{font-weight:600}
-      .source-field{border:1px solid var(--divider-color);border-radius:8px;padding:12px;margin:12px 0}.source-field .fields{margin-bottom:10px}.source-value{overflow-wrap:anywhere;white-space:pre-wrap}.source-headers{width:100%;min-height:80px;box-sizing:border-box;font:inherit;color:inherit;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:6px;padding:10px;resize:vertical}
+      .source-field{border:1px solid var(--divider-color);border-radius:8px;padding:12px;margin:12px 0;background:var(--secondary-background-color)}.source-field .fields{margin-bottom:10px}.source-value{overflow-wrap:anywhere;white-space:pre-wrap}.source-headers{width:100%;min-height:80px;box-sizing:border-box;font:inherit;color:inherit;background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:6px;padding:10px;resize:vertical}
       .hint{color:var(--secondary-text-color);font-size:13px;margin:12px 0}.error{color:var(--error-color,#f44)}h2{font-size:18px;margin:0 0 16px}
       @media(max-width:600px){main{padding:10px}.panel{padding:10px}.orbs{gap:2px}.fields,.scene-fields{grid-template-columns:1fr}.rule,.rule.status-rule{grid-template-columns:1fr 1fr}.orb{padding:1px}}
     `;
@@ -671,6 +693,26 @@ class OrbDeckEditor extends HTMLElement {
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
   change(){const s=this.draft?.slots[String(this.selectedSlot)];if(MULTI_ORB_KINDS.includes(s?.kind)){for(let i=1;i<=5;i++)if(i!==this.selectedSlot)this.draft.slots[String(i)]=clone(s);}this.dirty=true;if(this.saveFeedback){this.setSaveFeedback(null);this.status("Unsaved scene changes.");}this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
   selectControl(choices,value,fn){const s=el("select");for(const [v,label] of choices){const o=el("option",label);o.value=v;s.append(o);}s.value=value;s.addEventListener("change",()=>fn(s.value));return s;}
+  editorPanel(title){
+    const panel=el("section",undefined,"panel");
+    const heading=el("div",undefined,"scene-heading"),actions=el("div",undefined,"scene-actions");
+    heading.append(el("h2",title),actions);panel.append(heading);
+    return {panel,heading,actions};
+  }
+  editorActions(label,save,reload,help="Changes are applied only after saving."){
+    const element=el("div",undefined,"actions"),notice=el("div","","save-notice");
+    notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");notice.hidden=true;
+    const saveButton=this.button(label,save,true),reloadButton=this.button("Reload / discard",reload);
+    const extra=el("div",undefined,"editor-extra-actions");
+    element.append(notice,saveButton,reloadButton,el("span",help,"helper"),extra);
+    return {element,notice,saveButton,reloadButton,extra};
+  }
+  renderFeedback(notice,feedback){
+    if(!notice)return;
+    notice.hidden=!feedback;
+    notice.textContent=feedback?feedback.text:"";
+    notice.className="save-notice"+(feedback?.error?" error":"");
+  }
   widgetTypeControl(value,fn){
     const select=el("select");
     for(const [name,kinds] of WIDGET_GROUPS){
@@ -858,12 +900,11 @@ class OrbDeckEditor extends HTMLElement {
   render(){
     if(this.view!=="scenes"||!this.content||!this.draft)return;
     this.content.replaceChildren();this.entitySelector=null;this.autoUnitOption=null;
-    const scenePanel=el("section",undefined,"panel");const sceneHeading=el("div",undefined,"scene-heading");sceneHeading.append(el("h2","Scene"));scenePanel.append(sceneHeading);
+    const {panel:scenePanel,actions:sceneActions}=this.editorPanel("Scene");
     const bar=el("div",undefined,"scene-fields");scenePanel.append(bar);this.content.append(scenePanel);
     
     this.field(bar,"Scene",this.selectControl([...this.scenes.map(s=>[s.id,s.name]),...(this.draft.id===null?[["","New scene"]]:[])],this.draft.id??"",v=>{if(!this.busy&&this.allowDiscard()&&v){this.open(this.scenes.find(s=>s.id===v));}this.render();}));
     this.field(bar,"Scene name",this.input(this.draft.name,v=>{this.draft.name=v;this.change();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Name of the entire five-orb layout.");
-    const sceneActions=el("div",undefined,"scene-actions");sceneHeading.append(sceneActions);
     sceneActions.append(this.button("New scene",()=>{if(this.busy||!this.allowDiscard())return;this.open({id:null,name:"",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,fresh()]))});this.dirty=true;this.render();}),
       this.button("Duplicate scene",()=>{if(this.busy)return;this.draft=clone(this.draft);this.draft.id=null;this.draft.name=(this.draft.name+" copy").slice(0,40);this.dirty=true;this.setSaveFeedback(null);this.status("Unsaved scene changes.");this.render();}));
     const remove=this.button("Delete scene",()=>this.deleteScene());remove.className="danger";
@@ -879,11 +920,11 @@ class OrbDeckEditor extends HTMLElement {
     importButton.disabled=this.busy||this.scenes.length>=100;
     importButton.title="Open a JSON scene as a new draft; nothing is saved automatically.";
     sceneActions.append(exportButton,importButton,remove,file);
-    const preview=el("section",undefined,"panel");preview.append(el("h2","Live preview"));
+    const {panel:preview}=this.editorPanel("Live preview");
     const grid=el("div",undefined,"orbs");this.canvases=[];this.orbButtons=[];
     for(let i=1;i<=5;i++){const b=this.button("",()=>{this.selectedSlot=i;this.render();});b.className="orb"+(i===this.selectedSlot?" active":"");const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);b.setAttribute("aria-pressed",String(i===this.selectedSlot));b.append(c,el("span","Orb "+i),el("span",KIND_NAMES[this.draft.slots[String(i)].kind],"orb-meta"));grid.append(b);this.canvases.push(c);this.orbButtons.push(b);}
     this.historyHint=el("p","","hint");preview.append(grid,this.historyHint);this.content.append(preview);
-    const form=el("section",undefined,"panel");this.settingsPanel=form;form.append(el("h2","Orb "+this.selectedSlot+" settings"));
+    const {panel:form}=this.editorPanel("Orb "+this.selectedSlot+" settings");this.settingsPanel=form;
     const fields=el("div",undefined,"fields");form.append(fields);this.content.append(form);
     const s=this.draft.slots[String(this.selectedSlot)];
     this.field(fields,"Widget type",this.widgetTypeControl(s.kind,v=>{
@@ -941,7 +982,9 @@ class OrbDeckEditor extends HTMLElement {
       rules.forEach((rule,i)=>{const row=el("div",undefined,"rule"+(status?" status-rule":""));this.field(row,status?"HA state":"From value",this.input(status?rule.state:rule.threshold,v=>{rule[status?"state":"threshold"]=v;this.change();},status?"text":"number",status?{maxLength:64}:{step:"any"}));if(status)this.field(row,"Display text",this.input(rule.text,v=>{rule.text=v;this.change();},"text",{maxLength:8}));this.field(row,"Color",this.colorControl(rule.color,v=>{rule.color=v;this.change();}));row.append(this.button("Remove",()=>{rules.splice(i,1);this.change();this.render();}));form.append(row);});
       const add=this.button("Add rule",()=>{rules.push(status?{state:"",text:"",color:"amber"}:{threshold:0,color:"amber"});this.change();this.render();});add.disabled=rules.length>=10;form.append(add);
     }
-    const actions=el("div",undefined,"actions");this.saveNotice=el("div","","save-notice");this.saveNotice.setAttribute("role","status");this.saveNotice.setAttribute("aria-live","polite");this.saveNotice.hidden=true;actions.append(this.saveNotice);this.saveButton=this.button("Save scene",()=>this.save(),true);this.saveButton.disabled=this.busy||!this.dirty;actions.append(this.saveButton,this.button("Reload / discard",()=>{if(!this.busy&&this.allowDiscard())this.load(this.draft.id);}));actions.append(el("span","Changes are applied only after saving.","helper"));this.content.append(actions);this.syncSaveFeedback();this.redraw();
+    const footer=this.editorActions("Save scene",()=>this.save(),()=>{if(!this.busy&&this.allowDiscard())this.load(this.draft.id);});
+    this.saveNotice=footer.notice;this.saveButton=footer.saveButton;this.saveButton.disabled=this.busy||!this.dirty;
+    this.content.append(footer.element);this.syncSaveFeedback();this.redraw();
   }
   marqueeStep(s,state){
     const text=pixel(s.entity_id?state?.state:s.label,32);
@@ -977,57 +1020,63 @@ class OrbDeckEditor extends HTMLElement {
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
   }
   async openRotationView(){
-    const panel=el("section",undefined,"panel rotation-page");
-    panel.append(el("h2","Scene rotation"));
-    const message=el("p","Loading rotations…","hint"),body=el("div");
-    panel.append(message,body);
-    let data=null,device=null,steps=[],dirty=false,busy=false;
-    const setMessage=(value,error=false)=>{message.textContent=value;message.className=error?"hint error":"hint";};
-    this.rotationLeave=()=>!busy&&(!dirty||window.confirm("Discard unsaved rotation changes?"));
-    const choose=id=>{device=data.devices.find(d=>d.id===id)||null;steps=clone(device?.steps||[]);dirty=false;};
+    const body=el("div",undefined,"rotation-page");
+    this.content.append(body);
+    let data=null,device=null,steps=[],dirty=false,busy=false,feedback=null,footer=null,summary=null;
+    const setMessage=(value,error=false)=>{
+      feedback={text:value,error};this.status(value,error);this.renderFeedback(footer?.notice,feedback);
+    };
+    const choose=id=>{device=data.devices.find(d=>d.id===id)||null;steps=clone(device?.steps||[]);dirty=false;feedback=null;};
+    const discard=()=>!dirty||window.confirm("Discard unsaved rotation changes?");
+    this.rotationLeave=()=>!busy&&discard();
     const refresh=async preferred=>{
-      busy=true;render();setMessage("Loading rotations…");
+      busy=true;feedback=null;render();setMessage("Loading rotations…");
       try{
         const result=await this.ws("rotation/load");
-        if(!panel.isConnected)return;
+        if(!body.isConnected)return;
         data=result;choose(preferred||data.devices[0]?.id);
         if(!device&&data.devices.length)choose(data.devices[0].id);
-        setMessage(device?"Choose a device and arrange its playlist.":"No OrbDeck devices configured.");
-      }catch(e){setMessage(e.message||String(e),true);}
-      finally{busy=false;if(panel.isConnected)render();}
+        this.status(device?"Configure the playlist independently for each OrbDeck device.":"No OrbDeck devices configured.");
+      }catch(e){setMessage(e.message||"Unable to load rotations.",true);}
+      finally{busy=false;if(body.isConnected)render();}
     };
     const save=async()=>{
       if(busy||!dirty||!device)return;
       if(steps.some(s=>!Number.isInteger(s.duration)||s.duration<data.min_duration||s.duration>data.max_duration)){
         setMessage("Enter a whole-number duration within the allowed range.",true);return;
       }
-      busy=true;render();setMessage("Saving rotation…");
+      busy=true;feedback=null;render();setMessage("Saving rotation…");
       try{
         const result=await this.ws("rotation/save",{entry_id:device.id,revision:data.revision,rotation_revision:device.revision,steps});
         device.revision=result.rotation_revision;device.steps=clone(result.steps);steps=clone(result.steps);dirty=false;
         setMessage(result.warning||"Rotation saved. Use the Scene rotation switch to start.",!!result.warning);
-      }catch(e){setMessage(e.message||String(e),true);}
-      finally{busy=false;if(panel.isConnected)render();}
+      }catch(e){setMessage(e.message||"Save failed.",true);}
+      finally{busy=false;if(body.isConnected)render();}
     };
-    let saveButton,summary;
+    const summaryText=()=>steps.length+" steps · "+steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0)+" s total";
     const changed=()=>{
-      dirty=true;
-      if(saveButton)saveButton.disabled=busy||!device;
-      if(summary)summary.textContent=steps.length+" steps · "+steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0)+" s total";
+      dirty=true;feedback=null;this.renderFeedback(footer?.notice,null);
+      this.status("Unsaved rotation changes.");
+      if(footer)footer.saveButton.disabled=busy||!device;
+      if(summary)summary.textContent=summaryText();
     };
     const render=()=>{
-      body.replaceChildren();saveButton=null;summary=null;
+      body.replaceChildren();footer=null;summary=null;
+      const selection=this.editorPanel("Rotation");
+      body.append(selection.panel);
       if(data?.devices.length){
         const selector=this.selectControl(data.devices.map(d=>[d.id,d.title]),device?.id,v=>{
-          if(dirty&&!window.confirm("Discard unsaved rotation changes?")){selector.value=device.id;return;}
-          choose(v);setMessage("Choose a device and arrange its playlist.");render();
+          if(!discard()){selector.value=device?.id??"";return;}
+          choose(v);this.status("Configure the playlist independently for each OrbDeck device.");render();
         });
-        selector.disabled=busy;
-        this.field(body,"OrbDeck device",selector,"Each device has its own rotation playlist.");
-      }
+        selector.disabled=busy;this.field(selection.panel,"OrbDeck device",selector,"Each device has its own rotation playlist.");
+      }else selection.panel.append(el("p",busy?"Loading devices…":"No OrbDeck devices configured.","helper"));
       if(device){
+        const playlist=this.editorPanel("Scene playlist");
         const choices=[[data.clock_step,"Clock (base face)"],...data.scenes.map(s=>[s.id,s.name])];
-        body.append(el("p","Add at least two steps to start a rotation. Repeated scenes and clock steps are supported.","helper"));
+        const add=this.button("Add step",()=>{steps.push({scene_id:data.clock_step,duration:30});changed();render();});
+        add.disabled=busy||steps.length>=data.max_steps;playlist.actions.append(add);
+        playlist.panel.append(el("p","Add at least two steps to start a rotation. Repeated scenes and clock steps are supported.","helper"));
         steps.forEach((step,index)=>{
           const row=el("div",undefined,"rotation-row");
           row.append(el("span",String(index+1),"step-number"));
@@ -1039,27 +1088,25 @@ class OrbDeckEditor extends HTMLElement {
             b.setAttribute("aria-label","Move step "+(index+1)+(delta<0?" up":" down"));
             b.disabled=busy||index+delta<0||index+delta>=steps.length;controls.append(b);
           }
-          const remove=this.button("Remove",()=>{steps.splice(index,1);changed();render();});remove.disabled=busy;controls.append(remove);
-          row.append(controls);body.append(row);
+          const remove=this.button("Remove",()=>{steps.splice(index,1);changed();render();});
+          remove.setAttribute("aria-label","Remove step "+(index+1));remove.disabled=busy;controls.append(remove);
+          row.append(controls);playlist.panel.append(row);
         });
-        const add=this.button("Add step",()=>{steps.push({scene_id:data.clock_step,duration:30});changed();render();});
-        add.disabled=busy||steps.length>=data.max_steps;body.append(add);
-        summary=el("p",steps.length+" steps · "+steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0)+" s total","helper");body.append(summary);
+        summary=el("p",summaryText(),"helper");playlist.panel.append(summary);body.append(playlist.panel);
       }
-      const actions=el("div",undefined,"rotation-actions");
-      const reload=this.button("Reload / discard",()=>{if(!dirty||window.confirm("Discard unsaved rotation changes?"))refresh(device?.id);});reload.disabled=busy;
-      saveButton=this.button("Save rotation",save,true);saveButton.disabled=busy||!dirty||!device;
-      actions.append(reload,saveButton);body.append(actions);
+      footer=this.editorActions("Save rotation",save,()=>{if(discard())refresh(device?.id);});
+      footer.saveButton.disabled=busy||!dirty||!device;footer.reloadButton.disabled=busy;
+      body.append(footer.element);this.renderFeedback(footer.notice,feedback);
     };
-    this.content.append(panel);await refresh();
+    await refresh();
   }
   async openSourcesView(){
-    const panel=el("section",undefined,"panel sources-page");
-    panel.append(el("h2","Data Sources"));
-    const message=el("p","Loading sources…","hint"),body=el("div");
-    panel.append(message,body);this.content.append(panel);
-    let data=null,draft=null,dirty=false,busy=false,result=null,discovered=[],selected=null,headerText="";
-    const setMessage=(value,error=false)=>{message.textContent=value;message.className=error?"hint error":"hint";};
+    const body=el("div",undefined,"sources-page");this.content.append(body);
+    let data=null,draft=null,dirty=false,busy=false,result=null,discovered=[],selected=null,headerText="",headersExpanded=false,footer=null,feedback=null,previewPanel=null;
+    let expanded=new Set(),discoveryControls=[];
+    const setMessage=(value,error=false)=>{
+      feedback={text:value,error};this.status(value,error);this.renderFeedback(footer?.notice,feedback);
+    };
     const freshField=()=>({name:"",type:"number",path:"",unit:""});
     const newDraft=()=>({name:"",url:"",format:"json",interval:300,headers_mode:"keep",fields:[{...freshField(),name:"Value"}]});
     const choose=id=>{
@@ -1067,10 +1114,18 @@ class OrbDeckEditor extends HTMLElement {
       const item=data?.sources.find(s=>s.id===id);
       draft=item?{name:item.name,url:item.url,format:item.format,interval:item.interval,headers_mode:"keep",
         fields:item.fields.map(({id,name,type,path,unit})=>({id,name,type,path,unit}))}:newDraft();
-      result=null;discovered=[];headerText="";dirty=false;
+      result=null;discovered=[];headerText="";headersExpanded=false;dirty=false;feedback=null;
+      expanded=new Set(item?[]:draft.fields);
     };
-    this.sourcesLeave=()=>!busy&&(!dirty||window.confirm("Discard unsaved API source changes?"));
-    const changed=(requestChanged=false)=>{dirty=true;result=null;if(requestChanged)discovered=[];setMessage("Unsaved changes. Test again to refresh the response preview.");};
+    const discard=()=>!dirty||window.confirm("Discard unsaved API source changes?");
+    this.sourcesLeave=()=>!busy&&discard();
+    const changed=(requestChanged=false)=>{
+      dirty=true;result=null;feedback=null;
+      if(previewPanel)previewPanel.hidden=true;
+      if(requestChanged){discovered=[];for(const control of discoveryControls)control.disabled=true;}
+      this.renderFeedback(footer?.notice,null);this.status("Unsaved API source changes. Test again to refresh the response preview.");
+      if(footer)footer.saveButton.disabled=busy;
+    };
     const payload=()=>{
       const out=clone(draft);
       if(out.headers_mode==="replace"){
@@ -1082,115 +1137,155 @@ class OrbDeckEditor extends HTMLElement {
       return out;
     };
     const load=async preferred=>{
-      busy=true;render();setMessage("Loading sources…");
+      busy=true;feedback=null;render();setMessage("Loading sources…");
       try{
         const snapshot=await this.ws("sources/load");
-        if(!panel.isConnected)return;
+        if(!body.isConnected)return;
         data=snapshot;choose(preferred&&data.sources.some(s=>s.id===preferred)?preferred:data.sources[0]?.id??null);
-        setMessage("Create a source, test its response, then save. Use the resulting sensors in any compatible widget.");
+        this.status("Create a source, test its response, then save. Use the resulting sensors in any compatible widget.");
       }catch(e){setMessage(e.message||"Unable to load sources.",true);}
-      finally{busy=false;if(panel.isConnected)render();}
+      finally{busy=false;if(body.isConnected)render();}
     };
     const test=async()=>{
       if(busy||!draft)return;
       let source;
       try{source=payload();}catch(e){setMessage(e.message,true);return;}
-      busy=true;render();setMessage("Testing API response…");
+      busy=true;result=null;feedback=null;render();setMessage("Testing API response…");
       try{
         result=await this.ws("sources/test",{source_id:selected,source});
         discovered=result.paths||[];
-        setMessage(result.status,result.status!=="OK");
-      }catch(e){setMessage(e.message||"Request failed.",true);}
-      finally{busy=false;if(panel.isConnected)render();}
+        const missing=(result.values||[]).filter(v=>v.value==null).length;
+        setMessage(result.status==="OK"?(missing?"API responded; "+missing+" configured field(s) unavailable.":"API test successful."):result.status,result.status!=="OK"||missing>0);
+      }catch(e){discovered=[];setMessage(e.message||"Request failed.",true);}
+      finally{busy=false;if(body.isConnected)render();}
     };
     const save=async()=>{
-      if(busy||!draft||!data)return;
+      if(busy||!dirty||!draft||!data)return;
       let source;
       try{source=payload();}catch(e){setMessage(e.message,true);return;}
-      busy=true;render();setMessage("Saving API source…");
+      busy=true;feedback=null;render();setMessage("Saving API source…");
       try{
         data=await this.ws("sources/save",{source_id:selected,revision:data.revision,source});
         choose(selected||data.sources.find(s=>s.name===source.name.trim())?.id||null);
-        setMessage("Saved. The first update creates the sensor values. Reload to refresh status and entity IDs.");
+        setMessage("Source saved. Reload to refresh the sensor status and entity IDs.");
       }catch(e){setMessage(e.message||"Save failed.",true);}
-      finally{busy=false;if(panel.isConnected)render();}
+      finally{busy=false;if(body.isConnected)render();}
     };
     const remove=async()=>{
-      if(busy||!selected||!window.confirm("Delete this API source and its sensors? Widgets using those sensors will have no data."))return;
-      busy=true;render();
+      if(busy||!selected||!window.confirm("Delete this API source and its sensors? Widgets using those sensors will have no data."+(dirty?" Unsaved changes will be lost.":"")))return;
+      busy=true;feedback=null;render();setMessage("Deleting API source…");
       try{
         data=await this.ws("sources/delete",{source_id:selected,revision:data.revision});
         choose(data.sources[0]?.id??null);setMessage("Source deleted.");
       }catch(e){setMessage(e.message||"Delete failed.",true);}
-      finally{busy=false;if(panel.isConnected)render();}
+      finally{busy=false;if(body.isConnected)render();}
+    };
+    const duplicate=()=>{
+      if(busy||!draft||!data||data.sources.length>=16)return;
+      draft=duplicateApiSource(draft,data.sources.map(s=>s.name));
+      selected=null;headerText="";headersExpanded=false;result=null;discovered=[];expanded=new Set();changed(true);
+      this.status("Unsaved duplicate. HTTP headers were not copied.");render();
     };
     const render=()=>{
-      body.replaceChildren();
-      if(!data)return;
-      const bar=el("div",undefined,"bar");
-      const selector=this.selectControl([["","New source"],...data.sources.map(s=>[s.id,s.name])],selected??"",v=>{
-        if(dirty&&!window.confirm("Discard unsaved API source changes?")){selector.value=selected??"";return;}
-        choose(v||null);setMessage("Edit source settings and test before saving.");render();
-      });
-      this.field(bar,"API source",selector);selector.disabled=busy;
-      const reload=this.button("Reload / discard",()=>{if(!dirty||window.confirm("Discard unsaved changes?"))load(selected);});
-      reload.disabled=busy;bar.append(reload);body.append(bar);
-      if(!draft)return;
-      const saved=data.sources.find(s=>s.id===selected);
-      if(saved)body.append(el("p","Last update: "+saved.status,"helper"));
-      const fields=el("div",undefined,"fields");body.append(fields);
-      const input=(key,title,help="",type="text",attrs={})=>this.field(fields,title,this.input(draft[key],v=>{draft[key]=v;changed(key==="url");},type,attrs),help,key==="url");
-      input("name","Name","Name used as the sensor prefix.","text",{maxLength:60});
-      this.field(fields,"Response format",this.selectControl([["json","JSON"],["text","Plain text"]],draft.format,v=>{
-        draft.format=v;if(v==="text")for(const field of draft.fields)field.path="";changed(true);render();
-      }));
-      input("url","API URL","Public HTTP(S), standard ports, no redirects. Use header authentication, never credentials in the URL.","url",{maxLength:2048,placeholder:"https://api.example.com/data"});
-      input("interval","Refresh interval (seconds)","60–86400 seconds; one request for all fields.","number",{min:60,max:86400,step:1});
-      this.field(fields,"HTTP headers",this.selectControl([["keep",saved?.has_headers?"Keep saved headers":"No headers"],["replace","Replace / add headers"],["clear","Clear headers"]],draft.headers_mode,v=>{
-        draft.headers_mode=v;headerText="";changed(true);render();
-      }),"HTTPS only. Header values are stored on the HA server and never loaded back into this editor.");
-      if(draft.headers_mode==="replace"){
-        const headers=el("textarea");headers.className="source-headers";headers.value=headerText;headers.placeholder='{"Authorization":"Bearer YOUR_TOKEN"}';headers.autocomplete="off";headers.spellcheck=false;
-        headers.addEventListener("input",()=>{headerText=headers.value;changed(true);});
-        this.field(fields,"Headers (JSON)",headers,"Write-only. Do not select sensitive response fields as sensors.",true);
-      }
-      body.append(el("h3","Sensor fields","subheading"),el("p","One HA sensor per field. For JSON, use dot-separated keys and [index] for arrays; leave the path empty for a scalar root or plain text.","helper"));
-      draft.fields.forEach((field,index)=>{
-        const card=el("div",undefined,"source-field"),grid=el("div",undefined,"fields");
-        card.append(grid);
-        this.field(grid,"Sensor name",this.input(field.name,v=>{field.name=v;changed();},"text",{maxLength:60}));
-        this.field(grid,"Value type",this.selectControl([["number","Number"],["text","Text"]],field.type,v=>{field.type=v;if(v==="text")field.unit="";changed();render();}));
-        if(draft.format==="json"){
-          const pathInput=this.input(field.path,v=>{field.path=v;changed();},"text",{maxLength:160,placeholder:"current.temperature_2m"});
-          this.field(grid,"JSON field path",pathInput,"Empty means the root value.");
-          if(discovered.length){
-            const choices=[["","Select discovered field…"],...discovered.map((p,i)=>[String(i+1),(p.path||"(root)")+" · "+p.type])];
-            this.field(grid,"Discovered fields",this.selectControl(choices,"",v=>{
-              if(!v)return;const p=discovered[Number(v)-1];field.path=p.path;field.type=p.type;if(p.type==="text")field.unit="";
-              changed();render();
-            }));
+      body.replaceChildren();footer=null;previewPanel=null;discoveryControls=[];
+      const library=this.editorPanel("Data source");body.append(library.panel);
+      if(data&&draft){
+        const addSource=this.button("New source",()=>{
+          if(busy||!discard())return;
+          choose(null);changed();render();
+        });
+        addSource.disabled=busy||data.sources.length>=16;
+        const copySource=this.button("Duplicate source",duplicate);copySource.disabled=busy||!selected||data.sources.length>=16;
+        const deleteSource=this.button("Delete source",remove);deleteSource.disabled=busy||!selected;deleteSource.classList.add("danger");
+        library.actions.append(addSource,copySource,deleteSource);
+        const bar=el("div",undefined,"scene-fields");library.panel.append(bar);
+        const selector=this.selectControl([...data.sources.map(s=>[s.id,s.name]),...(selected===null?[["","New source"]]:[])],selected??"",v=>{
+          if(!discard()){selector.value=selected??"";return;}
+          choose(v||null);this.status("Edit source settings and test before saving.");render();
+        });
+        this.field(bar,"Data source",selector);
+        this.field(bar,"Source name",this.input(draft.name,v=>{draft.name=v;changed();},"text",{maxLength:60}),"Name used as the sensor prefix.");
+        const saved=data.sources.find(s=>s.id===selected);
+        const connection=this.editorPanel("Connection settings");
+        const state=el("div",undefined,"source-status");
+        state.append(el("span","Last saved source update:"),el("span",saved?.status||"Not saved",saved?.status==="OK"?"ok":""));
+        connection.actions.append(state);
+        const fields=el("div",undefined,"fields");connection.panel.append(fields);body.append(connection.panel);
+        const input=(key,title,help="",type="text",attrs={})=>this.field(fields,title,this.input(draft[key],v=>{draft[key]=v;changed(key==="url");},type,attrs),help,key==="url");
+        input("url","API URL","Public HTTP(S), standard ports, no redirects. Use header authentication, never credentials in the URL.","url",{maxLength:2048,placeholder:"https://api.example.com/data"});
+        this.field(fields,"Response format",this.selectControl([["json","JSON"],["text","Plain text"]],draft.format,v=>{
+          draft.format=v;if(v==="text")for(const field of draft.fields)field.path="";changed(true);render();
+        }));
+        input("interval","Refresh interval (seconds)","60–86400 seconds; one request for all fields.","number",{min:60,max:86400,step:1});
+        const advanced=el("details",undefined,"source-advanced");
+        advanced.open=headersExpanded||draft.headers_mode==="replace";
+        advanced.append(el("summary","HTTP headers · "+(draft.headers_mode==="replace"?"Replacement":draft.headers_mode==="clear"?"Clear on save":saved?.has_headers?"Saved headers":"None")));
+        advanced.addEventListener("toggle",()=>{if(advanced.isConnected)headersExpanded=advanced.open;});
+        const headerFields=el("div",undefined,"fields");advanced.append(headerFields);connection.panel.append(advanced);
+        this.field(headerFields,"HTTP headers",this.selectControl([["keep",saved?.has_headers?"Keep saved headers":"No headers"],["replace","Replace / add headers"],["clear","Clear headers"]],draft.headers_mode,v=>{
+          draft.headers_mode=v;headerText="";headersExpanded=true;changed(true);render();
+        }),"HTTPS only. Header values are stored on the HA server and never loaded back into this editor.",true);
+        if(draft.headers_mode==="replace"){
+          const headers=el("textarea");headers.className="source-headers";headers.value=headerText;headers.placeholder='{"Authorization":"Bearer YOUR_TOKEN"}';headers.autocomplete="off";headers.spellcheck=false;
+          headers.addEventListener("input",()=>{headerText=headers.value;changed(true);});
+          this.field(headerFields,"Headers (JSON)",headers,"Write-only. Do not select sensitive response fields as sensors.",true);
+        }
+        const sensors=this.editorPanel("Sensor fields");
+        const add=this.button("Add field",()=>{const field=freshField();draft.fields.push(field);expanded.add(field);changed();render();});
+        add.disabled=busy||draft.fields.length>=16;sensors.actions.append(add);
+        sensors.panel.append(el("p","One HA sensor per field. For JSON, use dot-separated keys and [index] for arrays; leave the path empty for a scalar root or plain text.","helper"));
+        draft.fields.forEach((field,index)=>{
+          const card=el("div",undefined,"source-field"),head=el("div",undefined,"source-field-header"),title=el("div",undefined,"source-field-title");
+          const name=el("strong",field.name||"Field "+(index+1)),path=el("span",field.path||"(root value)","helper");title.append(name,path);
+          head.append(title);
+          const actual=saved?.fields.find(f=>f.id===field.id);
+          if(actual){
+            const value=actual.value==null?"Unavailable":String(actual.value)+(actual.unit?" "+actual.unit:"");
+            const state=el("div",undefined,"source-field-state");state.append(el("div",value),el("div","Saved sensor value","helper"));head.append(state);
           }
+          const isOpen=expanded.has(field),edit=this.button(isOpen?"Collapse":"Edit",()=>{
+            if(expanded.has(field))expanded.delete(field);else expanded.add(field);render();
+          });
+          edit.setAttribute("aria-expanded",String(isOpen));edit.setAttribute("aria-label",(isOpen?"Collapse ":"Edit ")+(field.name||"field "+(index+1)));
+          head.append(edit);card.append(head);
+          if(actual)card.append(el("div",actual.entity_id||"Sensor registration pending","helper"));
+          const detail=el("div",undefined,"source-field-body");detail.hidden=!isOpen;card.append(detail);
+          const grid=el("div",undefined,"fields");detail.append(grid);
+          this.field(grid,"Sensor name",this.input(field.name,v=>{field.name=v;name.textContent=v||"Field "+(index+1);changed();},"text",{maxLength:60}));
+          this.field(grid,"Value type",this.selectControl([["number","Number"],["text","Text"]],field.type,v=>{field.type=v;if(v==="text")field.unit="";changed();render();}));
+          if(draft.format==="json"){
+            this.field(grid,"JSON field path",this.input(field.path,v=>{field.path=v;path.textContent=v||"(root value)";changed();},"text",{maxLength:160,placeholder:"current.temperature_2m"}),"Empty means the root value.");
+            if(discovered.length){
+              const choices=[["","Select discovered field…"],...discovered.map((p,i)=>[String(i+1),(p.path||"(root)")+" · "+p.type])];
+              const discoveredControl=this.selectControl(choices,"",v=>{
+                if(!v||!discovered[Number(v)-1])return;
+                const p=discovered[Number(v)-1];field.path=p.path;field.type=p.type;if(p.type==="text")field.unit="";
+                changed();render();
+              });
+              discoveryControls.push(discoveredControl);this.field(grid,"Discovered fields",discoveredControl);
+            }
+          }
+          if(field.type==="number")this.field(grid,"Unit (optional)",this.input(field.unit,v=>{field.unit=v;changed();},"text",{maxLength:16}));
+          const del=this.button("Remove field",()=>{draft.fields.splice(index,1);expanded.delete(field);changed();render();});
+          del.disabled=busy||draft.fields.length===1;del.setAttribute("aria-label","Remove "+(field.name||"field "+(index+1)));detail.append(del);sensors.panel.append(card);
+        });
+        body.append(sensors.panel);
+        if(result){
+          const preview=this.editorPanel("Test response");previewPanel=preview.panel;
+          preview.panel.append(el("p",result.status,result.status==="OK"?"helper":"error"));
+          const values=el("div",undefined,"source-preview-values");
+          for(const v of result.values||[]){
+            const item=el("div",undefined,"source-preview-value");item.append(el("div",v.name,"helper"),el("div",v.value==null?"Unavailable":String(v.value),"source-value"));values.append(item);
+          }
+          preview.panel.append(values);
+          if(result.paths?.length)preview.panel.append(el("p",result.paths.length+" scalar fields discovered. Expand a sensor field to select a path and test again.","helper"));
+          body.append(preview.panel);
         }
-        if(field.type==="number")this.field(grid,"Unit (optional)",this.input(field.unit,v=>{field.unit=v;changed();},"text",{maxLength:16}));
-        const actual=saved?.fields.find(f=>f.id===field.id);
-        if(actual){
-          card.append(el("div",actual.entity_id||"Sensor registration pending","helper"));
-          card.append(el("div",actual.value==null?"Unavailable":String(actual.value),"source-value"));
-        }
-        const del=this.button("Remove field",()=>{draft.fields.splice(index,1);changed();render();});
-        del.disabled=busy||draft.fields.length===1;card.append(del);body.append(card);
-      });
-      const add=this.button("Add field",()=>{draft.fields.push(freshField());changed();render();});
-      add.disabled=busy||draft.fields.length>=16;body.append(add);
-      if(result){
-        body.append(el("h3","Test response","subheading"),el("p",result.status,result.status==="OK"?"helper":"error"));
-        for(const v of result.values||[])body.append(el("div",v.name+": "+(v.value==null?"Unavailable":String(v.value)),"source-value"));
-        if(result.paths?.length)body.append(el("p",result.paths.length+" scalar fields discovered. Choose a discovered path above and test again.","helper"));
-      }
-      const actions=el("div",undefined,"rotation-actions");
-      const testButton=this.button("Test API",test),saveButton=this.button("Save source",save,true),deleteButton=this.button("Delete source",remove);
-      testButton.disabled=busy;saveButton.disabled=busy;deleteButton.disabled=busy||!selected;deleteButton.classList.add("danger");
-      actions.append(deleteButton,testButton,saveButton);body.append(actions);
+      }else library.panel.append(el("p",busy?"Loading sources…":"Unable to load sources. Reload to try again.","helper"));
+      footer=this.editorActions("Save source",save,()=>{if(discard())load(selected);});
+      footer.saveButton.disabled=busy||!dirty||!draft;footer.reloadButton.disabled=busy;
+      const testButton=this.button("Test API",test);testButton.disabled=busy||!draft;footer.extra.append(testButton);
+      body.append(footer.element);this.renderFeedback(footer.notice,feedback);
       if(busy)for(const control of body.querySelectorAll("input,select,textarea,button"))control.disabled=true;
     };
     await load(null);
@@ -1234,11 +1329,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   syncSaveFeedback(){
     const feedback=this.saveFeedback;
-    if(this.saveNotice){
-      this.saveNotice.hidden=!feedback;
-      this.saveNotice.textContent=feedback?feedback.text:"";
-      this.saveNotice.className="save-notice"+(feedback?.error?" error":"");
-    }
+    this.renderFeedback(this.saveNotice,feedback);
     const invalidSlot=feedback?.error?feedback.slot:0;
     (this.orbButtons||[]).forEach((button,i)=>button.classList.toggle("invalid",invalidSlot===i+1));
     this.settingsPanel?.classList.toggle("invalid",!!invalidSlot&&invalidSlot===this.selectedSlot);
