@@ -30,5 +30,8 @@ class CalendarTest(unittest.TestCase):
         self.assertEqual(fields(state, tz, "PRIVATE"), {"label": "PRIVATE", "value": "ALL DAY", "unit": "11.12."})
         state.attributes["start_time"] = "2026-02-30"
         self.assertIsNone(fields(state, tz))
+        # An offset near the representable datetime boundary must not crash rendering.
+        state.attributes["start_time"] = "0001-01-01T00:00:00+14:00"
+        self.assertIsNone(fields(state, tz))
         state.state = "unavailable"
         self.assertIsNone(fields(state, tz))

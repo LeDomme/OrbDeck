@@ -60,6 +60,16 @@ class CalendarViewsTest(unittest.TestCase):
         state.attributes["start_time"]="2026-03-29T03:30:00+02:00"
         self.assertEqual(cal.countdown_fields(state,TZ,now=datetime(2026,3,29,1,30,tzinfo=TZ))["value"],"1H 0M")
 
+    def test_countdown_preserves_explicit_all_day_date_with_offset(self):
+        state = types.SimpleNamespace(state="off", attributes={
+            "start_time": "2026-12-17T23:30:00Z", "all_day": True,
+            "message": "All day"})
+        self.assertEqual(cal.calendar_fields(state, TZ)["unit"], "17.12.")
+        fields = cal.countdown_fields(state, TZ, now=NOW)
+        self.assertEqual((fields["value"], fields["unit"]), ("2D", "17.12."))
+        state.attributes["start_time"] = "2026-12-15T00:00:00+14:00"
+        self.assertEqual(cal.countdown_fields(state, TZ, now=NOW)["value"], "TODAY")
+
 
 class CacheTest(unittest.IsolatedAsyncioTestCase):
     async def test_shared_request_failure_and_recovery(self):
