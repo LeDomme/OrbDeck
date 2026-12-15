@@ -85,8 +85,10 @@ Related issue: [#5](https://github.com/LeDomme/OrbDeck/issues/5).
 
 Feature freeze after beta 14. Do not start new widgets or expand calendar features. Perform these steps in order, recording evidence and unresolved risks:
 
-- [ ] Extend the manual GitHub Actions workflow to run all Python, JavaScript and C++ host tests, validate the pinned ESPHome configuration and optionally compile the full artwork firmware. Check the actual OTA binary against both generated application partitions. Implementation prepared; first CI run and acceptance pending.
-- [ ] Run the complete CI regression and artwork build; record results on the tested commit.
+- [x] Extend the manual GitHub Actions workflow to run all Python, JavaScript and C++ host tests, validate the pinned ESPHome configuration and optionally compile the full artwork firmware. Check the actual OTA binary against both generated application partitions. Implementation verified in CI.
+- [x] Run the complete CI regression and artwork build; record results on the tested commit.
+
+  On 2026-12-15, [CI run 49645748188](https://github.com/LeDomme/OrbDeck/actions/runs/49645748188) passed on `3244c1f3496e64e08419e3ccb38befef02885c56`: 125 Python tests (no skips), JavaScript syntax and all three frontend test programs, all ten C++ host test programs, ESPHome 2026.11.0 config validation and full artwork compilation. Static DRAM 62,884/180,736 B; reported flash 1,719,843/1,835,008 B. Actual OTA image 1,719,952 B, both slots 1,835,008 B each, 115,056 B remaining (93.73% used). Hardware acceptance and runtime heap remain separate. GitHub emitted an action runtime deprecation warning for checkout/setup-node v4; review action versions during stabilization.
 - [ ] Review changes since v0.5.0, including API source security, notifications, scene/rotation storage and migration, calendar/time-zone behavior, and obsolete beta paths. Correct blocking defects and retest.
 - [ ] Update open issues and explicitly track outstanding validation, without claiming unperformed tests.
 - [ ] Prepare a stable ESPHome update branch that points only at owner-approved published stable releases; preserve exact version pins for reproducible builds and rollback. Document firmware/companion compatibility.
