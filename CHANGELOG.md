@@ -5,7 +5,7 @@
 - Add a procedural Analog clock face with center dial and outer digital digits, hour/minute/seconds hands, 12-hour AM/PM, invalid-time handling and existing brightness/night mode. Append render ID 11 without reusing retired IDs or changing saved face mappings. Only the center is time-dirty every second; no image assets or extra framebuffer.
 - Rename the sidebar and panel header to OrbDeck Designer, preserving the URL and integration/device names.
 - Remove device assignment controls and the designer-only assignment command. Use the native Rotation select and Scene rotation switch on each device; retain read-only usage information and deletion protection.
-- Isolated C++ analog geometry/time test and simulated frontend editor interactions passed. Full host regression, ESPHome build, flash/DRAM and physical acceptance pending.
+- Isolated C++ analog geometry/time test and simulated frontend editor interactions passed. On 2026-12-15 the owner reported a successful firmware build and acceptable appearance of the hybrid Analog face. Owner-reported application flash: 1716447/1835008 bytes (93.5%, 118561 bytes reported headroom); static DRAM: 62772/180736 bytes (34.7%). Compared with beta 7, +1444 bytes flash and unchanged static DRAM. The owner clarified that the original intent was an independent single-orb analog clock widget, optionally displaying other time zones alongside sensor widgets, and requested configurable color. No separate confirmation of the remaining beta 11 checklist, runtime heap or detailed host test output was supplied.
 
 ## 0.6.0 beta 10 — Shared rotation library
 
