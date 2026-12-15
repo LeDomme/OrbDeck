@@ -798,7 +798,15 @@ class OrbDeckEditor extends HTMLElement {
   }
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{await this.load();}catch(e){this.status(e.message||String(e),true);}}
-  async load(preferred,selectedSlot=1){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;const scene=this.scenes.find(s=>s.id===preferred)||this.scenes[0];this.open(scene,scene.id===preferred?selectedSlot:1);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");return true;}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
+  setSceneBusy(busy){
+    this.busy=busy;
+    if(this.content){
+      this.content.inert=busy;
+      this.content.setAttribute("aria-busy",String(busy));
+    }
+    if(this.saveButton)this.saveButton.disabled=busy||!this.dirty;
+  }
+  async load(preferred,selectedSlot=1){this.setSceneBusy(true);try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;const scene=this.scenes.find(s=>s.id===preferred)||this.scenes[0];this.open(scene,scene.id===preferred?selectedSlot:1);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");return true;}catch(e){this.status(e.message||String(e),true);}finally{this.setSceneBusy(false);this.render();}}
   open(scene,selectedSlot=1){this.marqueeText=null;this.lastMarqueeStep=-1;this.draft=clone(scene);this.dirty=false;this.setSaveFeedback(null);this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
   change(){const s=this.draft?.slots[String(this.selectedSlot)];if(MULTI_ORB_KINDS.includes(s?.kind)){for(let i=1;i<=5;i++)if(i!==this.selectedSlot)this.draft.slots[String(i)]=clone(s);}this.dirty=true;if(this.saveFeedback){this.setSaveFeedback(null);this.status("Unsaved scene changes.");}this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
@@ -1010,6 +1018,7 @@ class OrbDeckEditor extends HTMLElement {
   render(){
     if(this.view!=="scenes"||!this.content||!this.draft)return;
     this.content.replaceChildren();this.entitySelector=null;this.autoUnitOption=null;
+    this.content.inert=this.busy;this.content.setAttribute("aria-busy",String(this.busy));
     const {panel:scenePanel,actions:sceneActions}=this.editorPanel("Scene");
     const bar=el("div",undefined,"scene-fields");scenePanel.append(bar);this.content.append(scenePanel);
     
@@ -1455,7 +1464,7 @@ class OrbDeckEditor extends HTMLElement {
   async importScene(file){
     if(this.busy||this.view!=="scenes")return;
     if(file.size>MAX_SCENE_FILE_BYTES){this.status("Scene file exceeds 64 KiB.",true);return;}
-    this.busy=true;this.render();
+    this.setSceneBusy(true);this.render();
     try{
       const document=await file.text();
       const draft=await this.ws("import",{revision:this.revision,document});
@@ -1464,7 +1473,7 @@ class OrbDeckEditor extends HTMLElement {
       this.status("Scene imported as a new draft. Check the entities and save to add it to the library.");
       this.setSaveFeedback({text:"Imported draft. Review the entities, then save as a new scene.",error:false,slot:0});
     }catch(e){this.status(e.message||String(e),true);}
-    finally{this.busy=false;this.render();}
+    finally{this.setSceneBusy(false);this.render();}
   }
   async deleteScene(){
     if(this.busy||!this.draft?.id||this.scenes.length<=1)return;
@@ -1472,12 +1481,12 @@ class OrbDeckEditor extends HTMLElement {
     if(!scene)return;
     const warning='Delete "'+scene.name+'"? This removes the shared scene for all OrbDeck devices. Rotation steps using it will be skipped; devices using it will select a remaining scene.'+(this.dirty?" Unsaved changes to this scene will be lost.":"");
     if(!window.confirm(warning))return;
-    this.busy=true;this.render();this.status("Deleting shared scene…");
+    this.setSceneBusy(true);this.render();this.status("Deleting shared scene…");
     try{
       const result=await this.ws("delete",{revision:this.revision,scene_id:scene.id});
       if(await this.load(result.scene_id))this.status("Shared scene deleted.");
     }catch(e){this.status(e.message||String(e),true);}
-    finally{this.busy=false;this.render();}
+    finally{this.setSceneBusy(false);this.render();}
   }
   syncSaveFeedback(){
     const feedback=this.saveFeedback;
@@ -1496,12 +1505,12 @@ class OrbDeckEditor extends HTMLElement {
   async save(){
     if(this.busy||!this.dirty)return;
     for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&s.kind!=="analog"&&!((s.kind==="span_text"||s.kind==="text")&&!s.entity_id)&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.showSaveError("Orb "+i+": select a valid source entity.");return;}}
-    this.busy=true;this.saveButton.disabled=true;this.setSaveFeedback(null);this.status("Saving shared scene…");
+    this.setSceneBusy(true);this.setSaveFeedback(null);this.status("Saving shared scene…");
     try{const result=await this.ws("save",{revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;this.draft.id=result.scene_id;
       if(await this.load(result.scene_id,this.selectedSlot)){
         this.setSaveFeedback({text:"Shared scene saved.",error:false,slot:0});this.status("Shared scene saved.");
       }else this.showSaveError("Scene saved, but reload failed. Reload the editor before editing again.");}
-    catch(e){this.showSaveError(e.message||String(e));}finally{this.busy=false;if(this.saveButton)this.saveButton.disabled=!this.dirty;}
+    catch(e){this.showSaveError(e.message||String(e));}finally{this.setSceneBusy(false);}
   }
 }
 if(!customElements.get("orbdeck-editor-panel"))customElements.define("orbdeck-editor-panel",OrbDeckEditor);

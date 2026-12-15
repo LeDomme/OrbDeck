@@ -276,3 +276,68 @@ console.log("Rotation step ordering tests passed.");
  await editor.load("test");assert.equal(editor.selectedSlot,1);
  console.log("Editor selection restoration tests passed.");
 })().catch(err=>{console.error(err);process.exitCode=1;});
+
+
+// Keep scene fields and HA selectors locked across save and reload.
+(async()=>{
+ const editor=Object.create(run("OrbDeckEditor.prototype")),attrs={};
+ editor.content={inert:false,setAttribute:(k,v)=>{attrs[k]=v;}};
+ editor.saveButton={disabled:false};editor.dirty=true;editor.busy=false;
+ editor.draft={id:"test",name:"Office",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,{kind:"disabled"}]))};
+ editor.revision="rev";editor.selectedSlot=3;
+ editor.setSaveFeedback=()=>{};editor.status=()=>{};editor.render=()=>{};
+ let error,resolveSave,rejectSave,resolveReload;
+ editor.showSaveError=message=>{error=message;};
+ editor.ws=type=>{
+   assert.equal(type,"save");
+   return new Promise((resolve,reject)=>{resolveSave=resolve;rejectSave=reject;});
+ };
+ editor.load=()=>new Promise(resolve=>{resolveReload=resolve;});
+ const saving=editor.save();
+ assert.equal(editor.content.inert,true);
+ assert.equal(attrs["aria-busy"],"true");
+ assert.equal(editor.saveButton.disabled,true);
+ resolveSave({scene_id:"test"});
+ await Promise.resolve();
+ assert.equal(editor.content.inert,true);
+ resolveReload(true);
+ await saving;
+ assert.equal(editor.content.inert,false);
+ assert.equal(attrs["aria-busy"],"false");
+ assert.equal(editor.saveButton.disabled,true);
+ editor.dirty=true;
+ const failed=editor.save();
+ assert.equal(editor.content.inert,true);
+ rejectSave(new Error("network failed"));
+ await failed;
+ assert.equal(error,"network failed");
+ assert.equal(editor.content.inert,false);
+ assert.equal(editor.busy,false);
+ assert.equal(editor.dirty,true);
+ assert.equal(editor.saveButton.disabled,false);
+ console.log("Scene editor asynchronous save lock tests passed.");
+})().catch(err=>{console.error(err);process.exitCode=1;});
+
+(async()=>{
+ const Preview=run("CalendarPreview"),preview=new Preview(),requests=[];
+ const state={"calendar.test":{state:"off"}};
+ const slot={kind:"calendar",entity_id:"calendar.test",calendar_view:"agenda",calendar_period:"today",label:""};
+ const request=args=>new Promise(resolve=>requests.push({args,resolve}));
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ preview.update({1:slot,2:slot},state,request,()=>{},1000);
+ await flush();
+ assert.equal(requests.length,1);
+ assert.equal(preview.display(slot,state["calendar.test"],"UTC").empty,"LOADING");
+ const next={...slot,calendar_period:"tomorrow"};
+ preview.update({1:next},state,request,()=>{},2000);
+ await flush();
+ assert.equal(requests.length,2);
+ requests[0].resolve({kind:"sensor",label:"TODAY",value:"OLD"});
+ requests[1].resolve({kind:"sensor",label:"TOMORROW",value:"FREE"});
+ await flush();
+ assert.equal(preview.display(next,state["calendar.test"],"UTC").value,"FREE");
+ assert.equal(preview.display(slot,state["calendar.test"],"UTC").empty,"NO DATA");
+ preview.update({1:next},{"calendar.test":{state:"unavailable"}},request,()=>{},3000);
+ assert.equal(preview.display(next,{state:"unavailable"},"UTC").empty,"NO DATA");
+ console.log("Calendar preview deduplication and stale response tests passed.");
+})().catch(err=>{console.error(err);process.exitCode=1;});
