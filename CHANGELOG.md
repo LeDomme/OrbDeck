@@ -4,7 +4,7 @@
 
 - Replace the beta 11 hybrid clock with an independent Analog Clock widget for any orb, mixed with sensors and other clocks. IANA time-zone selection, optional label, per-widget color and optional seconds hand. HA resolves DST-aware offsets on the existing heartbeat; firmware computes hands locally from UTC and redraws only changed clock panels.
 - Retire hybrid render ID 11; saved selection falls back to Nixie. Existing six base faces and stable IDs are unchanged. Reuse existing widget storage/atomic transport, no new image assets or framebuffer. Expired clock widgets show STALE; older firmware shows UPDATE.
-- Add preview and native form support, preserve legacy scene-file imports, and extend firmware/HA/JS regression tests. Isolated JS time-zone, DST and raster checks passed; full host suite, ESPHome build, RAM/flash and physical acceptance pending.
+- Add preview and native form support, preserve legacy scene-file imports, and extend firmware/HA/JS regression tests. Isolated JS time-zone, DST and raster checks passed; On 2026-12-15 the owner confirmed all 15 beta 12 practical checklist items, including independent mixed-scene clocks, time zones, color/label, seconds-hand toggle, preview, brightness/night mode, rotation, notifications, scene export/import, existing base faces and beta 11 designer cleanup. Owner-reported application flash: 1717343/1835008 bytes (93.6%, 117665 bytes headroom); static DRAM: 62812/180736 bytes (34.8%). Compared with beta 11, +896 bytes flash and +40 bytes DRAM. Detailed host regression logs, runtime heap and extended DST/reconnect/multi-device tests were not separately supplied.
 
 ## 0.6.0 beta 11 — Analog clock and designer cleanup
 
