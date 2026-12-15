@@ -1,5 +1,13 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 8 — Reusable API data sources
+
+- Add shared Data Sources admin editor for public HTTP(S) GET, JSON/plain-text formats, field discovery, selected value preview, explicit save/delete and optional HTTPS headers.
+- Expose stable native HA sensor entities for configured numeric/text fields; one bounded request per source per interval, shared by every widget/device, with unavailable/recovery handling and private configuration storage. No firmware change or new widget protocol.
+- Restrict destinations to public validated DNS/IP answers on standard ports; disable redirects/proxies, bound response size, timeout, concurrency and polling, keep headers write-only. Local APIs, arbitrary query credentials and provider-specific authentication flows deferred.
+- Group widget types by purpose in the designer and align the native form order without changing saved kind IDs.
+- JavaScript syntax and isolated widget-group checks passed. Added dependency-free Python configuration, resolver and polling tests and JS ordering regression; full host regression and native HA sensor/UI validation pending.
+
 ## 0.6.0 beta 7 — Single-orb Text widget
 
 - Add a Text widget for static messages or HA entity states, up to 32 glyphs, automatic circle-aware sizing and up to four wrapped lines, configurable RGB color and matching browser preview. Preserve normal words; wrap very long words and truncate longer states with an ellipsis.

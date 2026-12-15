@@ -1,7 +1,7 @@
 {
   "domain": "orbdeck",
   "name": "OrbDeck",
-  "version": "0.6.0b7",
+  "version": "0.6.0b8",
   "documentation": "https://github.com/LeDomme/OrbDeck/blob/main/docs/home-assistant.md",
   "issue_tracker": "https://github.com/LeDomme/OrbDeck/issues",
   "codeowners": [
@@ -10,6 +10,7 @@
   "config_flow": true,
   "dependencies": [
     "esphome",
+    "sensor",
     "frontend",
     "http",
     "websocket_api",

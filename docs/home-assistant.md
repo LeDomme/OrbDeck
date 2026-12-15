@@ -219,3 +219,33 @@ Configure notifications in Home Assistant automations, not the OrbDeck designer.
 ## Text widget (0.6.0 beta 7)
 
 Select Text for any individual orb. Choose an entity to display its state, or clear the source and enter static text (up to 32 characters). Choose text color. Supported glyphs, whitespace normalization, automatic word wrap, up to four lines and circle-aware scaling match the firmware. Longer dynamic states end with an ellipsis; unavailable shows NO DATA. Text widgets work alongside other independent widgets and in rotation/export/import/scene notifications. In the native options form use Label / static text with an empty entity. Firmware and companion updates required for full rendering. The notification Message help includes Jinja2 template support in YAML mode, and the saved-scene selector uses a standard dropdown with unchanged IDs. Owner confirmed successful operation and marked all 14 practical checklist items complete on 2026-12-15, including static/dynamic text, wrapping, color, preview, unavailable state, scene export/import, rotation, scene notifications and both notification UI corrections. Owner-reported firmware build: static DRAM 62772/180736 bytes (34.7%), flash 1715003/1835008 bytes (93.5%, 120005 bytes reported application partition headroom). Detailed final host regression output, runtime heap and scene-rename behavior were not separately supplied. Owner requested a clearer widget-type ordering in the next beta, not a separate release. Group independent widgets logically, keep Disabled easy to find, and keep Multi-Orb types together at the end; consider category headings in the designer and a matching order in the native options form. Preserve all stored kind identifiers, existing scene files, and firmware enum values. Verify selection, save/reopen and import/export after the change.
+
+## Reusable API data sources (v0.6.0 beta 8, validation pending)
+
+Open **Data Sources** in the OrbDeck designer. A source is shared across all OrbDeck devices and defines one public HTTP(S) GET endpoint, response format (JSON or UTF-8 plain text), refresh interval and up to 16 output fields. Each field creates a native HA sensor with a stable unique ID; pick that sensor in any compatible existing widget or HA automation. Recorder can record numeric values and provide graph history, subject to your Recorder configuration. Sources and their field definitions are stored separately from scene files; scenes continue to reference ordinary HA entity IDs. No firmware update is needed.
+
+1. Choose New source, give it a name, enter the URL and select JSON or Plain text. Set an interval from 60 to 86400 seconds.
+2. Name the first sensor field and select Number or Text. Use **Test API** to discover JSON scalar paths and preview configured field values. Select a discovered field or enter a path such as `current.temperature_2m` or `items[0].count`. Leave the path empty for a scalar root or plain text. Add further fields as needed; all share one request.
+3. Save source. Reload the Data Sources view to see the last poll result, current values and actual sensor entity IDs. Pick those sensors in Scenes. Text is limited to 255 HA-state characters; OrbDeck's existing widget glyph limits still apply. JSON numeric fields require actual finite JSON numbers, plain-text numeric fields parse finite numbers. Missing/mismatched values and request failures mark affected sensors unavailable until recovery.
+4. Edit or rename a source/field without changing its stable field ID; deleting a field or source removes its sensors and may leave dependent scenes/automations without data. Save is explicit and unsaved changes can be discarded. Sources survive HA restart.
+
+### Test APIs
+
+| Source | URL | JSON path / format | Suggested widget |
+|---|---|---|---|
+| OrbDeck repository | https://api.github.com/repos/LeDomme/OrbDeck | stargazers_count (Number); name (Text) | Large value, Text |
+| Open-Meteo | https://api.open-meteo.com/v1/forecast?latitude=49.29&longitude=8.70&current=temperature_2m,relative_humidity_2m | current.temperature_2m (Number, °C); current.relative_humidity_2m (Number, %) | Sensor, Gauge, Graph |
+| JSONPlaceholder | https://jsonplaceholder.typicode.com/users/1 | name; address.city (Text) | Text |
+| HTTPBin | https://httpbin.org/robots.txt | Plain text, empty path | Text |
+| HTTPBin failure | https://httpbin.org/status/500 | JSON; expected HTTP error | Unavailable |
+
+Public endpoints are examples, not bundled services. Availability, rate limits and response schemas depend on providers. Use appropriate polling intervals (for GitHub at least 300 seconds, weather at least 900 seconds).
+
+### API source limits and safety
+
+Beta 8 supports up to 16 sources and 16 fields per source; one request per source per interval, at most four concurrent requests across polling and explicit tests. Each request has a 10-second total timeout, 256 KiB response limit and UTF-8 JSON/plain-text decoding. Compressed responses are rejected; the request asks for identity encoding. Redirects, proxy settings, local/private/reserved destinations, nonstandard ports and embedded URL credentials are blocked. The connector uses the validated DNS answers for the actual connection, not a second unvalidated DNS resolution. Local network APIs and OAuth/provider-specific flows are intentionally deferred; use native HA integrations/REST sensors for those.
+
+Optional HTTPS headers can be entered as a JSON object (for example `{"Authorization":"Bearer YOUR_TOKEN"}` or `{"X-API-Key":"YOUR_KEY"}`). Saved values are write-only in the admin editor: choose Keep, Replace or Clear. Changing the origin requires clearing or replacing existing headers. Secrets live in HA's private storage (not an encrypted vault); protect backups. No header values or source definitions are embedded in scene exports. Test preview shows only discovered scalar paths/types and explicitly selected values, not the raw response. Known echoed header values are suppressed, but **do not map sensitive response fields into sensors**: ordinary HA sensor states may be visible to other users and Recorder. Keep credentials out of URLs. No external API requests originate from the browser or ESP32.
+
+The widget selector is grouped into Values & status, Data visualization, Time & environment and Multi-Orb; Disabled stays first. The native options form uses the same order. Existing widget kind identifiers and firmware enums are unchanged.
+

@@ -19,6 +19,11 @@ const font=Array.from(cpp.match(/static constexpr uint8_t font\[\]\[7\] = \{([\s
 const bands=Object.fromEntries(Array.from(layout.matchAll(/inline constexpr TextBand (\w+)\{([^}]+)\};/g),m=>[m[1],m[2].split(",").map(Number)]));
 const ring=Array.from(cpp.match(/static constexpr int16_t ring\[\]\[2\] = \{(.*?)\};/)[1].matchAll(/\{(\d+),(\d+)\}/g),m=>[+m[1],+m[2]]);
 assert.deepEqual(json("PIXEL_FONT"),font);
+const widgetGroups=json("WIDGET_GROUPS");
+assert.deepEqual(widgetGroups.map(([name])=>name),["","Values & status","Data visualization","Time & environment","Multi-Orb"]);
+assert.deepEqual(json("KINDS"),["disabled","sensor","large","status","text","gauge","progress","graph","date","calendar","weather","span_value","span_text","span_progress","span_graph"]);
+assert.deepEqual([...json("KINDS")].sort(),Object.keys(json("KIND_NAMES")).sort());
+assert.equal(new Set(json("KINDS")).size,15);
 assert.equal(run('KIND_NAMES.text'),"Text");
 assert.equal(run('singleOrbText("  Druck\\n  fertig ")'),"DRUCK FERTIG");
 assert.equal(run('singleOrbText("ÄÖÜ ß µ ² ³ ₂")'),"ÄÖÜ ß µ ² ³ ₂");
