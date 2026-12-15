@@ -316,7 +316,7 @@ target:
 
 Use `switch.turn_off` to stop it. To temporarily display a saved layout without stopping rotation, use the unified notification action below.
 
-### Unified notifications (0.6.0 beta 6, validation pending)
+### Unified notifications (0.6.0 beta 6, owner accepted with firmware follow-up)
 
 Use the native Home Assistant automation action **OrbDeck: Show notification** (or Developer tools → Actions). Select your OrbDeck companion device and a notification ID. Choose Text message or Widget scene, then fill the relevant optional fields. Text supports 1–32 characters, centered up to five and scrolling beyond five; choose RGB color. Scene selection lists the shared saved layouts by name and stores stable scene IDs. No notification configuration lives in the OrbDeck editor. YAML/templates can supply the same fields.
 
@@ -334,7 +334,7 @@ data:
 
 For a widget notification use `content_type: scene` and `scene: Energy` (or its stable scene ID), omit message/color. Duration is 0–86400 seconds; 0 stays until dismissed or HA restarts. IDs are per-device, 1–64 ASCII letters/digits/dot/underscore/hyphen. The same ID replaces its content and timer. The queue holds up to 16 IDs; priority is low, normal, high, critical; newest wins ties. Timers continue while hidden. Dismiss one ID with `orbdeck.dismiss_notification` (device_id, notification_id), or all with `orbdeck.dismiss_all_notifications` (device_id). The regular selection and rotation are not stopped or modified; the current normal presentation returns after the last notification. Active scene notifications update on the 15-second heartbeat; no history is stored on the device. All notification state is volatile; a device lease expires within 30 seconds if HA stops renewing it. A physical Dismiss Notification button hides the current presentation token locally, without removing HA queue entries.
 
-Update both firmware and companion for beta 6. The previous beta Show widgets buttons and ESPHome show_notification/dismiss_notification actions are removed; replace automations with the three native OrbDeck actions. The base-scene and rotation controls remain separate.
+Update the companion to beta 6 and use firmware revision `bc154e54c76202992550c152648a3f80215c1209` or later for the StringRef build correction. The owner confirmed successful installation and notification testing; the automation editor currently may display the saved scene ID rather than its title, and template support is not yet mentioned in the Message field. The previous beta Show widgets buttons and ESPHome show_notification/dismiss_notification actions are removed; replace automations with the three native OrbDeck actions. The base-scene and rotation controls remain separate.
 
 ### Temporarily change the clock face
 
