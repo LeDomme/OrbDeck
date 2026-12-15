@@ -324,3 +324,29 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(clock_payload(cfg, "UTC", before)["value"], "3600")
         self.assertEqual(clock_payload(cfg, "UTC", after)["value"], "7200")
         self.assertEqual(clock_payload(cfg, "UTC", after)["progress"], 0)
+
+    def test_calendar_view_settings_roundtrip(self):
+        from orbdeck_editor_test.options import slot_form_values
+        slots = {str(i): slot_form_values({}) for i in range(1, 6)}
+        for i, view in enumerate(("next", "countdown", "agenda", "count"), 1):
+            cfg, error = editor.normalize_slot({"kind": "calendar", "entity_id": "calendar.home",
+                                                "calendar_view": view, "calendar_period": "week"})
+            self.assertIsNone(error)
+            slots[str(i)] = slot_form_values(cfg)
+        cfg, error = editor.normalize_slot({"kind": "date", "date_view": "month", "date_language": "de"})
+        self.assertIsNone(error)
+        slots["5"] = slot_form_values(cfg)
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "Calendar views", "slots": slots}})
+        self.assertEqual(editor.import_scene_draft({}, raw)["slots"], slots)
+        old = {str(i): slot_form_values({}) for i in range(1,6)}
+        expected = deepcopy(old)
+        for slot in old.values():
+            for field in ("calendar_view", "calendar_period", "date_view"):
+                slot.pop(field)
+        raw = json.dumps({"format": "orbdeck.scene", "version": 1,
+                          "scene": {"name": "Old", "slots": old}})
+        self.assertEqual(editor.import_scene_draft({}, raw)["slots"], expected)
+        self.assertIsNotNone(editor.normalize_slot({"kind": "date", "date_view": "bad"})[1])
+        self.assertIsNotNone(editor.normalize_slot({"kind": "calendar", "entity_id": "calendar.home",
+                                                     "calendar_view": "bad"})[1])

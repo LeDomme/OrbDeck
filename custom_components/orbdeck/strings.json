@@ -55,7 +55,10 @@
               "threshold_rules": "Color thresholds (up to 10)",
               "status_rules": "State mappings (up to 10)",
               "empty_mode": "Disabled display",
-              "empty_text": "Custom text (max. 8 characters)"
+              "empty_text": "Custom text (max. 8 characters)",
+              "date_view": "Date view",
+              "calendar_view": "Calendar view",
+              "calendar_period": "Calendar period"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -85,7 +88,10 @@
               "threshold_rules": "Color thresholds (up to 10)",
               "status_rules": "State mappings (up to 10)",
               "empty_mode": "Disabled display",
-              "empty_text": "Custom text (max. 8 characters)"
+              "empty_text": "Custom text (max. 8 characters)",
+              "date_view": "Date view",
+              "calendar_view": "Calendar view",
+              "calendar_period": "Calendar period"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -115,7 +121,10 @@
               "threshold_rules": "Color thresholds (up to 10)",
               "status_rules": "State mappings (up to 10)",
               "empty_mode": "Disabled display",
-              "empty_text": "Custom text (max. 8 characters)"
+              "empty_text": "Custom text (max. 8 characters)",
+              "date_view": "Date view",
+              "calendar_view": "Calendar view",
+              "calendar_period": "Calendar period"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -145,7 +154,10 @@
               "threshold_rules": "Color thresholds (up to 10)",
               "status_rules": "State mappings (up to 10)",
               "empty_mode": "Disabled display",
-              "empty_text": "Custom text (max. 8 characters)"
+              "empty_text": "Custom text (max. 8 characters)",
+              "date_view": "Date view",
+              "calendar_view": "Calendar view",
+              "calendar_period": "Calendar period"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -175,7 +187,10 @@
               "threshold_rules": "Color thresholds (up to 10)",
               "status_rules": "State mappings (up to 10)",
               "empty_mode": "Disabled display",
-              "empty_text": "Custom text (max. 8 characters)"
+              "empty_text": "Custom text (max. 8 characters)",
+              "date_view": "Date view",
+              "calendar_view": "Calendar view",
+              "calendar_period": "Calendar period"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -250,7 +265,8 @@
       "invalid_rotation_scene": "This scene is not available.",
       "invalid_rotation_duration": "Duration must be a whole number from 5 to 3600 seconds.",
       "invalid_empty_display": "Choose a valid display mode and 1–8 characters for custom text.",
-      "invalid_color": "Invalid RGB color."
+      "invalid_color": "Invalid RGB color.",
+      "invalid_calendar_view": "Invalid calendar view or period."
     },
     "abort": {
       "scene_limit": "At most 100 scenes in the shared library.",
@@ -260,9 +276,38 @@
     }
   },
   "selector": {
-    "widget_icon": {"options": {"none":"None","temperature":"Temperature","humidity":"Humidity","power":"Power","battery":"Battery","wifi":"Wi-Fi","computer":"Computer","server":"Server","printer":"3D printer","fan":"Fan","light":"Light","water":"Water","air":"Air quality"}},
-    "date_language": {"options": {"auto":"Home Assistant language","en":"English","de":"German"}},
-    "weather_period": {"options": {"current":"Current","today":"Today","tomorrow":"Tomorrow","day_after":"Day after tomorrow"}},
+    "widget_icon": {
+      "options": {
+        "none": "None",
+        "temperature": "Temperature",
+        "humidity": "Humidity",
+        "power": "Power",
+        "battery": "Battery",
+        "wifi": "Wi-Fi",
+        "computer": "Computer",
+        "server": "Server",
+        "printer": "3D printer",
+        "fan": "Fan",
+        "light": "Light",
+        "water": "Water",
+        "air": "Air quality"
+      }
+    },
+    "date_language": {
+      "options": {
+        "auto": "Home Assistant language",
+        "en": "English",
+        "de": "German"
+      }
+    },
+    "weather_period": {
+      "options": {
+        "current": "Current",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "day_after": "Day after tomorrow"
+      }
+    },
     "kind": {
       "options": {
         "disabled": "Disabled",
@@ -332,6 +377,27 @@
         "blank": "Black screen",
         "disabled": "DISABLED",
         "custom": "Custom text"
+      }
+    },
+    "date_view": {
+      "options": {
+        "full": "Full date",
+        "month": "Month overview"
+      }
+    },
+    "calendar_view": {
+      "options": {
+        "next": "Next event",
+        "countdown": "Countdown",
+        "agenda": "Agenda",
+        "count": "Event count"
+      }
+    },
+    "calendar_period": {
+      "options": {
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "week": "Next 7 days"
       }
     }
   }

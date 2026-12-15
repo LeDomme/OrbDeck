@@ -55,7 +55,10 @@
               "threshold_rules": "Farbgrenzwerte (bis zu 10)",
               "status_rules": "Statusregeln (bis zu 10)",
               "empty_mode": "Anzeige bei deaktiviertem Orb",
-              "empty_text": "Eigener Text (max. 8 Zeichen)"
+              "empty_text": "Eigener Text (max. 8 Zeichen)",
+              "date_view": "Datumsansicht",
+              "calendar_view": "Kalenderansicht",
+              "calendar_period": "Zeitraum"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -85,7 +88,10 @@
               "threshold_rules": "Farbgrenzwerte (bis zu 10)",
               "status_rules": "Statusregeln (bis zu 10)",
               "empty_mode": "Anzeige bei deaktiviertem Orb",
-              "empty_text": "Eigener Text (max. 8 Zeichen)"
+              "empty_text": "Eigener Text (max. 8 Zeichen)",
+              "date_view": "Datumsansicht",
+              "calendar_view": "Kalenderansicht",
+              "calendar_period": "Zeitraum"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -115,7 +121,10 @@
               "threshold_rules": "Farbgrenzwerte (bis zu 10)",
               "status_rules": "Statusregeln (bis zu 10)",
               "empty_mode": "Anzeige bei deaktiviertem Orb",
-              "empty_text": "Eigener Text (max. 8 Zeichen)"
+              "empty_text": "Eigener Text (max. 8 Zeichen)",
+              "date_view": "Datumsansicht",
+              "calendar_view": "Kalenderansicht",
+              "calendar_period": "Zeitraum"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -145,7 +154,10 @@
               "threshold_rules": "Farbgrenzwerte (bis zu 10)",
               "status_rules": "Statusregeln (bis zu 10)",
               "empty_mode": "Anzeige bei deaktiviertem Orb",
-              "empty_text": "Eigener Text (max. 8 Zeichen)"
+              "empty_text": "Eigener Text (max. 8 Zeichen)",
+              "date_view": "Datumsansicht",
+              "calendar_view": "Kalenderansicht",
+              "calendar_period": "Zeitraum"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -175,7 +187,10 @@
               "threshold_rules": "Farbgrenzwerte (bis zu 10)",
               "status_rules": "Statusregeln (bis zu 10)",
               "empty_mode": "Anzeige bei deaktiviertem Orb",
-              "empty_text": "Eigener Text (max. 8 Zeichen)"
+              "empty_text": "Eigener Text (max. 8 Zeichen)",
+              "date_view": "Datumsansicht",
+              "calendar_view": "Kalenderansicht",
+              "calendar_period": "Zeitraum"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -250,7 +265,8 @@
       "invalid_rotation_scene": "Diese Szene ist nicht verfügbar.",
       "invalid_rotation_duration": "Die Dauer muss eine ganze Zahl zwischen 5 und 3600 Sekunden sein.",
       "invalid_empty_display": "Wähle eine gültige Anzeige und bei eigenem Text 1–8 Zeichen.",
-      "invalid_color": "Ungültige RGB-Farbe."
+      "invalid_color": "Ungültige RGB-Farbe.",
+      "invalid_calendar_view": "Ungültige Kalenderansicht oder Zeitraum."
     },
     "abort": {
       "scene_limit": "Maximal 100 Szenen in der gemeinsamen Bibliothek.",
@@ -260,9 +276,38 @@
     }
   },
   "selector": {
-    "widget_icon": {"options": {"none":"Kein Symbol","temperature":"Temperatur","humidity":"Luftfeuchte","power":"Leistung","battery":"Batterie","wifi":"WLAN","computer":"Computer","server":"Server","printer":"3D-Drucker","fan":"Lüfter","light":"Licht","water":"Wasser","air":"Luftqualität"}},
-    "date_language": {"options": {"auto":"Home-Assistant-Sprache","en":"Englisch","de":"Deutsch"}},
-    "weather_period": {"options": {"current":"Aktuell","today":"Heute","tomorrow":"Morgen","day_after":"Übermorgen"}},
+    "widget_icon": {
+      "options": {
+        "none": "Kein Symbol",
+        "temperature": "Temperatur",
+        "humidity": "Luftfeuchte",
+        "power": "Leistung",
+        "battery": "Batterie",
+        "wifi": "WLAN",
+        "computer": "Computer",
+        "server": "Server",
+        "printer": "3D-Drucker",
+        "fan": "Lüfter",
+        "light": "Licht",
+        "water": "Wasser",
+        "air": "Luftqualität"
+      }
+    },
+    "date_language": {
+      "options": {
+        "auto": "Home-Assistant-Sprache",
+        "en": "Englisch",
+        "de": "Deutsch"
+      }
+    },
+    "weather_period": {
+      "options": {
+        "current": "Aktuell",
+        "today": "Heute",
+        "tomorrow": "Morgen",
+        "day_after": "Übermorgen"
+      }
+    },
     "kind": {
       "options": {
         "disabled": "Deaktiviert",
@@ -332,6 +377,27 @@
         "blank": "Schwarz",
         "disabled": "DISABLED",
         "custom": "Eigener Text"
+      }
+    },
+    "date_view": {
+      "options": {
+        "full": "Datum",
+        "month": "Monatsübersicht"
+      }
+    },
+    "calendar_view": {
+      "options": {
+        "next": "Nächster Termin",
+        "countdown": "Countdown",
+        "agenda": "Agenda",
+        "count": "Terminanzahl"
+      }
+    },
+    "calendar_period": {
+      "options": {
+        "today": "Heute",
+        "tomorrow": "Morgen",
+        "week": "Nächste 7 Tage"
       }
     }
   }

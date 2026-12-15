@@ -7,7 +7,7 @@
 
 namespace orbdeck {
 
-enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE, SPAN_GRAPH, TEXT, ANALOG };
+enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE, SPAN_GRAPH, TEXT, ANALOG, AGENDA, MONTH };
 inline constexpr size_t MAX_GRAPH_SAMPLES = 32;
 inline constexpr uint32_t MARQUEE_STEP_MS = 500;
 inline constexpr size_t MARQUEE_GAP = 3;
@@ -89,6 +89,25 @@ class WidgetState {
   bool set_styled(int32_t slot, const String &kind, const String &label, const String &value,
                   const String &unit, int32_t progress, const String &color,
                   int32_t ttl_s, uint32_t now) {
+    if (kind == "agenda") {
+      char text[MAX_GRAPH_SAMPLES + 1] = {};
+      if (progress != -1 || !unit.empty() || !copy_widget_text(text, value, false) ||
+          std::strlen(text) != 32 || text[30] < '0' || text[30] > '9' ||
+          text[31] < '0' || text[31] > '9') return false;
+      return set_impl(slot, label, String("-"), unit, progress, color, ttl_s, now,
+                      WidgetKind::AGENDA, reinterpret_cast<const uint8_t *>(text), 32);
+    }
+    if (kind == "month") {
+      if (value.size() != 5 || value[2] != '/' || progress < 0 || progress > 6)
+        return false;
+      for (int i = 0; i < 5; ++i)
+        if (i != 2 && (value[i] < '0' || value[i] > '9')) return false;
+      int day = (value[0]-'0')*10 + value[1]-'0';
+      int days = (value[3]-'0')*10 + value[4]-'0';
+      if (days < 28 || days > 31 || day < 1 || day > days) return false;
+      return set_impl(slot, label, value, unit, progress, color, ttl_s, now,
+                      WidgetKind::MONTH, nullptr, 0);
+    }
     if (kind == "analog") {
       int offset = 0;
       if ((progress != 0 && progress != 1) || !unit.empty() || !parse_analog_offset(value, offset))

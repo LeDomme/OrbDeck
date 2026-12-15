@@ -114,9 +114,10 @@ def import_scene_draft(scenes, raw):
     if not isinstance(slots, dict) or set(slots) != {"1", "2", "3", "4", "5"}:
         raise ValueError("Exactly five orb slots are required.")
     fields = set(slot_form_values({}))
-    legacy_fields = fields - {"clock_timezone", "clock_seconds"}
+    beta12_fields = fields - {"date_view", "calendar_view", "calendar_period"}
+    legacy_fields = beta12_fields - {"clock_timezone", "clock_seconds"}
     for key, slot in slots.items():
-        if (not isinstance(slot, dict) or (set(slot) != fields and
+        if (not isinstance(slot, dict) or (set(slot) not in (fields, beta12_fields) and
                 (set(slot) != legacy_fields or slot.get("kind") == "analog"))):
             raise ValueError(f"Orb {key}: invalid scene file fields.")
     if len(scenes) >= MAX_SCENES:

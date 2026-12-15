@@ -3,6 +3,8 @@
 import math
 import re
 from .analog_widget import valid_timezone
+from .calendar_widget import CALENDAR_VIEWS, CALENDAR_PERIODS
+from .date_widget import DATE_VIEWS
 
 from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS, DATE_LANGUAGES, WIDGET_ICONS, MULTI_ORB_KINDS
 from .styles import MAX_STYLE_RULES, get_style_rules
@@ -21,6 +23,9 @@ def slot_form_values(config):
         "icon": config.get("icon", "none"),
         "weather_period": config.get("weather_period", "current"),
         "date_language": config.get("date_language", "auto"),
+        "date_view": config.get("date_view", "full"),
+        "calendar_view": config.get("calendar_view", "next"),
+        "calendar_period": config.get("calendar_period", "today"),
         "clock_timezone": config.get("clock_timezone", "local"),
         "clock_seconds": config.get("clock_seconds", True),
         "empty_mode": config.get("empty_mode", "no_data"),
@@ -73,7 +78,11 @@ def normalize_slot(data):
         color = normalize_color(data.get("color", "teal"))
         if color is None:
             return None, "invalid_color"
-        return {"kind": "date", "date_language": language, "color": color}, None
+        view = data.get("date_view", "full")
+        if view not in DATE_VIEWS:
+            return None, "invalid_calendar_view"
+        return {"kind": "date", "date_language": language, "color": color,
+                **({"date_view": view} if view != "full" else {})}, None
     if kind in ("span_text", "text"):
         entity = data.get("entity_id") or ""
         if not isinstance(entity, str) or (entity and (
@@ -100,7 +109,13 @@ def normalize_slot(data):
         label = data.get("label", "")
         if not isinstance(label, str) or len(label) > 10:
             return None, "invalid_calendar_label"
-        return {"kind": "calendar", "entity_id": entity, "color": color, "label": label}, None
+        view = data.get("calendar_view", "next")
+        period = data.get("calendar_period", "today")
+        if view not in CALENDAR_VIEWS or period not in CALENDAR_PERIODS:
+            return None, "invalid_calendar_view"
+        return {"kind": "calendar", "entity_id": entity, "color": color, "label": label,
+                **({"calendar_view": view} if view != "next" else {}),
+                **({"calendar_period": period} if view in ("agenda", "count") and period != "today" else {})}, None
     entity = data["entity_id"]
     valid_entity = isinstance(entity, str) and len(entity) <= 255 and re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", entity)
     if kind == "weather" and (not valid_entity or not entity.startswith("weather.")):

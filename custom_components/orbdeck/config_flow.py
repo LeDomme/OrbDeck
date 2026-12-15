@@ -107,6 +107,12 @@ def _slot_schema(values):
             selector.SelectSelector({"options": list(WIDGET_ICONS), "translation_key": "widget_icon"}),
         required("clock_timezone", default=values.get("clock_timezone", "local"), visible={"field": "kind", "value": "analog"}): str,
         required("clock_seconds", default=values.get("clock_seconds", True), visible={"field": "kind", "value": "analog"}): bool,
+        required("date_view", default=values.get("date_view", "full"), visible={"field": "kind", "value": "date"}):
+            selector.SelectSelector({"options": ["full", "month"], "translation_key": "date_view"}),
+        required("calendar_view", default=values.get("calendar_view", "next"), visible={"field": "kind", "value": "calendar"}):
+            selector.SelectSelector({"options": ["next", "countdown", "agenda", "count"], "translation_key": "calendar_view"}),
+        required("calendar_period", default=values.get("calendar_period", "today"), visible={"field": "kind", "value": "calendar"}):
+            selector.SelectSelector({"options": ["today", "tomorrow", "week"], "translation_key": "calendar_period"}),
         required("date_language", default=values.get("date_language", "auto"), visible={"field": "kind", "value": "date"}):
             selector.SelectSelector({"options": list(DATE_LANGUAGES), "translation_key": "date_language"}),
         required("weather_period", default=values.get("weather_period", "current"), visible={"field": "kind", "value": "weather"}):

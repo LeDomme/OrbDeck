@@ -154,6 +154,40 @@ api:
         - script.execute:
             id: render_clock
             force: false
+    - action: set_calendar_layout
+      variables:
+        slot: int
+        kind: string
+        label: string
+        value: string
+        unit: string
+        progress: int
+        color: string
+        ttl_s: int
+      then:
+        - lambda: |-
+            if ((kind != "month" && kind != "agenda") || !orbdeck::widget_state().set_styled(slot, kind, label, value, unit, progress, color, ttl_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected calendar layout update");
+        - script.execute:
+            id: render_clock
+            force: false
+    - action: set_text_widget
+      variables:
+        slot: int
+        kind: string
+        label: string
+        value: string
+        unit: string
+        progress: int
+        color: string
+        ttl_s: int
+      then:
+        - lambda: |-
+            if (kind != "text" || !orbdeck::widget_state().set_styled(slot, kind, label, value, unit, progress, color, ttl_s, millis()))
+              ESP_LOGW("orbdeck", "Rejected text widget update");
+        - script.execute:
+            id: render_clock
+            force: false
     - action: set_marquee_widget
       variables:
         slot: int

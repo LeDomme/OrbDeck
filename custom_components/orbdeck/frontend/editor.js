@@ -90,7 +90,7 @@ const DATE_LANGUAGES = [["auto","Home Assistant language"],["en","English"],["de
 const DATE_WEEKDAYS = {Monday:"MONTAG",Tuesday:"DIENSTAG",Wednesday:"MITTWOCH",Thursday:"DONNERSTAG",Friday:"FREITAG",Saturday:"SAMSTAG",Sunday:"SONNTAG"};
 const WIDGET_ICON_CHOICES = [["none","None"],["temperature","Temperature"],["humidity","Humidity"],["power","Power"],["battery","Battery"],["wifi","Wi-Fi"],["computer","Computer"],["server","Server"],["printer","3D printer"],["fan","Fan"],["light","Light"],["water","Water"],["air","Air quality"]];
 const WIDGET_ICONS = [[0,992,556,544,672,684,672,672,1004,2032,1712,3224,1712,1904,992,128],[0,0,0,4096,14434,14434,31748,31748,65032,65032,65040,31766,14374,0,0,0],[0,124,248,496,992,1984,3968,8184,4088,496,992,960,1920,1792,3584,0],[0,0,0,0,32764,16388,24564,24566,24566,24566,24564,16388,32764,0,0,0],[0,0,2016,14364,24582,32769,4080,14364,8196,960,1056,0,128,448,128,0],[0,0,32766,16386,16386,16386,16386,16386,16386,16386,16386,32766,384,384,4080,0],[0,32766,22770,22770,32766,0,32766,22770,22770,32766,0,32766,22770,22770,32766,0],[0,32766,16386,17346,17346,24570,17346,16770,16514,16706,16930,18418,24570,16386,32766,0],[0,32,112,248,7416,16120,32752,16320,8188,1022,2047,4030,3996,3968,1792,512],[0,128,2032,3960,3096,3096,6156,3096,3096,4088,2032,992,0,992,0,448],[0,0,0,256,896,896,1984,1984,4064,4064,4064,1984,896,0,0,0],[0,0,8,22,32740,0,8,22,32740,0,8,22,32740,0,0,0]];
-const fresh = () => ({kind:"disabled",icon:"none",weather_period:"current",date_language:"auto",clock_timezone:"local",clock_seconds:true,empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
+const fresh = () => ({kind:"disabled",icon:"none",weather_period:"current",date_language:"auto",date_view:"full",calendar_view:"next",calendar_period:"today",clock_timezone:"local",clock_seconds:true,empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
 const clone = x => JSON.parse(JSON.stringify(x));
 const el = (tag, text, cls) => {const e=document.createElement(tag); if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const pixel = (v, n) => [...String(v??"").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂]/gu,"?").slice(0,n).trim();
@@ -183,6 +183,14 @@ function dateDisplay(slot, timezone, haLanguage, now=new Date()) {
   try {
     const parts=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:timezone,weekday:"long",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now).map(p=>[p.type,p.value]));
     const language=slot.date_language==="auto"||!slot.date_language?String(haLanguage||"en").toLowerCase().split(/[-_]/)[0]:slot.date_language;
+    if(slot.date_view==="month"){
+      const y=Number(parts.year),m=Number(parts.month),d=Number(parts.day);
+      const first=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7,days=new Date(Date.UTC(y,m,0)).getUTCDate();
+      const thursday=new Date(Date.UTC(y,m-1,d));thursday.setUTCDate(d+3-(thursday.getUTCDay()+6)%7);
+      const week=Math.floor((thursday-new Date(Date.UTC(thursday.getUTCFullYear(),0,1)))/604800000)+1;
+      const months=language==="de"?["JAN","FEB","MÄR","APR","MAI","JUN","JUL","AUG","SEP","OKT","NOV","DEZ"]:["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+      return {label:months[m-1]+" "+parts.year,value:parts.day+"/"+days,unit:(language==="de"?"KW ":"W ")+String(week).padStart(2,"0"),progress:first,color:colorHex(slot.color||"teal")};
+    }
     return {label:language==="de"?DATE_WEEKDAYS[parts.weekday]:parts.weekday.toUpperCase(),value:parts.day+"."+parts.month+".",unit:parts.year.padStart(4,"0"),color:colorHex(slot.color||"teal")};
   }catch{return {empty:"NO DATA"};}
 }
@@ -341,7 +349,7 @@ function drawAnalogRaster(p,v,brightness){
     for(let row=0;row<7;row++)for(let col=0;col<5;col++)if(glyph[row]&(16>>col))p.rect(x+col*3,y+row*3,2,2,lit);
   }
   if(v.time<0||!Number.isFinite(v.time)){drawPixelText(p,"NO TIME",[102,138,4,175],lit);return;}
-  if(v.label&&v.label!=="-")drawPixelText(p,v.label,[151,183,3,160],lit);
+  if(v.label&&v.label!=="-")drawPixelText(p,v.label,[151,183,2,160],lit);
   wire([120,120],analogPoint(idiv(v.time,60)%720,54),4,lit);
   wire([120,120],analogPoint(idiv(v.time,5)%720,80),2,lit);
   if(v.seconds){const second=(v.time%60)*12;p.line(...analogPoint(second+360,18),...analogPoint(second,95),accent);}
@@ -419,6 +427,35 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotInd
   if(v.empty){text(v.empty,"EMPTY_VALUE",muted);return;}
   if(v.stale){text(v.label,"WIDGET_LABEL",accent);text("--","WIDGET_VALUE",muted);text("STALE","WIDGET_UNIT",muted);return;}
   if(kind==="graph"&&normalizedSamples.length<2)kind="sensor";
+  if(kind==="month"){
+    drawPixelText(p,v.label,[25,52,3,154],accent);
+    const weekdays=v.unit.startsWith("K")?"MODIMIDOFRSASO":"MOTUWETHFRSASU";
+    const glyph=(ch,x,y,step,dot,c)=>{
+      const rows=PIXEL_FONT[PIXEL_GLYPHS.indexOf(ch)];if(!rows)return;
+      for(let r=0;r<7;r++)for(let col=0;col<5;col++)if(rows[r]&(16>>col))p.rect(x+col*step,y+r*step,dot,dot,c);
+    };
+    for(let i=0;i<7;i++){const x=54+i*22,c=i>=5?accent:muted;glyph(weekdays[i*2],x-5,56,1,1,c);glyph(weekdays[i*2+1],x+1,56,1,1,c);}
+    p.line(43,69,197,69,muted);
+    const [current,days]=v.value.split("/").map(Number);
+    for(let day=1;day<=days;day++){
+      const pos=v.progress+day-1,x=54+pos%7*22,y=77+idiv(pos,7)*20,active=day===current;
+      if(active)p.rect(x-11,y-2,22,18,accent);
+      const c=active?"#000000":white;
+      if(day>=10)glyph(String(idiv(day,10)),x-11,y,2,2,c);
+      glyph(String(day%10),day>=10?x+1:x-5,y,2,2,c);
+    }
+    drawPixelText(p,v.unit,[199,214,2,100],muted);return;
+  }
+  if(kind==="agenda"){
+    const value=v.value||"";
+    if(value.length!==32)return;
+    const stamp=i=>value.slice(i,i+5).trimEnd(),title=i=>value.slice(i+5,i+15).trimEnd();
+    drawPixelText(p,v.label,[24,49,3,146],accent);
+    drawPixelText(p,stamp(0),[54,88,4,162],white);
+    drawPixelText(p,title(0),[90,117,3,182],muted);
+    if(stamp(15)){p.line(33,122,207,122,muted);drawPixelText(p,stamp(15),[130,158,4,162],white);drawPixelText(p,title(15),[159,188,3,160],muted);}
+    const extra=Number(value.slice(30));if(extra)drawPixelText(p,"+"+extra+(extra===99?"+":""),[195,213,2,90],accent);return;
+  }
   if(kind==="analog"){drawAnalogRaster(p,v,brightness);return;}
   if(kind==="text"){drawWrappedText(p,v.value||"",accent);return;}
   const hasUnit=!!v.unit;
@@ -564,6 +601,34 @@ class WeatherPreview {
   }
 }
 
+// The preview asks HA for the same formatted calendar payload as the device.
+class CalendarPreview {
+  constructor(){this.entries=new Map();this.pending=0;}
+  clear(){this.entries.clear();}
+  key(s){return JSON.stringify([s.entity_id,s.calendar_view,s.calendar_period||"today",s.label||""]);}
+  update(slots,states,request,onUpdate,now=Date.now()){
+    const active=new Map(Object.values(slots).filter(s=>s.kind==="calendar"&&["countdown","agenda","count"].includes(s.calendar_view)&&
+      /^calendar\.[a-z0-9_]+$/.test(s.entity_id)&&states[s.entity_id]&&!["unknown","unavailable"].includes(states[s.entity_id].state)).map(s=>[this.key(s),s]));
+    for(const key of this.entries.keys())if(!active.has(key))this.entries.delete(key);
+    for(const [key,s] of active){
+      let entry=this.entries.get(key);
+      if(!entry){entry={data:null,next:0,pending:false};this.entries.set(key,entry);}
+      if(entry.pending||now<entry.next||this.pending>=5)continue;
+      entry.pending=true;this.pending++;
+      const args={entity_id:s.entity_id,view:s.calendar_view,period:s.calendar_period||"today",label:s.label||""};
+      Promise.resolve().then(()=>request(args)).then(data=>{entry.data=data;}).catch(()=>{entry.data=null;}).finally(()=>{
+        entry.pending=false;entry.next=Date.now()+15000;this.pending--;
+        if(this.entries.get(key)===entry)onUpdate();
+      });
+    }
+  }
+  display(s,state,timezone){
+    if(!s.calendar_view||s.calendar_view==="next")return calendarDisplay(s,state,timezone);
+    if(!state||["unknown","unavailable"].includes(state.state))return {empty:"NO DATA"};
+    const entry=this.entries.get(this.key(s));
+    return entry?.data?{...entry.data,color:s.color}: {empty:entry?.pending?"LOADING":"NO DATA"};
+  }
+}
 function moveRotationStep(steps,index,delta){
   const next=index+delta;
   if(index<0||index>=steps.length||next<0||next>=steps.length)return false;
@@ -588,7 +653,7 @@ function duplicateApiSource(draft,names){
     fields:draft.fields.map(({name,type,path,unit})=>({name,type,path,unit}))};
 }
 class OrbDeckEditor extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.unitModes=new Map();this.numericOnly=new Map();}
+  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.calendarPreview=new CalendarPreview();this.unitModes=new Map();this.numericOnly=new Map();}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
     if(this.entitySelector)this.entitySelector.hass=value;
     for(const picker of this.shadowRoot.querySelectorAll("ha-selector"))picker.hass=value;
@@ -596,7 +661,7 @@ class OrbDeckEditor extends HTMLElement {
     this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
-  disconnectedCallback(){this.started=false;clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();}
+  disconnectedCallback(){this.started=false;clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();}
   set narrow(value){this._narrow=value;if(this.menuButton)this.menuButton.narrow=value;}
   ws(type,data={}){return this._hass.callWS({type:"orbdeck/editor/"+type,...data});}
   build(){
@@ -720,7 +785,7 @@ class OrbDeckEditor extends HTMLElement {
     if(this.view==="sources"&&this.sourcesLeave&&!this.sourcesLeave())return;
     this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
     this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;this.saveNotice=null;this.orbButtons=[];this.settingsPanel=null;
-    this.previewHistory.clear();this.weatherPreview.clear();
+    this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();
     if(view==="rotation"){this.status("Create reusable scene playlists. Assign and start rotations on the OrbDeck device page.");this.openRotationView();}
     else if(view==="sources"){this.status("Reusable API values become Home Assistant sensors.");this.openSourcesView();}
     else if(this.draft){this.status(this.dirty?"Unsaved scene changes retained.":"Edit a scene, then save. Changes in this preview are not sent to the orbs.");this.render();}
@@ -729,7 +794,7 @@ class OrbDeckEditor extends HTMLElement {
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{await this.load();}catch(e){this.status(e.message||String(e),true);}}
   async load(preferred,selectedSlot=1){this.busy=true;try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;const scene=this.scenes.find(s=>s.id===preferred)||this.scenes[0];this.open(scene,scene.id===preferred?selectedSlot:1);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");return true;}catch(e){this.status(e.message||String(e),true);}finally{this.busy=false;this.render();}}
-  open(scene,selectedSlot=1){this.marqueeText=null;this.lastMarqueeStep=-1;this.draft=clone(scene);this.dirty=false;this.setSaveFeedback(null);this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;this.previewHistory.clear();this.weatherPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
+  open(scene,selectedSlot=1){this.marqueeText=null;this.lastMarqueeStep=-1;this.draft=clone(scene);this.dirty=false;this.setSaveFeedback(null);this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
   change(){const s=this.draft?.slots[String(this.selectedSlot)];if(MULTI_ORB_KINDS.includes(s?.kind)){for(let i=1;i<=5;i++)if(i!==this.selectedSlot)this.draft.slots[String(i)]=clone(s);}this.dirty=true;if(this.saveFeedback){this.setSaveFeedback(null);this.status("Unsaved scene changes.");}this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
   selectControl(choices,value,fn){const s=el("select");for(const [v,label] of choices){const o=el("option",label);o.value=v;s.append(o);}s.value=value;s.addEventListener("change",()=>fn(s.value));return s;}
@@ -996,7 +1061,9 @@ class OrbDeckEditor extends HTMLElement {
       this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Shared color for all five orbs.");
     }else if(s.kind==="calendar"){
       this.entityField(fields,s);
-      this.field(fields,"Custom title (optional)",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:"Use event title automatically"}),"Leave blank to show the event title. Long event titles end with an ellipsis. A custom title replaces the event title (max. 10 glyphs).");
+      this.field(fields,"Calendar view",this.selectControl([["next","Next event"],["countdown","Countdown"],["agenda","Agenda"],["count","Event count"]],s.calendar_view||"next",v=>{s.calendar_view=v;this.change();this.render();}));
+      if(["agenda","count"].includes(s.calendar_view))this.field(fields,"Calendar period",this.selectControl([["today","Today"],["tomorrow","Tomorrow"],["week","Next 7 days"]],s.calendar_period||"today",v=>{s.calendar_period=v;this.change();}),"Agenda shows up to two ongoing/upcoming events. Count includes the entire period.");
+      if(s.calendar_view!=="count")this.field(fields,"Custom title (optional)",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:"Use event title automatically"}),"Leave blank to show the event title. Long event titles end with an ellipsis. A custom title replaces the event title (max. 10 glyphs).");
       this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the event label.");
     }else if(s.kind==="analog"){
       const zones=typeof Intl.supportedValuesOf==="function"?Intl.supportedValuesOf("timeZone"):["Europe/Berlin","Europe/London","America/New_York","Asia/Tokyo","Asia/Kolkata","Asia/Kathmandu"];
@@ -1006,6 +1073,7 @@ class OrbDeckEditor extends HTMLElement {
       this.field(fields,"Clock color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Dial and hour/minute hands. Seconds hand is red.");
       const check=el("label",undefined,"check-row");check.append(this.input(s.clock_seconds!==false,v=>{s.clock_seconds=v;this.change();},"checkbox"),el("span","Show seconds hand"));fields.append(check);
     }else if(s.kind==="date"){
+      this.field(fields,"Date view",this.selectControl([["full","Full date"],["month","Month overview"]],s.date_view||"full",v=>{s.date_view=v;this.change();this.render();}));
       this.field(fields,"Weekday language",this.selectControl(DATE_LANGUAGES,s.date_language||"auto",v=>{s.date_language=v;this.change();}),"Uses Home Assistant local date; no entity required.");
       this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the weekday label.");
     }else{
@@ -1056,6 +1124,7 @@ class OrbDeckEditor extends HTMLElement {
     if(this.started)this.previewHistory.update(this.draft.slots,this._hass.states||{},
       (entity_id,minutes)=>this.ws("history",{entity_id,minutes}),()=>{if(this.started)this.redraw();});
     if(this.started)this.weatherPreview.update(this.draft.slots,this._hass.states||{},entity_id=>this.ws("forecast",{entity_id}),()=>{if(this.started)this.redraw();});
+    if(this.started)this.calendarPreview.update(this.draft.slots,this._hass.states||{},args=>this.ws("calendar",args),()=>{if(this.started)this.redraw();});
     const sources=[];
     const marqueeSlot=this.draft.slots["1"];
     const marqueeStep=marqueeSlot?.kind==="span_text"?this.marqueeStep(marqueeSlot,this._hass.states?.[marqueeSlot.entity_id]):0;
@@ -1064,8 +1133,8 @@ class OrbDeckEditor extends HTMLElement {
       const samples=["graph","span_graph"].includes(s.kind)?this.previewHistory.values(s):[];
       if((s.kind==="graph"||(s.kind==="span_graph"&&i===3))&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
       if(s.kind==="analog")drawWidgetRaster(this.canvases[i-1].getContext("2d"),analogDisplay(s,this._hass.config?.time_zone),"analog");
-      else if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),"sensor");
-      else if(s.kind==="calendar")drawWidgetRaster(this.canvases[i-1].getContext("2d"),calendarDisplay(s,state,this._hass.config?.time_zone),"sensor");
+      else if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),s.date_view==="month"?"month":"sensor");
+      else if(s.kind==="calendar"){const v=this.calendarPreview.display(s,state,this._hass.config?.time_zone);drawWidgetRaster(this.canvases[i-1].getContext("2d"),v,v.kind||"sensor");}
       else if(["span_text","span_value"].includes(s.kind))drawWidgetRaster(this.canvases[i-1].getContext("2d"),multiOrbDisplay(s,state,i,marqueeStep),"large");
       else draw(this.canvases[i-1],s,state,samples,i);
     }

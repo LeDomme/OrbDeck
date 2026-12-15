@@ -1,5 +1,13 @@
 # OrbDeck changelog
 
+## 0.6.0 beta 13 — Calendar views and scene activation
+
+- Add Countdown, Agenda and Event count modes to Calendar, with Today, Tomorrow and Next 7 days for Agenda/count. Share bounded HA calendar.get_events queries between devices and admin preview; distinguish successful empty results from unavailable data. Preserve existing Next event behavior and custom titles.
+- Add Monday-first Month overview to Date with highlighted current day, ISO week and localized English/German month and weekday abbreviations. Reuse existing widget storage for month and agenda; no new image assets or framebuffer. Older firmware falls back to the original layouts.
+- Reduce Analog Clock location label by one pixel-font scale step in firmware and preview, leaving hands and dial unchanged.
+- Add native Activate scene button on each companion device; reapply the selected scene, stop rotation, preserve notification priority. Existing scene select and Return to clock remain unchanged.
+- Preserve imports from previous scene-file schemas. Isolated JS syntax and month/agenda raster checks passed; new Python/C++/JS regression tests added, complete host regression, ESPHome build, memory and physical validation pending.
+
 ## 0.6.0 beta 12 — Independent analog clock widgets
 
 - Replace the beta 11 hybrid clock with an independent Analog Clock widget for any orb, mixed with sensors and other clocks. IANA time-zone selection, optional label, per-widget color and optional seconds hand. HA resolves DST-aware offsets on the existing heartbeat; firmware computes hands locally from UTC and redraws only changed clock panels.

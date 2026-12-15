@@ -203,6 +203,22 @@ int main() {
   assert(clocks.get(0).revision != clock_revision);
   clocks.expire(60400);
   assert(!clocks.get(0).fresh);
+  WidgetState calendar;
+  const auto set_layout = [&](const std::string &kind, const std::string &value, int progress) {
+    return calendar.set_styled(1,kind,std::string("TODAY"),value,std::string(""),progress,
+                               std::string("teal"),60,10);
+  };
+  assert(set_layout("agenda","09:00MEETING   15:30ZAHNARZT  01",-1));
+  assert(calendar.get(0).kind==WidgetKind::AGENDA && calendar.get(0).sample_count==32);
+  const auto agenda_revision=calendar.get(0).revision;
+  assert(!set_layout("agenda","SHORT",-1));
+  assert(!set_layout("agenda","09:00MEETING   15:30ZAHNARZT  XX",-1));
+  assert(calendar.get(0).revision==agenda_revision);
+  assert(set_layout("month","29/29",3));
+  assert(calendar.get(0).kind==WidgetKind::MONTH && calendar.get(0).sample_count==0);
+  assert(!set_layout("month","31/30",0));
+  assert(!set_layout("month","01/27",0));
+  assert(!set_layout("month","01/31",7));
   WidgetState extended;
   auto rgb = [&](std::string color) {
     return extended.set(1, std::string("TEMP"), std::string("12"), std::string("C"),

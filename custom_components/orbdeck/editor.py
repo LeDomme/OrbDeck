@@ -14,12 +14,13 @@ from homeassistant.exceptions import HomeAssistantError
 from .const import DOMAIN, GRAPH_PERIODS
 from .history import async_graph_history
 from .weather import async_daily_forecast
+from .calendar_widget import async_calendar_view, CALENDAR_PERIODS
 from .editor_data import delete_layout, import_scene_draft, save_layout
 from .rotation import CLOCK_STEP, MAX_STEPS, MIN_DURATION, MAX_DURATION
 from .options import slot_form_values
 from .catalog import get_catalog
 
-VERSION = "0.6.0-beta.12"
+VERSION = "0.6.0-beta.13"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -160,6 +161,23 @@ async def _forecast(hass, connection, msg):
     connection.send_result(msg["id"], await async_daily_forecast(hass, entity))
 
 
+@websocket_api.websocket_command({
+    "type": "orbdeck/editor/calendar",
+    vol.Required("entity_id"): str,
+    vol.Required("view"): vol.In(("countdown", "agenda", "count")),
+    vol.Required("period"): vol.In(CALENDAR_PERIODS),
+    vol.Required("label"): str,
+})
+@websocket_api.require_admin
+@websocket_api.async_response
+async def _calendar(hass, connection, msg):
+    entity = msg["entity_id"]
+    if len(entity) > 255 or not re.fullmatch(r"calendar\.[a-z0-9_]+", entity) or len(msg["label"]) > 10:
+        connection.send_error(msg["id"], "invalid_format", "Invalid calendar configuration")
+        return
+    connection.send_result(msg["id"], await async_calendar_view(hass, entity, msg["view"], msg["period"], msg["label"]))
+
+
 def rotation_snapshot(hass):
     catalog = get_catalog(hass)
     return {
@@ -220,7 +238,7 @@ async def async_setup_editor(hass):
         StaticPathConfig("/orbdeck-editor-assets", str(Path(__file__).parent / "frontend"), False)
     ])
     frontend.add_extra_js_url(hass, f"/orbdeck-editor-assets/icons.js?v={VERSION}")
-    for command in (_list, _load, _save, _import, _delete, _history, _forecast, _rotation_load, _rotation_save, _rotation_delete):
+    for command in (_list, _load, _save, _import, _delete, _history, _forecast, _calendar, _rotation_load, _rotation_save, _rotation_delete):
         websocket_api.async_register_command(hass, command)
     await async_register_panel(
         hass, frontend_url_path="orbdeck-editor",

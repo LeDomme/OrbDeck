@@ -5,6 +5,7 @@ from homeassistant.components.button import ButtonEntity
 async def async_setup_entry(hass, entry, async_add_entities):
     async_add_entities([
         OrbDeckButton(entry),
+        ActivateSceneButton(entry),
     ])
 
 
@@ -20,3 +21,16 @@ class OrbDeckButton(ButtonEntity):
 
     async def async_press(self):
         await self._dispatcher.return_to_clock()
+
+class ActivateSceneButton(ButtonEntity):
+    _attr_should_poll = False
+    _attr_icon = "mdi:play-circle-outline"
+
+    def __init__(self, entry):
+        self._dispatcher = entry.runtime_data
+        self._attr_device_info = self._dispatcher.device_info
+        self._attr_unique_id = f"{entry.entry_id}_activate_scene"
+        self._attr_name = f"{entry.title} Activate scene"
+
+    async def async_press(self):
+        await self._dispatcher.activate_scene()

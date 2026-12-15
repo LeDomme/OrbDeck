@@ -618,6 +618,54 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(batch[1][0], "set_empty_widget")
         self.assertEqual(batch[1][1]["empty_text"], "UPDATE")
 
+    async def test_activate_selected_scene_without_changing_select(self):
+        d = self.dispatcher
+        selected = d.scene_id
+        await d.return_to_clock()
+        await d.activate_scene()
+        self.assertEqual(d.scene_id, selected)
+        d._call.assert_awaited_with("set_scene_override", {"face_name": "Widgets", "timeout_s": 0})
+        d.rotation = [{"scene_id": "__clock__", "duration": 10},
+                      {"scene_id": selected, "duration": 20}]
+        await d.start_rotation()
+        await d.activate_scene()
+        self.assertFalse(d.rotation_active)
+        self.assertFalse(d.rotation_enabled)
+        d._call.assert_awaited_with("set_scene_override", {"face_name": "Widgets", "timeout_s": 0})
+        d._call.reset_mock()
+        d.available = lambda: False
+        with self.assertRaisesRegex(Exception, "unavailable"):
+            await d.activate_scene()
+        d._call.assert_not_awaited()
+
+    async def test_calendar_views_delivery_and_legacy_fallback(self):
+        d = self.dispatcher
+        d.hass.config = types.SimpleNamespace(time_zone="Europe/Berlin", language="de")
+        d.slots = {"1": {"kind": "date", "date_view": "month", "color": "teal"},
+                   "2": {"kind": "calendar", "calendar_view": "agenda", "entity_id": "calendar.home"},
+                   "3": {"kind": "calendar", "calendar_view": "count", "entity_id": "calendar.home"}}
+        agenda = {"kind": "agenda", "label": "TODAY", "value": "09:00MEETING   15:30ZAHNARZT  01",
+                  "unit": "", "progress": -1}
+        count = {"kind": "sensor", "label": "TODAY", "value": "3", "unit": "EVENTS", "progress": -1}
+        async def view(*args, **kwargs):
+            return agenda if args[2] == "agenda" else count
+        self.state.attributes = {"start_time": "2026-12-17 15:30:00", "message": "Appointment"}
+        with patch.object(self.mod, "async_calendar_view", side_effect=view):
+            batch = {}
+            await d._refresh(batch=batch)
+            self.assertEqual(batch[1][1]["kind"], "month")
+            self.assertEqual(batch[2][1]["kind"], "agenda")
+            self.assertEqual(batch[3][1]["value"], "3")
+            await d._apply_widget_scene(30)
+            payload = d._call.await_args.args[1]
+            self.assertEqual(payload["widget_kinds"][:3], ["month", "agenda", "sensor"])
+            self.assertEqual(payload["widget_counts"], [0]*5)
+            d.supports_calendar_layouts = lambda: False
+            batch = {}
+            await d._refresh(batch=batch)
+            self.assertEqual(batch[1][1]["kind"], "sensor")
+            self.assertEqual(batch[2][1]["kind"], "sensor")
+
 
 if __name__ == "__main__":
     unittest.main()

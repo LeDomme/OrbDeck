@@ -21,9 +21,9 @@ from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, POLL_SECONDS, REQUIRED_A
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value, multi_orb_chars, split_span_graph, single_orb_text
 from .history import async_graph_history
 from .weather import async_daily_forecast, FORECAST_LABELS
-from .date_widget import date_fields
+from .date_widget import date_fields, month_fields
 from .analog_widget import clock_payload
-from .calendar_widget import calendar_fields
+from .calendar_widget import calendar_fields, async_calendar_view
 from .styles import resolve_style
 from .colors import legacy_color
 from .scenes import load_scenes
@@ -105,6 +105,9 @@ class OrbDeckDispatcher:
 
     def supports_weather(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_weather_widget")
+
+    def supports_calendar_layouts(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_calendar_layout")
 
     def supports_calendar_ellipsis(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_calendar_widget")
@@ -365,13 +368,25 @@ class OrbDeckDispatcher:
                              if scene["name"] == name), None)
             if scene_id is None:
                 raise HomeAssistantError("Unknown OrbDeck scene")
-            self._stop_rotation()
-            self._bind_scene(scene_id)
-            try:
-                await self._refresh()
-                await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": 0})
-            finally:
-                self._notify_state()
+            await self._activate_scene_locked(scene_id)
+
+    async def activate_scene(self):
+        """Reapply the selected scene even when the select value is unchanged."""
+        async with self._lock:
+            if self._stopped or not self.available():
+                raise HomeAssistantError("OrbDeck ESPHome actions are unavailable")
+            if self.scene_id not in self.scenes:
+                raise HomeAssistantError("No OrbDeck scene selected")
+            await self._activate_scene_locked(self.scene_id)
+
+    async def _activate_scene_locked(self, scene_id):
+        self._stop_rotation()
+        self._bind_scene(scene_id)
+        try:
+            await self._refresh()
+            await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": 0})
+        finally:
+            self._notify_state()
 
     @callback
     def _state_changed(self, event):
@@ -540,6 +555,13 @@ class OrbDeckDispatcher:
                              and cfg.get("weather_period", "current") in FORECAST_LABELS})
         forecasts = dict(zip(forecast_entities, await asyncio.gather(
             *(async_daily_forecast(self.hass, entity) for entity in forecast_entities))))
+        calendar_slots = [(i, cfg) for i in selected
+                          if (cfg := self.slots.get(str(i))) and cfg.get("kind") == "calendar"
+                          and cfg.get("calendar_view", "next") != "next"]
+        calendar_views = dict(zip((i for i, _ in calendar_slots), await asyncio.gather(
+            *(async_calendar_view(self.hass, cfg["entity_id"], cfg["calendar_view"],
+                cfg.get("calendar_period", "today"), cfg.get("label", ""),
+                ellipsis=self.supports_calendar_ellipsis()) for _, cfg in calendar_slots))))
         today = None
         multi_source = None
         span_graph_source = None
@@ -590,6 +612,11 @@ class OrbDeckDispatcher:
             if cfg["kind"] == "date":
                 if today is None:
                     today = datetime.now(ZoneInfo(self.hass.config.time_zone)).date()
+                if cfg.get("date_view") == "month" and self.supports_calendar_layouts():
+                    fields = month_fields(today, cfg.get("date_language", "auto"), getattr(self.hass.config, "language", "en"))
+                    await send("set_calendar_layout", {"slot": slot, "kind": "month", **fields,
+                               "color": cfg.get("color", "teal"), "ttl_s": TTL_SECONDS})
+                    continue
                 fields = date_fields(today, cfg.get("date_language", "auto"), getattr(self.hass.config, "language", "en"))
                 color = cfg.get("color", "teal")
                 if not self.supports_extended_widgets():
@@ -671,7 +698,20 @@ class OrbDeckDispatcher:
             state = span_graph_state if kind == "span_graph" else self.hass.states.get(cfg["entity_id"])
             if kind == "calendar":
                 ellipsis = self.supports_calendar_ellipsis()
-                fields = calendar_fields(state, ZoneInfo(self.hass.config.time_zone), cfg.get("label", ""), ellipsis=ellipsis)
+                view = cfg.get("calendar_view", "next")
+                if view != "next":
+                    fields = calendar_views[slot]
+                    if fields and fields["kind"] == "agenda" and not self.supports_calendar_layouts():
+                        fields = calendar_fields(state, ZoneInfo(self.hass.config.time_zone),
+                                                cfg.get("label", ""), ellipsis=ellipsis)
+                    if fields and fields.get("kind") == "agenda":
+                        await send("set_calendar_layout", {"slot": slot, **fields,
+                                   "color": cfg.get("color", "teal"), "ttl_s": TTL_SECONDS})
+                        continue
+                    if fields:
+                        fields = {k: v for k, v in fields.items() if k not in ("kind", "progress")}
+                else:
+                    fields = calendar_fields(state, ZoneInfo(self.hass.config.time_zone), cfg.get("label", ""), ellipsis=ellipsis)
                 if fields is None:
                     if self.supports_extended_widgets():
                         await send("set_empty_widget", {"slot": slot, "mode": "no_data", "empty_text": "", "ttl_s": TTL_SECONDS})

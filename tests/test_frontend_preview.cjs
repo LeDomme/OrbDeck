@@ -35,7 +35,15 @@ assert.equal(run('analogDisplay({clock_timezone:"Europe/Berlin"}, "UTC",new Date
 assert.equal(run('analogDisplay({clock_timezone:"No/Such_Zone"}, "UTC").time'),-1);
 const analogRaster=json('(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{color:"teal",label:"BERLIN",time:46815,seconds:true},"analog");return calls;})()');
 assert.ok(analogRaster.length>500);
-assert.ok(analogRaster.some(a=>a[1]>=151&&a[1]<183&&a[2]===2&&a[3]===2));
+assert.ok(analogRaster.some(a=>a[1]>=151&&a[1]<183&&a[2]===1&&a[3]===1));
+assert.deepEqual(json('dateDisplay({date_view:"month",date_language:"de"},"Europe/Berlin","en",new Date("2026-12-15T12:00:00Z"))'),{label:"DEZ 2026",value:"15/31",unit:"KW 51",progress:1,color:"#35d6ca"});
+assert.equal(run('dateDisplay({date_view:"month"},"UTC","en",new Date("2024-02-29T12:00:00Z")).value'),"29/29");
+assert.equal(run('dateDisplay({date_view:"month"},"UTC","en",new Date("2021-01-01T12:00:00Z")).unit'),"W 53");
+const monthRaster=json('(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"DEZ 2026",value:"15/31",unit:"KW 51",progress:1,color:"teal"},"month");return calls;})()');
+assert.ok(monthRaster.some(a=>a.join(",")==="65,115,22,18"));
+const agendaRaster=json('(()=>{const calls=[];drawWidgetRaster({fillStyle:"",fillRect(...a){calls.push(a);}},{label:"TODAY",value:"09:00MEETING   15:30ZAHNARZT  01",color:"teal"},"agenda");return calls;})()');
+assert.ok(agendaRaster.length>500);
+assert.ok(agendaRaster.some(a=>a[1]>=159&&a[1]<188&&a[2]===2&&a[3]===2));
 assert.equal(run('singleOrbText("  Druck\\n  fertig ")'),"DRUCK FERTIG");
 assert.equal(run('singleOrbText("ÄÖÜ ß µ ² ³ ₂")'),"ÄÖÜ ß µ ² ³ ₂");
 assert.equal(run('singleOrbText("X".repeat(80))'),"X".repeat(31)+"…");

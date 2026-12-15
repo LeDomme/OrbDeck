@@ -428,6 +428,63 @@ inline void draw_sensor_icon(Display &d, int id, Color accent) {
         d.filled_rectangle(88+4*x,72+4*y,4,4,accent);
 }
 
+// Reuse the bitmap font and the bounded widget storage for calendar layouts.
+inline void draw_month(Display &d, const WidgetSlot &slot, Color accent, Color white, Color muted) {
+  draw_widget_text(d,slot.label,{25,52,3,154},accent);
+  const bool german = slot.unit[0] == 'K';
+  const char *weekdays = german ? "MODIMIDOFRSASO" : "MOTUWETHFRSASU";
+  // Seven columns, six possible rows; all corners fit the round display.
+  for (int col = 0; col < 7; ++col) {
+    const char *names = weekdays;
+    const int x = 54 + col*22;
+    draw_bitmap_char(d,names[col*2],x-5,56,1,1,col>=5?accent:muted);
+    draw_bitmap_char(d,names[col*2+1],x+1,56,1,1,col>=5?accent:muted);
+  }
+  d.line(43,69,197,69,muted);
+  const int current = (slot.value[0]-'0')*10 + slot.value[1]-'0';
+  const int days = (slot.value[3]-'0')*10 + slot.value[4]-'0';
+  for (int day = 1; day <= days; ++day) {
+    const int pos = slot.progress + day-1;
+    const int x = 54 + pos%7*22, y = 77 + pos/7*20;
+    const bool active = current == day;
+    if (active) d.filled_rectangle(x-11,y-2,22,18,accent);
+    const Color color = active ? Color(0,0,0) : white;
+    if (day >= 10) draw_bitmap_char(d,'0'+day/10,x-11,y,2,2,color);
+    draw_bitmap_char(d,'0'+day%10,day>=10?x+1:x-5,y,2,2,color);
+  }
+  draw_widget_text(d,slot.unit,{199,214,2,100},muted);
+}
+
+inline void agenda_part(char *dst, const uint8_t *src, size_t count) {
+  std::memcpy(dst,src,count);
+  while (count && dst[count-1] == ' ') --count;
+  dst[count] = 0;
+}
+inline void draw_agenda(Display &d, const WidgetSlot &slot, Color accent, Color white, Color muted) {
+  if (slot.sample_count != 32) return;
+  draw_widget_text(d,slot.label,{24,49,3,146},accent);
+  char stamp[6], title[11];
+  agenda_part(stamp,slot.samples,5);
+  agenda_part(title,slot.samples+5,10);
+  draw_widget_text(d,stamp,{54,88,4,162},white);
+  draw_widget_text(d,title,{90,117,3,182},muted);
+  agenda_part(stamp,slot.samples+15,5);
+  agenda_part(title,slot.samples+20,10);
+  if (stamp[0]) {
+    d.line(33,122,207,122,muted);
+    draw_widget_text(d,stamp,{130,158,4,162},white);
+    draw_widget_text(d,title,{159,188,3,160},muted);
+  }
+  const int extra = (slot.samples[30]-'0')*10 + slot.samples[31]-'0';
+  if (extra) {
+    // Keep the footer short, and omit a leading zero for single-digit counts.
+    char count[5] = {'+',char('0'+extra/10),char('0'+extra%10),0,0};
+    if (extra == 99) count[3] = '+';
+    if (extra<10) { count[1]=count[2]; count[2]=0; }
+    draw_widget_text(d,count,{195,213,2,90},accent);
+  }
+}
+
 inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness, int panel = -1) {
   const auto muted = dim(Color(130,145,155),brightness);
   const auto accent = dim(Color((slot.rgb >> 16)&255, (slot.rgb >> 8)&255, slot.rgb&255),brightness);
@@ -445,7 +502,7 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness, int 
     return;
   }
   if (!slot.fresh) {
-    if (slot.kind == WidgetKind::TEXT) {
+    if (slot.kind == WidgetKind::TEXT || slot.kind == WidgetKind::AGENDA || slot.kind == WidgetKind::MONTH) {
       draw_widget_text(d,"STALE",EMPTY_VALUE,muted);
       return;
     }
@@ -454,6 +511,8 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness, int 
     draw_widget_text(d,"STALE",WIDGET_UNIT,muted);
     return;
   }
+  if (slot.kind == WidgetKind::MONTH) { draw_month(d,slot,accent,white,muted); return; }
+  if (slot.kind == WidgetKind::AGENDA) { draw_agenda(d,slot,accent,white,muted); return; }
   if (slot.kind == WidgetKind::TEXT) {
     const auto layout = fit_wrapped_text(slot.samples, slot.sample_count);
     for (int i = 0; i < layout.count; ++i) {
@@ -578,7 +637,7 @@ inline void draw_analog_widget(Display &d, const WidgetSlot &widget, int bright,
     return;
   }
   if (std::strcmp(widget.label,"-") != 0)
-    draw_widget_text(d,widget.label,{151,183,3,160},lit);
+    draw_widget_text(d,widget.label,{151,183,2,160},lit);
   const auto hands = analog_hands(time);
   const auto hour = analog_point(hands.hour,54);
   const auto minute = analog_point(hands.minute,80);
