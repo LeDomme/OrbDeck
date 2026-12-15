@@ -1,5 +1,5 @@
 """Format the single current/next event exposed by a HA calendar entity."""
-from datetime import datetime
+from datetime import date, datetime
 import re
 
 from .formatting import pixel_text
@@ -15,13 +15,13 @@ def calendar_fields(state, timezone, label="", *, ellipsis=True):
     raw = attrs.get("start_time")
     if not isinstance(raw, str) or not START_PATTERN.fullmatch(raw):
         return None
+    all_day = attrs.get("all_day") is True or len(raw) == 10
     try:
         start = datetime.fromisoformat(raw)
-    except ValueError:
+        if not all_day and start.tzinfo is not None:
+            start = start.astimezone(timezone)
+    except (ValueError, OverflowError):
         return None
-    all_day = attrs.get("all_day") is True or len(raw) == 10
-    if not all_day and start.tzinfo is not None:
-        start = start.astimezone(timezone)
     return {
         "label": pixel_text(label.strip() or attrs.get("message") or "EVENT", 10, "EVENT",
                             suffix="…" if ellipsis else "..."),
@@ -58,14 +58,17 @@ def countdown_fields(state, timezone, label="", now=None, *, ellipsis=True):
     fields = calendar_fields(state, timezone, label, ellipsis=ellipsis)
     if fields is None:
         return None
-    start = event_time(state.attributes.get("start_time"), timezone)
-    if start is None:
-        return None
+    raw = state.attributes["start_time"]
     now = now or datetime.now(timezone)
     if fields["value"] == "ALL DAY":
-        days = (start.date() - now.date()).days
+        # Like Next event, all-day dates float in the local calendar and
+        # must not shift across midnight when a provider includes an offset.
+        days = (date.fromisoformat(raw[:10]) - now.date()).days
         value = "TODAY" if days <= 0 else f"{days}D"
     else:
+        start = event_time(raw, timezone)
+        if start is None:
+            return None
         minutes = ceil((start.timestamp() - now.timestamp()) / 60)
         if minutes <= 0:
             value = "NOW"

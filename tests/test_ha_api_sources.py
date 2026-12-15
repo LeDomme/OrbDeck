@@ -49,6 +49,16 @@ class SourceDataTest(unittest.TestCase):
         self.assertEqual(list(data.field_values(" 12.5\n", plain).values()), [12.5, "12.5"])
         self.assertEqual(list(data.field_values("nan", plain).values()), [None, "nan"])
 
+    def test_echoed_credentials_before_numeric_or_text_normalization(self):
+        for secret, raw in (("00123", " 00123\n"), ("1e3", "1e3"), (" 123 ", " 123 ")):
+            with self.subTest(secret=secret):
+                source = data.normalize_source(example(format="text", headers_mode="replace",
+                    headers={"X-API-Key": secret}, fields=[
+                        {"name": "Number", "type": "number", "path": "", "unit": ""},
+                        {"name": "Text", "type": "text", "path": "", "unit": ""}]))
+                self.assertEqual(list(data.field_values(raw, source).values()), [None, None])
+                self.assertEqual(list(data.field_values("42", source).values()), [42, "42"])
+
     def test_public_destinations(self):
         for addr in ("127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1",
                      "169.254.169.254", "100.64.1.1", "0.0.0.0", "224.1.1.1",

@@ -123,6 +123,10 @@ def header_values(headers):
 
 
 def safe_value(value, field, plain, secrets):
+    # Check the original text before stripping whitespace or converting it to
+    # a number: either operation can change an echoed credential (e.g. 00123).
+    if isinstance(value, str) and any(secret and secret in value for secret in secrets):
+        return None
     if field["type"] == "number":
         if plain and isinstance(value, str):
             try:

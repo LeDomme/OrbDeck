@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 0.6.0 — Unreleased stabilization
+
+- Suppress echoed API credentials before text trimming or numeric conversion, as well as after conversion.
+- Keep all-day countdowns on the same calendar date as Next event, even when a provider includes a time-zone offset. Reject unrepresentable timed dates without interrupting rendering.
+- Add focused regression cases for both fixes. CI validation pending.
+
 ## 0.6.0 beta 14 — Month grid readability
 
 - Use compact solid 3×5 digit glyphs for Month overview with eight pixels between adjacent two-digit dates and five pixels between rows. Narrow the current-day highlight and mirror firmware geometry in the designer preview.
