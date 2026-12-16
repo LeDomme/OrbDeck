@@ -4,6 +4,7 @@ DOMAIN = "orbdeck"
 CONF_PREFIX = "prefix"
 CONF_SLOTS = "slots"
 CONF_ROTATION_ENABLED = "rotation_enabled"
+CONF_ROTATION_EPOCH = "rotation_epoch"
 KINDS = ("disabled", "sensor", "large", "status", "text", "gauge", "progress", "graph", "date", "calendar", "weather", "analog", "span_value", "span_text", "span_progress", "span_graph")
 MULTI_ORB_KINDS = ("span_progress", "span_text", "span_value", "span_graph")
 COLORS = ("teal", "green", "amber", "red", "blue", "white")

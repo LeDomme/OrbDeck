@@ -1,5 +1,9 @@
 # OrbDeck changelog
 
+## Unreleased
+
+- Bind saved rotation activation to the effective playlist's per-device epoch. An interruption between catalog and entry-option writes no longer restores a changed playlist using stale activation intent. Preserve legacy activation on normal restart; no firmware changes. Regression tests prepared, CI pending.
+
 ## 0.6.0
 
 Validated on the existing installation; release approved by the owner on 2026-12-16.

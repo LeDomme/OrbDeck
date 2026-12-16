@@ -16,7 +16,7 @@ from homeassistant.helpers.event import (
     async_call_later, async_track_state_change_event, async_track_time_interval,
 )
 
-from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, POLL_SECONDS, REQUIRED_ACTIONS,
+from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, CONF_ROTATION_EPOCH, POLL_SECONDS, REQUIRED_ACTIONS,
                     TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS, WIDGET_ICONS)
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value, multi_orb_chars, split_span_graph, single_orb_text
 from .history import async_graph_history
@@ -60,6 +60,7 @@ class OrbDeckDispatcher:
         self.prefix = entry.data[CONF_PREFIX]
         self.scenes = catalog.scenes if catalog else load_scenes(entry.options)
         self.rotation = catalog.rotation(entry) if catalog else load_rotation(entry.options, self.scenes)
+        self._rotation_epoch = catalog.rotation_epoch(entry) if catalog else 0
         self.rotation_active = False
         self.rotation_index = None
         self._rotation_generation = 0
@@ -190,17 +191,18 @@ class OrbDeckDispatcher:
         self._graph_sources.clear()
         self._subscribe_scene()
 
-    async def async_replace_catalog(self, scenes, rotation):
+    async def async_replace_catalog(self, scenes, rotation, rotation_epoch=0):
         """Refresh shared definitions without recreating HA entities."""
         async with self._lock:
             if self._stopped:
                 return
             selected = self.scene_id if self.scene_id in scenes else next(iter(scenes))
             changed = selected != self.scene_id or self.scenes.get(selected) != scenes[selected]
-            if rotation != self.rotation:
+            if rotation != self.rotation or rotation_epoch != self._rotation_epoch:
                 was_running = self.rotation_active
                 self._stop_rotation()
                 self.rotation = rotation
+                self._rotation_epoch = rotation_epoch
                 if was_running and self.available():
                     try:
                         await self._call("clear_scene_override", {})
@@ -260,7 +262,8 @@ class OrbDeckDispatcher:
     @property
     def rotation_enabled(self):
         """Persistent user intent, independent of the current runtime step."""
-        return self._entry.options.get(CONF_ROTATION_ENABLED) is True
+        return (self._entry.options.get(CONF_ROTATION_ENABLED) is True
+                and self._entry.options.get(CONF_ROTATION_EPOCH, 0) == self._rotation_epoch)
 
     @property
     def rotation_pending(self):
@@ -269,10 +272,12 @@ class OrbDeckDispatcher:
     @callback
     def _set_rotation_enabled(self, enabled):
         # Only write on a change of intent, never on a rotation step or heartbeat.
-        if self.rotation_enabled != enabled:
-            self.hass.config_entries.async_update_entry(
-                self._entry, options={**self._entry.options, CONF_ROTATION_ENABLED: enabled}
-            )
+        if (enabled and not self.rotation_enabled
+                or not enabled and self._entry.options.get(CONF_ROTATION_ENABLED) is True):
+            options = {**self._entry.options, CONF_ROTATION_ENABLED: enabled}
+            if enabled:
+                options[CONF_ROTATION_EPOCH] = self._rotation_epoch
+            self.hass.config_entries.async_update_entry(self._entry, options=options)
 
     @callback
     def _stop_rotation(self, preserve_enabled=False):
