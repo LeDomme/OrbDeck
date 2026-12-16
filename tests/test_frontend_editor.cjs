@@ -112,6 +112,37 @@ async function checkEditorViews(source){
   assert(!buttons("Delete rotation").disabled,"Unassigned copy not deletable");
   await buttons("Delete rotation").click();
   assert(rotationSnapshot.rotations.length===1&&rotationSnapshot.rotations[0].id==="rotation","Wrong rotation deleted");
-  return "Source/rotation view smoke checks passed";
+  editor.content.replaceChildren();editor.dirty=false;
+  let backupApply=null,reviewCount=0;
+  editor.ws=async(type,data)=>{
+    if(type==="configuration/preview"){
+      reviewCount++;
+      return {token:"preview-"+reviewCount,scenes:[{name:"Office",action:"add"}],rotations:[],
+        sources:[{name:"API",action:"add",requires_headers:true,url:"https://example.com/data",fields:["Value"]}],
+        entities:[{from:"sensor.old",to:data.entities["sensor.old"]||"sensor.old",automatic:false,available:false},
+          {from:"sensor.api",to:"sensor.orbdeck_api_field",automatic:true,available:true}],
+        devices:[{id:"old",title:"Old device",target:data.devices.old??null,rotation:"No rotation",changes:false}],
+        targets:[{id:"new",title:"New device"}]};
+    }
+    if(type==="configuration/apply"){backupApply=data;return {};}
+    throw Error("Unexpected request "+type);
+  };
+  editor.openBackupView();
+  assert(buttons("Import configuration").disabled,"Import allowed without preview");
+  const file=editor.content.all().find(n=>n.tag==="input"&&n.type==="file");
+  file.files=[{name:"orbdeck.json",size:20,text:async()=>"{test bundle}"}];
+  await file.change("");
+  assert(!buttons("Import configuration").disabled,"Valid preview not applicable");
+  assert(field("sensor.api").disabled,"API mapping editable");
+  await field("sensor.old").input("sensor.new");
+  await field("Old device","select").change("new");
+  assert(buttons("Import configuration").disabled,"Stale preview can be applied");
+  await buttons("Review preview").click();
+  confirm=false;await buttons("Import configuration").click();
+  assert(!backupApply,"Import accepted without confirmation");
+  confirm=true;await buttons("Import configuration").click();
+  assert(backupApply.confirm&&backupApply.token==="preview-2"&&backupApply.entities["sensor.old"]==="sensor.new"&&backupApply.devices.old==="new","Wrong import payload");
+  assert(buttons("Import configuration").disabled&&notice().textContent.startsWith("Configuration imported"),"Import feedback missing");
+  return "Source/rotation/backup view smoke checks passed";
 }
 checkEditorViews(fs.readFileSync(path.join(__dirname,"../custom_components/orbdeck/frontend/editor.js"),"utf8")).then(console.log).catch(err=>{console.error(err);process.exitCode=1;});

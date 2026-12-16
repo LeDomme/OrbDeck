@@ -124,6 +124,14 @@ Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work t
 7. [#25 — Text formatting](https://github.com/LeDomme/OrbDeck/issues/25): useful alignment/layout and marquee speed options, matching Designer preview and physical rendering.
 8. [#26 — MDI sensor icons](https://github.com/LeDomme/OrbDeck/issues/26): investigate bounded HA-side rasterization and compact runtime bitmap delivery rather than embedding all icons in flash. Preserve existing IDs, verify licensing, measure flash/heap/render cost. A curated extension is the fallback if arbitrary MDI selection is impractical.
 
+### Feature #19 implementation (development branch, 2026-12-16)
+
+- [x] Implement the versioned complete saved-configuration download and preview/confirmation merge, entity/device mapping, automatic API field linkage, collision-safe copies and credential exclusion.
+- [x] Migrate legacy private API source persistence into the atomic shared catalog; preserve source/field identities and archived store. Keep protected imported sources unpolled until configured; retain per-device rotation epoch invalidation.
+- [x] Local validation: 143 Python tests (eleven new bundle regressions), three frontend programs and ten C++ host programs passed; Python compilation and diff whitespace checks passed. User documentation and changelog updated. No firmware changes.
+- [ ] Manual validation workflow including secret scan and ESPHome config validation. No firmware compilation necessary for this companion-only change.
+- [ ] Owner HA acceptance: back up HA, upgrade with existing API sources, export, preview/cancel, merge with an isolated/controlled configuration, verify collision copies and mapped/unchanged devices, verify protected-source re-entry, restart persistence and single-scene compatibility. Keep #19 open until accepted; do not start #20 yet.
+
 ### Final release acceptance
 
 After the feature scope is implemented, perform focused code/security review and documentation/compatibility review, then complete manual CI and full firmware compilation with actual OTA partition checks. Proposed endurance gate: seven days of normal operation of both existing devices on the feature-complete candidate; capture free/minimum heap, largest block, redraw duration and uptime at the start and end (optional intermediate check). Extend only if anomalies warrant further investigation. This is observation, not proof of no leaks. Resolve blocking defects and obtain owner approval before publishing and moving stable. No new clock designs, Marketplace catalog submission, new hardware, forced crashes, redundant blank-board tests or recurring automatic builds.

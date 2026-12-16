@@ -102,6 +102,22 @@ Export scene downloads a saved layout as JSON. Import scene opens a new unsaved 
 
 Existing saved layouts migrate into the shared library, with name conflicts resolved. Back up HA and keep old entries until you have verified your layouts and playlists. If saving reports a conflict, reload and reapply your changes; another editor changed the saved configuration.
 
+### Back up and import the complete configuration (development preview)
+
+This feature is planned for v1.0.0 and is not included in published v0.6.1. It is an administrator-only feature of the development companion, with unchanged firmware.
+
+1. Open **OrbDeck Designer → Backup**.
+2. Select **Download configuration**. The resulting JSON file contains all saved scenes, named rotations, public API source definitions and fields, and device rotation assignments. Unsaved drafts are not included.
+3. On the destination HA installation, open **Backup → Choose file** and select that file (maximum 2 MiB).
+4. Review the preview. Conflicting definitions are added under unique names; identical definitions with matching IDs are reused. Existing scenes, playlists and sources are not deleted or overwritten. Check entity IDs and select the target OrbDeck for each device assignment, or choose **Skip assignment**. Newly imported API fields are linked to their new sensor IDs automatically. Missing external entities may be kept but display no data until available.
+5. If you change any mapping, select **Review preview** again. Select **Import configuration** and confirm only after checking the preview. A changed destination configuration requires a fresh preview.
+6. In **Data Sources**, re-enter the HTTP headers for each imported protected API source marked as requiring them. Choose **Replace / add headers** and save; if the source genuinely needs no headers, explicitly choose **Clear headers**. Protected imported sources do not poll until then. Check public API URLs before confirming import: new public sources may start polling automatically.
+7. Check the imported scenes and rotations. Device assignments can change only for the selected targets; an affected running rotation stops and must be started again manually. Imports do not activate a scene or start a previously disabled rotation.
+
+The file intentionally excludes stored HTTP headers, live API values, ESPHome Wi-Fi/API/OTA secrets, clock and hardware preferences, device connections, current scene/rotation activation, and notifications. Use a standard Home Assistant backup and the ESPHome device configuration to restore those other persistent settings. The portable file is not encrypted and may include private entity IDs, URLs, source names and scene text. Never put credentials into an API URL; review files before sharing. For a single scene, keep using **Export scene / Import scene** in Scenes.
+
+**Before upgrading the companion:** create a Home Assistant backup. Existing API source definitions are migrated to the private shared catalog; the old API store is retained as a recovery snapshot but will no longer be updated. Do not downgrade to an older companion expecting it to see later changes. If an import reports an unverified storage write, restart HA and inspect the saved configuration before retrying.
+
 ## Clock and physical buttons
 
 Open the native ESPHome device page, not the companion device, for these controls.

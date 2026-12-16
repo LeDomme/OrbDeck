@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## Unreleased — v1.0.0 development
+
+- Add an administrator-only Backup tab for portable full configuration export and non-destructive import with entity/device mapping and confirmation (#19).
+- Combine private API source and scene catalog persistence under one lock and atomic write; retain the old source store as a recovery snapshot. Imported protected sources wait for new HTTP headers.
+- Existing firmware and single-scene exports are unchanged. Host regression passed; manual CI and real HA acceptance pending.
+
 ## 0.6.1
 
 Companion-only maintenance update; the v0.6.0 firmware remains compatible and does not need reflashing.
