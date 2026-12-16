@@ -2,7 +2,7 @@
 
 This guide uses **ESPHome Device Builder in Home Assistant**. You do not need to install development software on your computer. The firmware runs on the ESP32; the separate OrbDeck integration provides the designer and live Home Assistant layouts.
 
-For normal use, install matching published stable firmware and companion versions. The stable channel follows approved published releases; do not downgrade a newer installation simply to follow these instructions.
+For normal use, install compatible published stable firmware and companion versions. The v0.6.1 companion works with v0.6.0 firmware; this maintenance update does not require reflashing. The stable channel follows approved published releases; do not downgrade a newer installation simply to follow these instructions.
 
 ## Fresh installation
 
@@ -67,7 +67,7 @@ Validate and compile first. Use OTA only with compatible existing firmware and p
 For stable use, leave `ref: stable` in your device configuration. This branch advances only to approved, published stable releases. Do not omit the reference; that may select development code.
 
 1. Back up Home Assistant and your device configuration.
-2. Check the [release notes](https://github.com/LeDomme/OrbDeck/releases) and confirm that the firmware and companion versions match.
+2. Check the [release notes](https://github.com/LeDomme/OrbDeck/releases) and confirm that the firmware and companion versions are compatible. Skip reflashing for companion-only updates when the release notes explicitly permit it.
 3. Open Device Builder, validate and compile the device. Confirm that the firmware fits its application partition, then install over Wi-Fi if the device is online and OTA-compatible.
 4. Install the matching companion update through Marketplace if needed and restart Home Assistant. Check the clock, scenes and rotation.
 

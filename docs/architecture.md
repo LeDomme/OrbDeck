@@ -142,7 +142,7 @@ Independent of widget configuration, a global HA-side SourceRegistry persists bo
 
 The local frontend shares editorPanel, editorActions and renderFeedback helpers across scenes, current per-device rotations and API sources. The API source draft is distinct from the saved sensor snapshot; collapsible per-field editing and advanced header controls do not change backend storage or transport. Duplicate drafts copy only non-secret editable field configuration, omit field IDs and use clear header mode. Test responses are invalidated on draft edits; saved sensor values are labeled as such. Existing admin-only commands, revision checks, notification/rotation state and firmware are unchanged. The shared named rotation model is intentionally deferred to beta 10.
 
-## Rotation activation recovery (unreleased)
+## Rotation activation recovery (0.6.1)
 
 An optional per-entry rotation epoch is persisted atomically with changes to the effective playlist in the shared catalog. A saved enable intent is valid only for its matching epoch. Existing catalogs and entry options without epochs use zero, preserving legacy enabled rotations on ordinary restart. Each effective change increments the affected entry's epoch, even if a later edit restores the old steps. Renames and unchanged effective playlists do not invalidate intent. Dispatchers use the epoch belonging to their local playlist snapshot, not a newer catalog value during an in-flight start. No new firmware state or periodic storage writes.
 

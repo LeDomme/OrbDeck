@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v0.6.0. The stable channel follows approved [published releases](https://github.com/LeDomme/OrbDeck/releases). Always choose matching firmware and companion versions; if you use v0.5.0, refer to its [version-specific guide](https://github.com/LeDomme/OrbDeck/tree/v0.5.0).
+> **Version:** This guide covers v0.6.1. The stable channel follows approved [published releases](https://github.com/LeDomme/OrbDeck/releases). The v0.6.1 companion is compatible with v0.6.0 firmware; no reflash is required for this maintenance update. Otherwise use matching versions; if you use v0.5.0, refer to its [version-specific guide](https://github.com/LeDomme/OrbDeck/tree/v0.5.0).
 
 ## Features
 

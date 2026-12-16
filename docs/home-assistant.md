@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v0.6.0. Match the firmware and integration versions using [published releases](https://github.com/LeDomme/OrbDeck/releases). For older installations, use the documentation for your release, such as the [v0.5.0 guide](https://github.com/LeDomme/OrbDeck/blob/v0.5.0/docs/home-assistant.md).
+This guide covers v0.6.1. The v0.6.1 companion is compatible with v0.6.0 firmware; no reflash is required for this maintenance update. For other upgrades, check compatibility in the [published release notes](https://github.com/LeDomme/OrbDeck/releases). For older installations, use the documentation for your release, such as the [v0.5.0 guide](https://github.com/LeDomme/OrbDeck/blob/v0.5.0/docs/home-assistant.md).
 
 ## Install the OrbDeck integration
 
