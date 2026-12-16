@@ -117,12 +117,13 @@ Gate: backward-compatible scene storage, predictable priorities, safe imports, b
 - [x] Owner reported prior successful USB recovery by normal reflashing on the other unit. Basic recovery installation path accepted; no deliberate failure injection.
 - [x] Owner considers a separate factory-new ESP32 installation test unnecessary after the successful conversion/reflash. Remove this separate release requirement without claiming a factory-new test was performed.
 - [x] Owner confirmed the earlier ESPHome setup tests and independent operation of both devices are sufficient for normal credential provisioning; no separate OrbDeck-specific test or inspection of secret values required.
-- [ ] Extended physical control/notification coverage, multi-device legacy companion migration, interrupted-write recovery and endurance remain open (issues #2, #6, #7).
+- [x] Issue #2 closed with owner approval on 2026-12-16; original controls, installation and recovery scope accepted.
+- [ ] Extended multi-device notification coverage and legacy companion migration/interrupted-write recovery remain tracked in issues #6 and #7. The owner will agree the v1.0.0 scope before a single release-planning issue is created; endurance requirements remain to be agreed.
 
 
 - Complete and reproducible first installation, updates, rollback/recovery and migration documentation.
 - Hardware acceptance across multiple original-compatible devices, extended stability tests and regression coverage.
-- Review licensing/provenance, version compatibility and release artifacts. Evaluate public Marketplace catalog submission separately.
+- Review licensing/provenance, version compatibility and release artifacts. Owner explicitly excludes public Marketplace catalog submission from the current v1.0.0 scope (2026-12-16); reconsider only on request.
 - No unresolved blocking defects; owner-approved release.
 
 ## Original milestones (historical)
