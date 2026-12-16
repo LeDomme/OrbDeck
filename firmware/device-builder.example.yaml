@@ -1,4 +1,4 @@
-# Device Builder development example. Replace the placeholders before validating.
+# Device Builder example for normal stable installations. Keep wizard credentials.
 # Keep the Wi-Fi secrets already created by the Device Builder wizard.
 # API and OTA credentials are device-specific; no new global secrets are needed.
 esphome:
