@@ -142,6 +142,8 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         await c.save_rotation(key, "Renamed", playlist(), stale)
         self.assertEqual(c.rotation_name("b"), "Renamed")
         self.assertTrue(self.b.options["rotation_enabled"])
+        self.assertEqual(c.rotation_epoch(self.a), 0)
+        self.assertEqual(c.rotation_epoch(self.b), 0)
         with self.assertRaises(ValueError):
             await c.save_rotation(key, "Stale", playlist(), stale)
         with self.assertRaisesRegex(ValueError, "Unassign"):
@@ -151,7 +153,10 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(c.rotation(self.b), playlist(duration=45))
         self.assertFalse(self.b.options["rotation_enabled"])
         self.assertEqual(c.rotation(self.c), playlist(duration=30))
-        self.a.runtime_data.async_replace_catalog.assert_awaited_with(c.scenes, playlist(duration=45))
+        self.assertEqual(c.rotation_epoch(self.a), 1)
+        self.assertEqual(c.rotation_epoch(self.b), 1)
+        self.assertEqual(c.rotation_epoch(self.c), 0)
+        self.a.runtime_data.async_replace_catalog.assert_awaited_with(c.scenes, playlist(duration=45), 1)
         await c.assign_rotation("a", None, c.rotation_revision)
         await c.assign_rotation("b", None, c.rotation_revision)
         await c.delete_rotation(key, c.rotation_revision)
@@ -160,6 +165,45 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(restarted.data, c.data)
         self.assertIsNone(restarted.assigned_rotation("a"))
         self.assertEqual(self.a.options["rotation"], playlist())  # archived data retained
+
+    async def test_interrupted_playlist_save_persists_invalidation_before_options(self):
+        c = self.catalog
+        await c.initialize()
+        key = c.assigned_rotation("a")
+        original_options = [deepcopy(entry.options) for entry in self.entries]
+        persist = c._persist
+
+        async def interrupted(data):
+            await persist(data)
+            raise RuntimeError("Simulated interruption after catalog commit")
+
+        with patch.object(c, "_persist", side_effect=interrupted):
+            with self.assertRaisesRegex(RuntimeError, "Simulated interruption"):
+                await c.save_rotation(key, "Office", playlist(duration=45), c.rotation_revision)
+        self.assertEqual([entry.options for entry in self.entries], original_options)
+        restarted = self.mod.SceneCatalog(self.hass)
+        await restarted.initialize()
+        self.assertEqual(restarted.rotation(self.a), playlist(duration=45))
+        self.assertEqual(restarted.rotation_epoch(self.a), 1)
+        self.assertEqual(restarted.rotation_epoch(self.b), 1)
+        self.assertEqual(restarted.rotation_epoch(self.c), 0)
+        # Reverting the playlist must not resurrect the old enable intent.
+        await restarted.save_rotation(key, "Office", playlist(), restarted.rotation_revision)
+        self.assertEqual(restarted.rotation_epoch(self.a), 2)
+        self.assertEqual(restarted.rotation_epoch(self.b), 2)
+
+    async def test_failed_playlist_write_does_not_invalidate_intent(self):
+        c = self.catalog
+        await c.initialize()
+        original = deepcopy(c.data)
+        entry_options = [deepcopy(entry.options) for entry in self.entries]
+        with patch.object(c.store, "async_save", AsyncMock(return_value=None)):
+            with self.assertRaisesRegex(Exception, "could not be saved"):
+                await c.save_rotation(c.assigned_rotation("a"), "Office", playlist(duration=45), c.rotation_revision)
+        self.assertEqual(c.data, original)
+        self.assertEqual(self.persisted, original)
+        self.assertEqual([entry.options for entry in self.entries], entry_options)
+        self.assertEqual(c.rotation_epoch(self.a), 0)
 
     async def test_scene_delete_prunes_and_rejects_stale_save(self):
         c = self.catalog

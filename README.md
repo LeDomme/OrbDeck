@@ -127,7 +127,7 @@ A rotation is a playlist of saved scenes and clock views.
 3. Save the rotation.
 4. On the OrbDeck companion device page, choose it in **Rotation** and turn on **Scene rotation**.
 
-The playlist repeats automatically. Turn the switch off to return to the clock. Temporary notifications do not stop the rotation.
+The playlist repeats automatically. Turn the switch off to return to the clock. When changing a playlist, enable its rotation again; the previous activation is not reused after a restart. Temporary notifications do not stop the rotation.
 
 ## Home Assistant automations
 

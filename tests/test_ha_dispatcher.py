@@ -334,6 +334,35 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         d._call.assert_awaited_once_with("clear_scene_override", {})
         d.hass.config_entries.async_update_entry.assert_called_once()
 
+    async def test_rotation_restore_requires_matching_catalog_epoch(self):
+        old = self.dispatcher
+        steps = [{"scene_id": "__clock__", "duration": 10},
+                 {"scene_id": "default", "duration": 20}]
+        self.entry.options.update(rotation_enabled=True)
+        catalog = types.SimpleNamespace(scenes=old.scenes,
+            rotation=lambda entry: steps, rotation_epoch=lambda entry: 1)
+        d = self.mod.OrbDeckDispatcher(old.hass, self.entry, catalog=catalog)
+        d._call = AsyncMock()
+        self.assertFalse(d.rotation_pending)
+        await d._tick(None)
+        self.assertFalse(d.rotation_active)
+        self.assertFalse(any(call.args[0] == "set_widget_scene" for call in d._call.await_args_list))
+        await d.start_rotation()
+        self.assertTrue(d.rotation_enabled)
+        self.assertEqual(self.entry.options["rotation_epoch"], 1)
+        await d.stop()
+        d = self.mod.OrbDeckDispatcher(old.hass, self.entry, catalog=catalog)
+        d._call = AsyncMock()
+        self.assertTrue(d.rotation_pending)
+        await d._tick(None)
+        self.assertTrue(d.rotation_active)
+        # Even if the effective steps are the same again, a new epoch
+        # invalidates the previously saved intent.
+        await d.async_replace_catalog(d.scenes, steps, 2)
+        self.assertFalse(d.rotation_enabled)
+        self.assertFalse(d.rotation_active)
+        self.assertFalse(self.entry.options["rotation_enabled"])
+
     async def test_rotation_restore_retries_failed_start(self):
         self.entry.options.update(rotation_enabled=True, rotation=[
             {"scene_id": "__clock__", "duration": 10},

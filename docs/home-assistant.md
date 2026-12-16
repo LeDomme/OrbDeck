@@ -137,7 +137,7 @@ A rotation is a reusable playlist, independent of the selected device.
 3. Add more steps if desired and reorder using the arrows. Save rotation.
 4. On the companion device page, choose the rotation under **Rotation** and enable **Scene rotation**.
 
-At least two steps are required. Up to 40 steps are supported, each lasting 5–3600 seconds. A rotation repeats; each device can select its own playlist. Editing an assigned playlist stops affected rotations; enable their switches again when ready. Rename does not change scene references. Manual scene activation or Return to clock stops rotation. A temporary notification does not stop it.
+At least two steps are required. Up to 40 steps are supported, each lasting 5–3600 seconds. A rotation repeats; each device can select its own playlist. Editing an assigned playlist stops affected rotations; enable their switches again when ready. An interrupted save does not reactivate the changed playlist using its previous activation state. Rename does not change scene references. Manual scene activation or Return to clock stops rotation. A temporary notification does not stop it.
 
 Rotation enable state is retained across HA restart. Once the device is available, the playlist starts from the first step; it does not resume a saved elapsed time. If the device remains disconnected, the switch may show a pending state. A playlist with fewer than two valid steps cannot start.
 

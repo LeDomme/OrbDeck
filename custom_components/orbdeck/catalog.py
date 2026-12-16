@@ -38,6 +38,9 @@ class SceneCatalog:
     def rotation(self, entry):
         return effective_rotation(self.data, entry.entry_id)
 
+    def rotation_epoch(self, entry):
+        return self.data.get("rotation_epochs", {}).get(entry.entry_id, 0)
+
     @property
     def rotations(self):
         return deepcopy(self.data.get("rotations", {}))
@@ -61,13 +64,20 @@ class SceneCatalog:
         previous = self.data
         if data == previous:
             return
+        # Persist an invalidation epoch in the same atomic write as the
+        # changed playlist. A crash before entry-option updates must not
+        # restore the previous enable intent against a different playlist.
+        changed = [entry for entry in self._entries()
+                   if effective_rotation(previous, entry.entry_id) != effective_rotation(data, entry.entry_id)]
+        for entry in changed:
+            data.setdefault("rotation_epochs", {})[entry.entry_id] = self.rotation_epoch(entry) + 1
         await self._persist(data)
         # Disabled/unloaded entries must also lose enabled intent if their
         # effective playlist changes. Loaded entries cancel under their lock.
         loaded = {e.entry_id for e in self.hass.config_entries.async_loaded_entries(DOMAIN)
                   if getattr(e, "runtime_data", None) is not None}
-        for entry in self._entries():
-            if entry.entry_id not in loaded and effective_rotation(previous, entry.entry_id) != self.rotation(entry):
+        for entry in changed:
+            if entry.entry_id not in loaded:
                 if entry.options.get("rotation_enabled") is True:
                     self.hass.config_entries.async_update_entry(entry, options={**entry.options, "rotation_enabled": False})
         await self._notify_devices()
@@ -127,7 +137,10 @@ class SceneCatalog:
                 raise HomeAssistantError("Invalid OrbDeck scene catalog; restore a backup")
             rotations = stored.get("rotations", {})
             assignments = stored.get("rotation_assignments", {})
-            if (not isinstance(rotations, dict) or not isinstance(assignments, dict)
+            epochs = stored.get("rotation_epochs", {})
+            if (not isinstance(epochs, dict)
+                    or any(type(epoch) is not int or epoch < 0 for epoch in epochs.values())
+                    or not isinstance(rotations, dict) or not isinstance(assignments, dict)
                     or any(not isinstance(r, dict) or not isinstance(r.get("name"), str)
                            or not isinstance(r.get("steps"), list) for r in rotations.values())
                     or any(a is not None and (not isinstance(a, str) or a not in rotations)
@@ -160,7 +173,7 @@ class SceneCatalog:
             if dispatcher is None:
                 continue
             try:
-                await dispatcher.async_replace_catalog(self.scenes, self.rotation(entry))
+                await dispatcher.async_replace_catalog(self.scenes, self.rotation(entry), self.rotation_epoch(entry))
             except Exception:
                 _LOGGER.exception("Could not update OrbDeck %s after catalog change", entry.title)
         if self.on_change is not None:
