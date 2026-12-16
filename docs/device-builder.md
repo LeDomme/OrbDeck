@@ -2,7 +2,7 @@
 
 This guide uses **ESPHome Device Builder in Home Assistant**. You do not need to install development software on your computer. The firmware runs on the ESP32; the separate OrbDeck integration provides the designer and live Home Assistant layouts.
 
-For normal use, install matching published stable firmware and companion versions. The stable channel currently points to v0.5.0; do not downgrade a newer installation simply to follow these instructions.
+For normal use, install matching published stable firmware and companion versions. The stable channel follows approved published releases; do not downgrade a newer installation simply to follow these instructions.
 
 ## Fresh installation
 
@@ -95,4 +95,4 @@ For a problem with the physical build, see [hardware details](../hardware/README
 
 ## Validation status
 
-The package-based Device Builder build, artwork display and OTA installation have been exercised on an existing compatible device. A genuinely blank-device installation, independent multi-device migration and use of the newly created stable branch in Device Builder still require separate acceptance. The stable branch points to the published, previously validated v0.5.0 runtime code. Detailed test evidence belongs in the [roadmap](roadmap.md), not in the installation steps.
+The package-based Device Builder build, artwork display and OTA installation have been exercised on an existing compatible device. A genuinely blank-device installation, independent multi-device migration and use of the newly created stable branch in Device Builder still require separate acceptance. The initial stable branch was verified to match the published v0.5.0 runtime code; later releases require separate acceptance before advancing it. Detailed test evidence belongs in the [roadmap](roadmap.md), not in the installation steps.
