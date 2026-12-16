@@ -2,7 +2,7 @@
 
 ## 0.6.0
 
-Release candidate for final validation; publication requires owner approval.
+Release candidate validated on the existing installation; publication requires owner approval.
 
 ### Highlights since v0.5.0
 
@@ -25,7 +25,7 @@ Back up Home Assistant and the ESPHome device configuration. Update firmware and
 - Add focused regression cases for both fixes (127 Python tests and full host regression passed).
 - Lock scene editing during save, import, delete and reload to prevent losing edits while the server responds. Add asynchronous scene save and calendar preview cache regression cases. Host regression and ESPHome configuration validation passed.
 - Add migration regressions for scene-ID collisions, deleted scenes and failed catalog writes; 129 Python tests and all frontend/C++ programs passed. Verify hardware archive against upstream blob hashes and add repository secret scanning.
-- Physical notification expiry, disconnect/reconnect, priority preemption, dismissal during rotation and HA-restart rotation restoration passed on the owner's existing beta installation. Runtime heap follow-up remained stable within the observed test interval. Final candidate compilation and installation acceptance remain pending; extended multi-device/recovery/endurance tests remain tracked for v1.0.0.
+- Physical notification expiry, disconnect/reconnect, priority preemption, dismissal during rotation and HA-restart rotation restoration passed on the owner's existing beta installation. Runtime heap follow-up remained stable within the observed test interval. Final full CI build, OTA update and companion RC installation passed. Extended multi-device/recovery/endurance and fresh-installation tests remain tracked for v1.0.0.
 
 ## 0.6.0 beta 14 — Month grid readability
 
