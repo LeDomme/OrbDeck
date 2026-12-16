@@ -2,7 +2,7 @@
 
 ## 0.6.0
 
-Release candidate validated on the existing installation; publication requires owner approval.
+Validated on the existing installation; release approved by the owner on 2026-12-16.
 
 ### Highlights since v0.5.0
 
