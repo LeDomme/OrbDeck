@@ -116,7 +116,8 @@ Gate: backward-compatible scene storage, predictable priorities, safe imports, b
 - [x] Owner reported successful ESPHome USB reflashing of the previously productive Info Orbs unit to OrbDeck and simultaneous operation of two OrbDecks, including rotation.
 - [x] Owner reported prior successful USB recovery by normal reflashing on the other unit. Basic recovery installation path accepted; no deliberate failure injection.
 - [x] Owner considers a separate factory-new ESP32 installation test unnecessary after the successful conversion/reflash. Remove this separate release requirement without claiming a factory-new test was performed.
-- [ ] Independent credential verification, extended physical control/notification coverage, multi-device legacy companion migration, interrupted-write recovery and endurance remain open (issues #2, #6, #7).
+- [x] Owner confirmed the earlier ESPHome setup tests and independent operation of both devices are sufficient for normal credential provisioning; no separate OrbDeck-specific test or inspection of secret values required.
+- [ ] Extended physical control/notification coverage, multi-device legacy companion migration, interrupted-write recovery and endurance remain open (issues #2, #6, #7).
 
 
 - Complete and reproducible first installation, updates, rollback/recovery and migration documentation.
