@@ -1,6 +1,6 @@
 # OrbDeck roadmap
 
-Current baseline: [0.5.0 stable](https://github.com/LeDomme/OrbDeck/releases/tag/v0.5.0), published by the owner on 2026-12-11 after successful final host regression, firmware compilation and feature acceptance on one installation. Deferred checks are not claimed passed. Next milestone: 0.6.0 advanced scenes and automation. The ordered plan below remains the project's source of truth.
+Current baseline: [v0.6.1 companion](https://github.com/LeDomme/OrbDeck/releases/tag/v0.6.1) with [v0.6.0 stable firmware](https://github.com/LeDomme/OrbDeck/releases/tag/v0.6.0), published and accepted on 2026-12-16. Issues #2, #6 and #7 are closed. Active milestone: v1.0.0, with owner-approved feature scope below. Earlier milestones and their validation statements are historical.
 
 ## Development rules
 
@@ -109,7 +109,24 @@ Feature freeze after beta 14. Do not start new widgets or expand calendar featur
 
 Gate: backward-compatible scene storage, predictable priorities, safe imports, bounded memory, targeted hardware acceptance and explicit tracking of deferred multi-device validation. No recurring builds, uploaded CI firmware artifacts or automatic releases.
 
-## 1.0.0 — Stable public release
+## 1.0.0 — Stable release
+
+### Owner-approved feature scope (2026-12-16)
+
+Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work through one focused feature at a time in the following proposed order; group beta releases only when practical. Each feature needs automated tests, relevant practical acceptance and documentation.
+
+1. [#19 — Full configuration export/import](https://github.com/LeDomme/OrbDeck/issues/19): versioned scenes, rotations, API source definitions and device mappings; explicit restore preview and safe collision/write-failure handling. Secrets excluded by default; full HA backups remain separate.
+2. [#20 — Devices tab](https://github.com/LeDomme/OrbDeck/issues/20): independent device overview and everyday companion controls within OrbDeck Designer.
+3. [#21 — Drag and drop](https://github.com/LeDomme/OrbDeck/issues/21): reorder/swap scene slots and playlist steps, including accessible alternatives.
+4. [#22 — Conditional rotation steps](https://github.com/LeDomme/OrbDeck/issues/22): bounded HA-side conditions, predictable skip/all-false behavior, unchanged notification priority and rotation recovery guarantees.
+5. [#23 — Standalone Countdown widget](https://github.com/LeDomme/OrbDeck/issues/23): HA timers, timestamps and duration sensors, distinct from the existing Calendar Countdown view.
+6. [#24 — Scene templates](https://github.com/LeDomme/OrbDeck/issues/24): editable drafts for climate, weather, energy and printing with user-selected entities.
+7. [#25 — Text formatting](https://github.com/LeDomme/OrbDeck/issues/25): useful alignment/layout and marquee speed options, matching Designer preview and physical rendering.
+8. [#26 — MDI sensor icons](https://github.com/LeDomme/OrbDeck/issues/26): investigate bounded HA-side rasterization and compact runtime bitmap delivery rather than embedding all icons in flash. Preserve existing IDs, verify licensing, measure flash/heap/render cost. A curated extension is the fallback if arbitrary MDI selection is impractical.
+
+### Final release acceptance
+
+After the feature scope is implemented, perform focused code/security review and documentation/compatibility review, then complete manual CI and full firmware compilation with actual OTA partition checks. Proposed endurance gate: seven days of normal operation of both existing devices on the feature-complete candidate; capture free/minimum heap, largest block, redraw duration and uptime at the start and end (optional intermediate check). Extend only if anomalies warrant further investigation. This is observation, not proof of no leaks. Resolve blocking defects and obtain owner approval before publishing and moving stable. No new clock designs, Marketplace catalog submission, new hardware, forced crashes, redundant blank-board tests or recurring automatic builds.
 
 ### Additional hardware acceptance (2026-12-16)
 
@@ -122,10 +139,7 @@ Gate: backward-compatible scene storage, predictable priorities, safe imports, b
 - [x] Issue #7 targeted rotation recovery regressions and two-device practical acceptance completed; final v0.6.1 published and issue #7 closed. Legacy multi-device migration has host coverage only; physical legacy migration and long-term endurance have not separately been tested. Further acceptance requirements will be agreed with the owner as part of v1.0.0 planning.
 
 
-- Complete and reproducible first installation, updates, rollback/recovery and migration documentation.
-- Hardware acceptance across multiple original-compatible devices, extended stability tests and regression coverage.
-- Review licensing/provenance, version compatibility and release artifacts. Owner explicitly excludes public Marketplace catalog submission from the current v1.0.0 scope (2026-12-16); reconsider only on request.
-- No unresolved blocking defects; owner-approved release.
+The final gate above supersedes the older broad v1.0.0 acceptance plan. Legacy multi-device migration has host regression coverage; no separate physical legacy migration or deliberate crash injection is required by the current plan. Marketplace submission is explicitly excluded unless requested.
 
 ### Issue #7 recovery review (2026-12-16)
 
