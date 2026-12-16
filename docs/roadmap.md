@@ -111,6 +111,14 @@ Gate: backward-compatible scene storage, predictable priorities, safe imports, b
 
 ## 1.0.0 — Stable public release
 
+### Additional hardware acceptance (2026-12-16)
+
+- [x] Owner reported successful ESPHome USB reflashing of the previously productive Info Orbs unit to OrbDeck and simultaneous operation of two OrbDecks, including rotation.
+- [x] Owner reported prior successful USB recovery by normal reflashing on the other unit. Basic recovery installation path accepted; no deliberate failure injection.
+- [x] Owner considers a separate factory-new ESP32 installation test unnecessary after the successful conversion/reflash. Remove this separate release requirement without claiming a factory-new test was performed.
+- [ ] Independent credential verification, extended physical control/notification coverage, multi-device legacy companion migration, interrupted-write recovery and endurance remain open (issues #2, #6, #7).
+
+
 - Complete and reproducible first installation, updates, rollback/recovery and migration documentation.
 - Hardware acceptance across multiple original-compatible devices, extended stability tests and regression coverage.
 - Review licensing/provenance, version compatibility and release artifacts. Evaluate public Marketplace catalog submission separately.
