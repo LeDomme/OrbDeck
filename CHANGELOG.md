@@ -1,11 +1,31 @@
 # OrbDeck changelog
 
-## 0.6.0 — Unreleased stabilization
+## 0.6.0
+
+Release candidate for final validation; publication requires owner approval.
+
+### Highlights since v0.5.0
+
+- Export and import named scenes as portable JSON files.
+- Add Multi-Orb Progress, Text, Value and Graph layouts across all five displays, including scrolling text; add the single-orb Text widget.
+- Unified temporary notifications with per-device IDs, text or saved scenes, priority, expiry and explicit dismissal. Notifications overlay normal rotation rather than restarting it.
+- Reusable public web API data sources with native Home Assistant sensor entities and optional HTTPS authentication headers.
+- Shared named rotation library, independent per-device assignments and consistent OrbDeck Designer controls.
+- Independent Analog Clock widgets, calendar countdown/agenda/event count, date month overview and explicit Activate scene control.
+- Stable firmware update channel, rewritten Home Assistant-first user guides and complete original hardware manufacturing archive.
+
+### Upgrading
+
+Back up Home Assistant and the ESPHome device configuration. Update firmware and companion together to use all new features. Keep the existing device name and credentials. Existing scenes and rotation options are migrated into the shared libraries without deleting archived entry data. Replace obsolete beta notification actions with the native OrbDeck notification actions. See the [user guide](docs/home-assistant.md) and [firmware update guide](docs/device-builder.md).
+
+### Stabilization
 
 - Suppress echoed API credentials before text trimming or numeric conversion, as well as after conversion.
 - Keep all-day countdowns on the same calendar date as Next event, even when a provider includes a time-zone offset. Reject unrepresentable timed dates without interrupting rendering.
 - Add focused regression cases for both fixes (127 Python tests and full host regression passed).
 - Lock scene editing during save, import, delete and reload to prevent losing edits while the server responds. Add asynchronous scene save and calendar preview cache regression cases. Host regression and ESPHome configuration validation passed.
+- Add migration regressions for scene-ID collisions, deleted scenes and failed catalog writes; 129 Python tests and all frontend/C++ programs passed. Verify hardware archive against upstream blob hashes and add repository secret scanning.
+- Physical notification expiry, disconnect/reconnect, priority preemption, dismissal during rotation and HA-restart rotation restoration passed on the owner's existing beta installation. Runtime heap follow-up remained stable within the observed test interval. Final candidate compilation and installation acceptance remain pending; extended multi-device/recovery/endurance tests remain tracked for v1.0.0.
 
 ## 0.6.0 beta 14 — Month grid readability
 
