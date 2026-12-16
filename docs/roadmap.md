@@ -128,7 +128,7 @@ Gate: backward-compatible scene storage, predictable priorities, safe imports, b
 
 ### Issue #7 recovery review (2026-12-16)
 
-- Confirmed the crash window between the atomic catalog write and the separate config-entry enable update. Prepare per-device rotation epochs in the same catalog write, with backward-compatible zero defaults and intent matching at dispatcher startup. Add simulated interruption, failed-write, change-back and restore regressions. CI and companion validation remain pending; do not claim physical crash injection.
+- Confirmed the crash window between the atomic catalog write and the separate config-entry enable update. Prepare per-device rotation epochs in the same catalog write, with backward-compatible zero defaults and intent matching at dispatcher startup. Add simulated interruption, failed-write, change-back and restore regressions. [CI run 49846818896](https://github.com/LeDomme/OrbDeck/actions/runs/49846818896) passed on revision e17681cd: 132 Python tests including all three new recovery tests, all frontend and C++ host tests, Gitleaks, ESPHome configuration validation and CodeQL. Firmware compilation skipped because firmware is unchanged. Companion validation remains pending; do not claim physical crash injection.
 - Issue #6 closed following the successful independent two-device notification test. No new release-planning issue or Marketplace submission without owner agreement.
 
 ## Original milestones (historical)
