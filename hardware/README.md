@@ -14,6 +14,7 @@ The original manufacturing and editable design files are stored directly in this
 | [Main PCB layout](info-orbs/Main%20PCB/info_orbs.kicad_pcb) | Board layout |
 | [ESP32 symbol](info-orbs/Main%20PCB/ESP32-DEVKITC-32D.kicad_sym) | Original custom KiCad symbol |
 | [PCB dimensions](info-orbs/PCB_Dimensions_.webp) | Original board dimensions |
+| [Original wiring diagram](info-orbs/Wiring%20Diagram.png) | Archived illustration; use the corrected 3.3 V button wiring below |
 | [Stand Gerbers.zip](info-orbs/Stand/Gerbers.zip) | Manufacturing files for the original stand PCB |
 | [Stand KiCad project](info-orbs/Stand/StandOrbs.kicad_pro) | Editable stand design |
 | [Stand PCB layout](info-orbs/Stand/StandOrbs.kicad_pcb) | Stand board layout |
@@ -54,9 +55,9 @@ Once assembled, continue with the [firmware installation guide](../docs/device-b
 
 ## Original design and licensing
 
-Original source: [brettdottech/info-orbs, pinned hardware revision](https://github.com/brettdottech/info-orbs/tree/f51d49aea68df3f6b7256d2e73ed31d5a5175df2/PCBFiles%2BSchematics). All ten locally stored original design/manufacturing files match the upstream Git blob hashes at that revision. The original [AGPL-3.0 license](info-orbs/LICENSE.txt) is preserved verbatim (also identical to the repository's root LICENSE). No ownership of the original design is claimed.
+Original source: [brettdottech/info-orbs, pinned hardware revision](https://github.com/brettdottech/info-orbs/tree/f51d49aea68df3f6b7256d2e73ed31d5a5175df2/PCBFiles%2BSchematics). All eleven files from the original PCBFiles+Schematics directory are preserved locally and match the upstream Git blob hashes at that revision. The original [AGPL-3.0 license](info-orbs/LICENSE.txt) is preserved verbatim (also identical to the repository's root LICENSE). No ownership of the original design is claimed.
 
-The [original wiring illustration](https://github.com/brettdottech/info-orbs/blob/f51d49aea68df3f6b7256d2e73ed31d5a5175df2/PCBFiles%2BSchematics/Wiring%20Diagram.png) is not yet mirrored locally. Use the local schematic and corrected pin map above, not the upstream README's 5 V button instructions.
+The [original wiring illustration](info-orbs/Wiring%20Diagram.png) is preserved unchanged for reference. Always use the local PCB schematic and corrected pin map above for button wiring, not the upstream README's 5 V button instructions.
 
 ## Technical notes for contributors
 
