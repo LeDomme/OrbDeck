@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v0.6.1. The stable channel follows approved [published releases](https://github.com/LeDomme/OrbDeck/releases). The v0.6.1 companion is compatible with v0.6.0 firmware; no reflash is required for this maintenance update. Otherwise use matching versions; if you use v0.5.0, refer to its [version-specific guide](https://github.com/LeDomme/OrbDeck/tree/v0.5.0).
+> **Version:** This guide covers v1.0.0-beta.1, a companion-only prerelease for testing configuration backup and import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
 
 ## Features
 
@@ -20,12 +20,12 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 - A visual designer with a live preview, entity picker and color controls.
 - Saved scenes and repeating playlists, with temporary notifications from automations.
 - Reusable public web API data sources that appear as Home Assistant sensors.
-- Portable single-scene files; complete saved-configuration backup and merge are available in the unreleased development version.
+- Portable single-scene files; complete saved-configuration backup and merge are available in v1.0.0-beta.1.
 - Adjustable brightness, automatic night mode and configurable physical buttons.
 
 ### Complete configuration backup (development preview)
 
-In the development version, open **OrbDeck Designer → Backup → Download configuration** to save all scenes, named rotations, API source definitions and device rotation assignments in one JSON file. To restore, choose the file, review the entity and device mappings, and confirm **Import configuration**. Existing conflicting items are kept as copies; protected API sources require their HTTP headers to be entered again if not already present on the destination.
+In v1.0.0-beta.1, open **OrbDeck Designer → Backup → Download configuration** to save all scenes, named rotations, API source definitions and device rotation assignments in one JSON file. To restore, choose the file, review the entity and device mappings, and confirm **Import configuration**. Existing conflicting items are kept as copies; protected API sources require their HTTP headers to be entered again if not already present on the destination.
 
 This is not a full Home Assistant or ESPHome backup. It does not contain HTTP headers, Wi-Fi/API/OTA credentials, active rotation settings, current device presentation or live values. Keep a separate HA backup, and review private entity IDs, API URLs and scene text before sharing. See the [configuration backup guide](docs/home-assistant.md#back-up-and-import-the-complete-configuration-development-preview). This feature is not in published v0.6.1.
 

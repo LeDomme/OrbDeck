@@ -124,12 +124,12 @@ Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work t
 7. [#25 — Text formatting](https://github.com/LeDomme/OrbDeck/issues/25): useful alignment/layout and marquee speed options, matching Designer preview and physical rendering.
 8. [#26 — MDI sensor icons](https://github.com/LeDomme/OrbDeck/issues/26): investigate bounded HA-side rasterization and compact runtime bitmap delivery rather than embedding all icons in flash. Preserve existing IDs, verify licensing, measure flash/heap/render cost. A curated extension is the fallback if arbitrary MDI selection is impractical.
 
-### Feature #19 implementation (development branch, 2026-12-16)
+### Feature #19 implementation (v1.0.0-beta.1)
 
 - [x] Implement the versioned complete saved-configuration download and preview/confirmation merge, entity/device mapping, automatic API field linkage, collision-safe copies and credential exclusion.
 - [x] Migrate legacy private API source persistence into the atomic shared catalog; preserve source/field identities and archived store. Keep protected imported sources unpolled until configured; retain per-device rotation epoch invalidation.
 - [x] Local validation: 143 Python tests (eleven new bundle regressions), three frontend programs and ten C++ host programs passed; Python compilation and diff whitespace checks passed. User documentation and changelog updated. No firmware changes.
-- [ ] Manual validation workflow including secret scan and ESPHome config validation. No firmware compilation necessary for this companion-only change.
+- [x] [Manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50185117442) succeeded on implementation commit `58303ad`: Gitleaks, all host regressions and ESPHome config validation. Complete firmware compilation and OTA partition check intentionally skipped. Prepare `v1.0.0-beta.1` using the same implementation with companion version metadata `1.0.0b1` and updated documentation only; stable firmware and published stable companion remain unchanged.
 - [ ] Owner HA acceptance: back up HA, upgrade with existing API sources, export, preview/cancel, merge with an isolated/controlled configuration, verify collision copies and mapped/unchanged devices, verify protected-source re-entry, restart persistence and single-scene compatibility. Keep #19 open until accepted; do not start #20 yet.
 
 ### Final release acceptance

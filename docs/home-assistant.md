@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v0.6.1. The v0.6.1 companion is compatible with v0.6.0 firmware; no reflash is required for this maintenance update. For other upgrades, check compatibility in the [published release notes](https://github.com/LeDomme/OrbDeck/releases). For older installations, use the documentation for your release, such as the [v0.5.0 guide](https://github.com/LeDomme/OrbDeck/blob/v0.5.0/docs/home-assistant.md).
+This guide covers v1.0.0-beta.1, a companion-only prerelease compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -104,7 +104,7 @@ Existing saved layouts migrate into the shared library, with name conflicts reso
 
 ### Back up and import the complete configuration (development preview)
 
-This feature is planned for v1.0.0 and is not included in published v0.6.1. It is an administrator-only feature of the development companion, with unchanged firmware.
+This feature is available for testing in v1.0.0-beta.1, not in published v0.6.1. It is an administrator-only feature of the beta companion, with unchanged firmware.
 
 1. Open **OrbDeck Designer → Backup**.
 2. Select **Download configuration**. The resulting JSON file contains all saved scenes, named rotations, public API source definitions and fields, and device rotation assignments. Unsaved drafts are not included.
