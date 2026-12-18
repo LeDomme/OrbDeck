@@ -203,3 +203,21 @@ Effective playlist edits/reassignment and imports still atomically increment the
 ## Data Sources selection (v1.0.0-beta.6 candidate)
 
 Match the Rotation view: store the last selected saved source ID only in the current Designer instance, distinguish no selection from a new/duplicate draft, restore the saved selection across tab changes or reload, clear it if the source is removed, and select the successfully saved draft. Keep write-only HTTP headers, preview invalidation, discard guards and revision-checked source saves unchanged. No backend/storage or firmware changes.
+
+
+## Standalone Countdown (v1.0.0-beta.7, #23)
+
+The companion resolves four bounded sources: HA timer active `finishes_at`, paused `remaining` or idle; timestamp entity state; fixed ISO date/time; numeric remaining duration scaled by an explicit unit. Naive times are interpreted in HA's zone, rejecting DST gaps and folds without an explicit offset. Negative duration, invalid, unknown, unavailable and over 999,999 days fail closed. Values use existing sensor payloads (8 value glyphs, 10 label, 7 unit), including the atomic scene transport. No firmware or new protocol kinds.
+
+Each dispatcher subscribes a one-second interval only while its bound scene includes time-derived countdowns. The callback shares its lock, skips busy/error/pending/clock rotation periods, and updates only the relevant slots without querying history; unchanged results are suppressed. The normal heartbeat renews TTL and recovers failed writes. Numeric duration widgets rely on state events and heartbeat. The notification bank keeps its existing heartbeat and lease. The Designer mirrors formatting and timezone checks; its temporal preview redraws a countdown only when its display value changes.
+
+Portable scene version 2 and configuration version 4 add three countdown fields only to countdown slots. Old formats remain supported and emitted for scenes without countdowns. The same normalizer validates native forms, Designer saves and imports; timer mappings must remain timer entities. Fixed targets have no entity reference.
+
+### Countdown editor usability (v1.0.0-beta.8)
+
+Use HA's standard date and time selectors through the existing local selector loader. Keep wall-clock components as strings rather than converting through the browser's local zone. Opening a stored target does not change it; editing a picker preserves its explicit offset, while a changed time adopts the picker's second precision. Cleared components produce an incomplete draft rejected by normal save validation. Manual ISO entry remains available for offsets and fallback. Sort displayed widget names within each existing category; leave stable kind IDs, storage, transport and physical slot order unchanged. The frontend module URL changes to avoid reusing a cached older panel.
+
+
+### Countdown and scene selection follow-up (v1.0.0-beta.9)
+
+Use the same external label and flexible column layout for both native selectors to avoid different internal label placement. The Scenes editor stores the last saved scene ID and orb index in memory for the panel session, independently of device scene assignments. Re-entering the tab reloads the catalog and restores a still-existing selection; the initial selection is empty except for the single untouched Default scene with five disabled, no-data slots. An empty catalog opens a new draft. Switching tabs or changing scenes requires confirmation before discarding unsaved changes. Delete clears the editor selection even when the backend assigns a fallback scene to devices. No storage or firmware changes.

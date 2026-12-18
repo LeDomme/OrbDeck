@@ -8,6 +8,7 @@ from homeassistant.helpers import selector
 from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTIONS, GRAPH_PERIODS, DEFAULT_GRAPH_MINUTES, WEATHER_PERIODS, DATE_LANGUAGES, WIDGET_ICONS
 from .options import EMPTY_MODES, normalize_slot, native_form_values, valid_spanning_scene
 from .colors import rgb_array
+from .countdown_widget import COUNTDOWN_SOURCES, COUNTDOWN_UNITS
 from .scenes import MAX_SCENES, new_scene_id, scene_name_error
 from .catalog import get_catalog
 
@@ -86,7 +87,7 @@ def _rule_selector(status):
 
 def _slot_schema(values):
     active = {"field": "kind", "operator": "not_eq", "value": "disabled"}
-    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "calendar", "large", "span_progress", "span_text", "span_value", "span_graph", "text"]}
+    entity_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "calendar", "large", "span_progress", "span_text", "span_value", "span_graph", "text", "countdown"]}
     unit_based = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "status", "graph", "weather", "large", "span_graph"]}
     numeric = {"field": "kind", "operator": "in", "value": ["sensor", "gauge", "progress", "graph", "weather", "large", "span_progress", "span_value", "span_graph"]}
     ranged = {"field": "kind", "operator": "in", "value": ["gauge", "progress", "graph", "span_progress", "span_graph"]}
@@ -105,6 +106,11 @@ def _slot_schema(values):
         entity: selector.EntitySelector(),
         required("icon", default=values.get("icon", "none"), visible={"field": "kind", "value": "sensor"}):
             selector.SelectSelector({"options": list(WIDGET_ICONS), "translation_key": "widget_icon"}),
+        required("countdown_source", default=values.get("countdown_source", "timer"), visible={"field": "kind", "value": "countdown"}):
+            selector.SelectSelector({"options": list(COUNTDOWN_SOURCES), "translation_key": "countdown_source"}),
+        optional("countdown_target", default=values.get("countdown_target", ""), visible={"field": "kind", "value": "countdown"}): vol.All(str, vol.Length(max=40)),
+        required("countdown_unit", default=values.get("countdown_unit", "seconds"), visible={"field": "kind", "value": "countdown"}):
+            selector.SelectSelector({"options": list(COUNTDOWN_UNITS), "translation_key": "countdown_unit"}),
         required("clock_timezone", default=values.get("clock_timezone", "local"), visible={"field": "kind", "value": "analog"}): str,
         required("clock_seconds", default=values.get("clock_seconds", True), visible={"field": "kind", "value": "analog"}): bool,
         required("date_view", default=values.get("date_view", "full"), visible={"field": "kind", "value": "date"}):

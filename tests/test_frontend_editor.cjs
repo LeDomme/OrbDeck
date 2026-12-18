@@ -75,8 +75,12 @@ async function checkEditorViews(source){
   editor.calendarPreview={clear(){}};
   let savedScene=null,sceneWrites=0,sceneRevision="scene-r1",failSceneSave=false;
   let scene={id:"scene-a",name:"Test scene",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,{...fresh(),empty_mode:"custom",empty_text:"ORB "+i,color:i===1?"red":"teal",threshold_rules:[{threshold:i,color:"blue"}]}]))};
+  let extraScenes=[];
   editor.ws=async(type,data)=>{
-    if(type==="load")return {revision:sceneRevision,scenes:[scene]};
+    if(type==="load")return {revision:sceneRevision,scenes:[scene,...extraScenes]};
+    if(type==="delete"){
+      extraScenes=extraScenes.filter(s=>s.id!==data.scene_id);return {scene_id:scene.id};
+    }
     if(type==="save"){
       sceneWrites++;
       if(failSceneSave)throw Error("Configuration changed");
@@ -84,7 +88,36 @@ async function checkEditorViews(source){
     }
     throw Error("Unexpected scene request "+type);
   };
+  const configuredScene=scene;
+  scene={id:"default",name:"Default",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,fresh()]))};
   await editor.load();
+  assert(editor.draft?.id==="default"&&grips().length===5&&!editor.dirty&&!sceneWrites,"Untouched default must open directly");
+  await field("Scene","select").change("");
+  await editor.load();
+  assert(!editor.draft&&!grips().length,"Explicit empty selection must stay empty");
+  scene=configuredScene;editor.sceneSelectionInitialized=false;editor.sceneSelectedId=null;
+  await editor.load();
+  assert(headings()==="Scene"&&field("Scene","select").value===""&&!grips().length&&buttons("Save scene").disabled&&buttons("Duplicate scene").disabled&&buttons("Delete scene").disabled&&buttons("Export scene").disabled&&!buttons("New scene").disabled&&!buttons("Import scene").disabled,"Initial configured scenes must be unselected");
+  editor.shadowRoot={querySelector:()=>null};editor.updateNavigation=()=>{};editor.openDevicesView=()=>{};
+  editor.switchView("devices");await editor.switchView("scenes");
+  assert(!editor.draft,"Empty selection must survive tab changes");
+  await field("Scene","select").change("scene-a");
+  editor.selectedSlot=4;
+  editor.switchView("devices");await editor.switchView("scenes");
+  assert(editor.draft?.id==="scene-a"&&editor.selectedSlot===4,"Scene and orb selection must survive tab changes");
+  await buttons("New scene").click();
+  confirm=false;editor.switchView("devices");
+  assert(editor.view==="scenes"&&editor.draft?.id===null&&editor.dirty,"Unsaved scene discard must be confirmed");
+  confirm=true;editor.switchView("devices");await editor.switchView("scenes");
+  assert(editor.draft?.id==="scene-a"&&editor.selectedSlot===4&&!editor.dirty,"Discarded new scene must restore saved selection");
+  extraScenes=[{...configuredScene,id:"scene-b",name:"Second scene"}];
+  await editor.load("scene-b");
+  await buttons("Delete scene").click();
+  assert(!editor.draft&&!grips().length&&field("Scene","select").value==="","Delete must clear selection even if backend returns fallback");
+  await editor.load("missing",4);
+  assert(!editor.draft,"Missing saved selection must not select first scene");
+  delete editor.openDevicesView;
+  await field("Scene","select").change("scene-a");
   assert(grips().length===5&&buttons("Save scene").disabled,"Scene drag handles or clean draft incorrect");
   const savedBefore=JSON.stringify(scene),beforeRaster=editor.canvases[0].ctx.calls.slice();
   gesture(0,byClass("orb-slot")[0]);
@@ -119,6 +152,63 @@ async function checkEditorViews(source){
   editor.open({id:null,name:"Spanning",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,{...span}]))});
   editor.render();stale.pointer("pointerup",{clientX:30});
   assert(!grips().length&&!buttons("←")&&!buttons("→")&&!editor.dirty&&!editor.swapOrbs(1,2),"Spanning scene exposed reorder or accepted stale drop");
+  // Widget names sort alphabetically within their existing categories.
+  const groups=field("Widget type","select").children;
+  assert(groups[0].value==="disabled","Disabled must stay first");
+  assert(groups.slice(1).map(group=>group.children.map(n=>n.textContent).join("|")).join(";")===
+    "Large value|Sensor|Status|Text;Gauge|Graph|Progress;Analog Clock|Calendar|Countdown|Date|Weather;Multi-Orb Graph|Multi-Orb Progress|Multi-Orb Text|Multi-Orb Value",
+    "Widget choices are not alphabetical within groups");
+  // Native HA date and time selectors edit the target, preserving local/offset semantics.
+  editor.open(scene,1);editor.render();
+  await field("Widget type","select").change("countdown");
+  await Promise.resolve();
+  assert(editor.draft.slots[1].countdown_source==="timer"&&editor.entitySelector.selector.entity.domain==="timer","Countdown did not default to timer source");
+  await field("Countdown source","select").change("target");
+  await Promise.resolve();
+  const targetPicker=type=>editor.content.all().find(n=>n.tag==="ha-selector"&&Object.hasOwn(n.selector,type));
+  const selectValue=(type,value)=>{const p=targetPicker(type);assert(p,"Missing "+type+" picker");p.events["value-changed"]({detail:{value},stopPropagation(){}});};
+  assert(editor.draft.slots[1].entity_id===""&&!targetPicker("entity")&&targetPicker("date")&&targetPicker("time"),"Fixed target did not use native date/time selectors");
+  for(const [type,title] of [["date","Date"],["time","Time"]]){
+    const picker=targetPicker(type);
+    assert(picker.parent.className==="countdown-date-field"&&picker.parent.children[0].textContent===title&&picker.attrs["aria-label"]===title&&!picker.label,"Date/time controls must use matching external labels");
+  }
+  assert(targetPicker("date").parent.parent===targetPicker("time").parent.parent,"Date/time controls must share a responsive row");
+  assert(targetPicker("date").value===undefined&&targetPicker("time").value==="00:00:00","New target must not fabricate a date");
+  selectValue("date","2027-01-01");selectValue("time","08:15:30");
+  assert(editor.draft.slots[1].countdown_target==="2027-01-01T08:15:30","Picker did not produce local ISO target");
+  assert(editor.dirty&&!buttons("Save scene").disabled,"Picker did not mark draft changed");
+  selectValue("date",undefined);
+  const countBefore=sceneWrites;await buttons("Save scene").click();
+  assert(sceneWrites===countBefore&&notice().textContent.includes("valid, unambiguous"),"Cleared countdown target reached server");
+  editor.render();await Promise.resolve();
+  assert(targetPicker("date").value===undefined&&targetPicker("time").value==="08:15:30","Incomplete picker draft lost its time");
+  selectValue("date","2027-01-01");
+  await buttons("Save scene").click();await Promise.resolve();
+  assert(savedScene.slots[1].countdown_target==="2027-01-01T08:15:30"&&!editor.dirty,"Fixed target did not save");
+  assert(targetPicker("date").value==="2027-01-01"&&targetPicker("time").value==="08:15:30","Saved target did not reload into selectors");
+  // The manual mode remains available for explicit offsets and DST ambiguity.
+  await buttons("Enter ISO date/time manually").click();
+  await field("ISO date/time").input("2027-02-30T00:00:00");
+  const invalidBefore=sceneWrites;await buttons("Save scene").click();
+  assert(sceneWrites===invalidBefore&&notice().textContent.includes("valid, unambiguous"),"Invalid countdown target reached server");
+  await field("ISO date/time").input("2027-01-01T00:00:00.123456+01:00");
+  await buttons("Save scene").click();await Promise.resolve();
+  assert(savedScene.slots[1].countdown_target==="2027-01-01T00:00:00.123456+01:00"&&!editor.dirty,"Explicit target did not save");
+  assert(targetPicker("date").value==="2027-01-01"&&targetPicker("time").value==="00:00:00","Explicit target wall time changed");
+  selectValue("time","00:00:00");
+  assert(!editor.dirty&&editor.draft.slots[1].countdown_target.endsWith(".123456+01:00"),"Picker initialization discarded fractional seconds or offset");
+  selectValue("date","2027-01-02");
+  assert(editor.draft.slots[1].countdown_target==="2027-01-02T00:00:00.123456+01:00","Date edit discarded fractional seconds or offset");
+  selectValue("time","02:00:00");
+  assert(editor.draft.slots[1].countdown_target==="2027-01-02T02:00:00+01:00","Time edit discarded the explicit offset");
+  // Unavailable native components leave the ISO entry usable.
+  selectorAvailable=false;editor.render();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert(field("ISO date/time").value==="2027-01-02T02:00:00+01:00"&&buttons("Retry native picker"),"Missing native selector left target inaccessible");
+  selectorAvailable=true;await buttons("Retry native picker").click();await Promise.resolve();
+  assert(targetPicker("date").value==="2027-01-02"&&targetPicker("time").value==="02:00:00","Retry changed countdown target");
+  await field("Widget type","select").change("disabled");
+  assert(!("countdown_source" in editor.draft.slots[1]),"Countdown fields leaked into non-countdown widget");
   editor.content.replaceChildren();editor.view="sources";
   const existing={id:"source-id",name:"API",url:"https://example.com/data",format:"json",interval:300,has_headers:true,status:"OK",fields:[{id:"field-id",name:"Value",type:"number",path:"value",unit:"W",value:42,entity_id:"sensor.orbdeck_api_value"}]};
   let snapshot={revision:"r1",sources:[existing]},saved=null,testResult={status:"OK",paths:[{path:"value",type:"number"}],values:[{name:"Value",value:42}]};

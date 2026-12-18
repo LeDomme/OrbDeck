@@ -62,6 +62,36 @@ def plan(document, current, *, devices=None, entity_ids=None, occupied=(), looku
 
 
 class BundleTest(unittest.TestCase):
+    def test_countdown_v4_roundtrip_and_remap(self):
+        current = fixture()
+        slots = current["scenes"]["default"]["slots"]
+        for i, cfg in enumerate([
+            {"countdown_source": "timer", "entity_id": "timer.kitchen"},
+            {"countdown_source": "timestamp", "entity_id": "sensor.next"},
+            {"countdown_source": "duration", "entity_id": API_ENTITY, "countdown_unit": "minutes"},
+            {"countdown_source": "target", "countdown_target": "2027-01-01T00:00:00Z"},
+        ], 1):
+            slots[str(i)] = options.normalize_slot({"kind": "countdown", **cfg})[0]
+        current["rotations"]["rotation"]["steps"][0]["condition"] = {
+            "entity_id": "sensor.next", "operator": "gt", "value": 2}
+        doc = portable(current)
+        self.assertEqual(doc["version"], 4)
+        self.assertEqual(bundles.parse_bundle(json.dumps(doc)), doc)
+        for version in (1, 2, 3):
+            with self.assertRaises(ValueError):
+                bundles.parse_bundle(json.dumps({**doc, "version": version}))
+        result, preview = plan(doc, empty(), entities={"timer.kitchen": "timer.office", "sensor.next": "sensor.target"})
+        target = next(scene for key, scene in result["scenes"].items() if key != "default")["slots"]
+        self.assertEqual(target["1"]["entity_id"], "timer.office")
+        self.assertEqual(target["2"]["entity_id"], "sensor.target")
+        self.assertEqual(target["3"]["entity_id"], result["api_entity_ids"][F])
+        self.assertEqual(target["4"]["entity_id"], "")
+        self.assertEqual(target["4"]["countdown_target"], "2027-01-01T00:00:00Z")
+        self.assertEqual({r["from"] for r in preview["entities"]}, {"timer.kitchen", "sensor.next", API_ENTITY})
+        with self.assertRaises(ValueError):
+            plan(doc, empty(), entities={"timer.kitchen": "sensor.wrong"})
+        self.assertEqual(bundles.export_bundle(result, {}, result["api_entity_ids"])["version"], 4)
+
     def test_roundtrip_existing_configuration_no_changes_or_secrets(self):
         current = fixture()
         original = deepcopy(current)
@@ -219,7 +249,7 @@ class BundleTest(unittest.TestCase):
     def test_strict_validation_rejects_malformed_documents(self):
         good = portable()
         for raw in ("{", "[]", " " * (bundles.MAX_BYTES + 1), '{"version":1,"version":1}',
-                    json.dumps({**good, "version": True}), json.dumps({**good, "version": 4}),
+                    json.dumps({**good, "version": True}), json.dumps({**good, "version": 5}),
                     json.dumps({**good, "unexpected": True})):
             with self.subTest(raw=raw[:30]), self.assertRaises(ValueError):
                 bundles.parse_bundle(raw)

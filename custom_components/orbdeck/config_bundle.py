@@ -16,7 +16,8 @@ from .scenes import MAX_SCENES
 from .source_data import MAX_SOURCES, normalize_source
 
 FORMAT = "orbdeck.configuration"
-VERSION = 3
+VERSION = 4
+RANGE_VERSION = 3
 CONDITION_VERSION = 2
 LEGACY_VERSION = 1
 MAX_BYTES = 2 * 1024 * 1024
@@ -70,10 +71,13 @@ def _digest(value):
 
 
 def _slot_form(slot):
-    _object(slot, set(_FORM), "Invalid widget fields.")
+    form = slot_form_values({"kind": "countdown"}) if isinstance(slot, dict) and slot.get("kind") == "countdown" else _FORM
+    _object(slot, set(form), "Invalid widget fields.")
+    if slot["kind"] == "countdown" and slot["countdown_source"] == "target":
+        _require(slot["entity_id"] == "", "Fixed countdowns cannot reference entities.")
     # Validate inactive fields too; never silently accept extra nested data or
     # non-finite numbers in a portable document.
-    for key, default in _FORM.items():
+    for key, default in form.items():
         value = slot[key]
         if isinstance(default, str):
             _require(isinstance(value, str) and len(value) <= 255, "Invalid widget text.")
@@ -150,8 +154,10 @@ def export_bundle(data, devices, entity_ids):
     rotations = data.get("rotations", {})
     # Retain version-1 portability when no conditional steps are present.
     conditions = [step["condition"] for r in rotations.values() for step in r["steps"] if "condition" in step]
-    version = (VERSION if any(isinstance(c, dict) and (c.get("operator") == "range" or "attribute" in c) for c in conditions)
+    version = (RANGE_VERSION if any(isinstance(c, dict) and (c.get("operator") == "range" or "attribute" in c) for c in conditions)
                else CONDITION_VERSION if conditions else LEGACY_VERSION)
+    if any(slot.get("kind") == "countdown" for scene in data["scenes"].values() for slot in scene["slots"].values()):
+        version = VERSION
     result = {
         "format": FORMAT, "version": version,
         "scenes": {key: {"name": scene["name"], "slots": {
@@ -180,13 +186,14 @@ def parse_bundle(raw):
         _object(bundle, {"format", "version", "scenes", "rotations", "sources", "devices"},
                 "Invalid OrbDeck configuration file.")
         _require(bundle["format"] == FORMAT and type(bundle["version"]) is int
-                 and bundle["version"] in (LEGACY_VERSION, CONDITION_VERSION, VERSION), "Unsupported configuration format or version.")
+                 and bundle["version"] in (LEGACY_VERSION, CONDITION_VERSION, RANGE_VERSION, VERSION), "Unsupported configuration format or version.")
         scenes = bundle["scenes"]
         _require(isinstance(scenes, dict) and 1 <= len(scenes) <= MAX_SCENES, "Invalid scene count.")
         names = set()
         for key, scene in scenes.items():
             _require(_identifier(key), "Invalid scene identity.")
             normalized = _scene(key, scene)
+            _require(bundle["version"] >= VERSION or all(slot.get("kind") != "countdown" for slot in normalized["slots"].values()), "Countdown widgets require configuration version 4.")
             _require(normalized["name"].casefold() not in names, "Duplicate scene name.")
             names.add(normalized["name"].casefold())
         rotations = bundle["rotations"]
@@ -202,7 +209,7 @@ def parse_bundle(raw):
             _require(not error and all(type(step["duration"]) is int
                      and ("condition" not in step or (
                          bundle["version"] >= CONDITION_VERSION and (
-                             bundle["version"] == VERSION or (
+                             bundle["version"] >= RANGE_VERSION or (
                                  step["condition"]["operator"] != "range" and "attribute" not in step["condition"]
                              )
                          )

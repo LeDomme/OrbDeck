@@ -1,9 +1,28 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.6 — Consistent Data Sources selection (candidate)
+## 1.0.0-beta.9 — Countdown picker alignment and scene selection (candidate)
+
+- Align native fixed countdown date and time inputs under matching external labels; wrap on narrow screens.
+- Start the Scenes tab without selecting an existing configured scene, retain scene/orb selection when switching tabs, and open the untouched empty Default scene immediately for first-time setup. Confirm discard of unsaved drafts before leaving; do not activate or change any device scene.
+- Companion-only update. Manual validation and visual owner acceptance pending.
+
+## 1.0.0-beta.8 — Countdown and widget selection usability
+
+- Use Home Assistant's native date and time selectors for fixed countdown targets. Preserve explicit UTC offsets and existing saved values; retain manual ISO input for advanced use and unavailable native selectors.
+- Alphabetize widget type names within their categories, keeping Disabled first; physical orb ordering and stable kind IDs are unchanged.
+- Companion-only update. No storage/protocol/firmware changes; manual validation passed. Owner requested picker alignment and consistent Scenes selection in the follow-up.
+
+## 1.0.0-beta.7 — Standalone Countdown widget
+
+- Add four countdown sources: HA timer, timestamp entity, fixed ISO date/time and numeric remaining duration with explicit units (#23). Handle paused, idle, elapsed, invalid and unavailable states; use HA timezone for naive dates and reject ambiguous times.
+- Reuse the sensor renderer and existing scene transport; update time-derived regular slots about once per second with deduplication. Notification scenes retain the existing heartbeat. No firmware changes.
+- Add native configuration, Designer live preview, scene file v2 and full configuration v4 only when countdown widgets are present. Older files remain supported. Remove countdown widgets or restore a matching backup before downgrade.
+- Reject ISO 24:00 and overflowing time components explicitly, consistent with the Designer across Python versions. The initial CI exposed a datetime parsing difference; [repeat manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50354409516) passed and the owner reported functionality working, with the editor refinements above requested.
+
+## 1.0.0-beta.6 — Consistent Data Sources selection
 
 - Match the Rotation tab: start Data Sources with no selection, retain the last saved source across Designer tab changes, and clear the selection when the source is deleted or no longer exists. New/duplicate drafts still require explicit save or discard; no automatic API requests or changes.
-- No backend or firmware changes. Local regression passed; manual validation and practical HA acceptance pending.
+- No backend or firmware changes. Host regression, [manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50348655830), Gitleaks and CodeQL passed. Owner confirmed the selection behavior; PR #48 merged and #22 closed.
 
 ## 1.0.0-beta.5 — Rotation usability follow-up
 

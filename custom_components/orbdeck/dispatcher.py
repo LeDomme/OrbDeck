@@ -23,6 +23,7 @@ from .history import async_graph_history
 from .weather import async_daily_forecast, FORECAST_LABELS
 from .date_widget import date_fields, month_fields
 from .analog_widget import clock_payload
+from .countdown_widget import countdown_fields
 from .calendar_widget import calendar_fields, async_calendar_view
 from .styles import resolve_style
 from .colors import legacy_color
@@ -74,6 +75,7 @@ class OrbDeckDispatcher:
         self._stopped = False
         self._unsubscribe = None
         self._unsubscribe_states = None
+        self._unsubscribe_countdown = None
         self._cancel_batch = None
         self._flushing_events = False
         self._pending_slots = set()
@@ -176,6 +178,33 @@ class OrbDeckDispatcher:
             self._unsubscribe_states = async_track_state_change_event(
                 self.hass, list(self._entity_slots), self._state_changed
             )
+
+        if self._unsubscribe_countdown is not None:
+            self._unsubscribe_countdown()
+            self._unsubscribe_countdown = None
+        if self._unsubscribe is not None and self._countdown_slots():
+            self._unsubscribe_countdown = async_track_time_interval(
+                self.hass, self._countdown_tick, timedelta(seconds=1)
+            )
+
+    def _countdown_slots(self):
+        return {int(i) for i, cfg in self.slots.items()
+                if cfg.get("kind") == "countdown" and cfg.get("countdown_source") != "duration"}
+
+    async def _countdown_tick(self, now):
+        """Refresh only time-derived values; normal heartbeat renews all leases."""
+        if self._stopped or self._lock.locked() or self._had_error:
+            return
+        try:
+            async with self._lock:
+                if self._stopped or self.rotation_pending or self.rotation_waiting or (
+                    self.rotation_active and self.rotation_index is not None
+                    and self.rotation[self.rotation_index]["scene_id"] == CLOCK_STEP
+                ) or not self.available():
+                    return
+                await self._refresh(slots=self._countdown_slots(), query_history=False, force=False)
+        except HomeAssistantError as err:
+            self._report_error(err)
 
     @callback
     def _bind_scene(self, scene_id, force=False):
@@ -499,6 +528,9 @@ class OrbDeckDispatcher:
         if self._unsubscribe_states is not None:
             self._unsubscribe_states()
             self._unsubscribe_states = None
+        if self._unsubscribe_countdown is not None:
+            self._unsubscribe_countdown()
+            self._unsubscribe_countdown = None
         if self._cancel_batch is not None:
             self._cancel_batch()
             self._cancel_batch = None
@@ -636,6 +668,26 @@ class OrbDeckDispatcher:
                     self._cleared.add(slot)
                     self._sent.pop(slot, None)
                 self._reset_slots.discard(slot)
+                continue
+            if cfg["kind"] == "countdown":
+                entity = cfg.get("entity_id")
+                fields = countdown_fields(cfg, self.hass.states.get(entity) if entity else None,
+                                          getattr(self.hass.config, "time_zone", "UTC"))
+                if fields is None:
+                    if self.supports_extended_widgets():
+                        await send("set_empty_widget", {"slot": slot, "mode": "no_data",
+                                   "empty_text": "", "ttl_s": TTL_SECONDS})
+                    elif slot not in self._cleared:
+                        await clear(slot)
+                        self._cleared.add(slot)
+                        self._sent.pop(slot, None)
+                    continue
+                self._cleared.discard(slot)
+                color = cfg.get("color", "teal")
+                if not self.supports_extended_widgets():
+                    color = legacy_color(color)
+                await send("set_widget_style", {"slot": slot, "kind": "sensor", **fields,
+                           "color": color, "progress": -1, "ttl_s": TTL_SECONDS})
                 continue
             if cfg["kind"] == "analog":
                 fields = clock_payload(cfg, getattr(self.hass.config, "time_zone", "UTC"))

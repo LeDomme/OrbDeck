@@ -53,6 +53,51 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.dispatcher = self.mod.OrbDeckDispatcher(hass, entry)
         self.dispatcher._call = AsyncMock()
 
+    async def test_countdown_delivery_and_targeted_ticks(self):
+        d = self.dispatcher
+        d.hass.config = types.SimpleNamespace(time_zone="UTC")
+        self.state.state = "paused"
+        self.state.attributes = {"remaining": "0:01:30"}
+        timer = {"kind": "countdown", "countdown_source": "timer", "entity_id": "timer.test"}
+        duration = {"kind": "countdown", "countdown_source": "duration", "entity_id": "sensor.duration"}
+        d.slots = {"1": timer, "2": duration}
+        await d._countdown_tick(None)
+        action, payload = d._call.await_args.args
+        self.assertEqual((action, payload["slot"], payload["kind"], payload["value"], payload["unit"]),
+                         ("set_widget_style", 1, "sensor", "00:01:30", "PAUSED"))
+        await d._countdown_tick(None)
+        self.assertEqual(d._call.await_count, 1)
+        self.state.state = "idle"
+        await d._countdown_tick(None)
+        self.assertEqual(d._call.await_args.args[1]["value"], "IDLE")
+        self.state.state = "unavailable"
+        await d._countdown_tick(None)
+        self.assertEqual(d._call.await_args.args[0], "set_empty_widget")
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual(d._scene_payload(batch, 20)["widget_kinds"][:2], ["empty:no_data"] * 2)
+        d.slots = {"2": duration}
+        self.assertEqual(d._countdown_slots(), set())
+
+    async def test_countdown_tick_subscription_lifecycle(self):
+        d = self.dispatcher
+        d.slots = {"1": {"kind": "countdown", "countdown_source": "target", "countdown_target": "2027-01-01T00:00:00Z"}}
+        callbacks = []
+        def subscribe(*args):
+            cancel = Mock()
+            callbacks.append((args, cancel))
+            return cancel
+        with patch.object(self.mod, "async_track_time_interval", side_effect=subscribe):
+            d.start()
+            self.assertEqual(len(callbacks), 2)
+            self.assertEqual(callbacks[1][0][2].total_seconds(), 1)
+            d.slots = {"1": {"kind": "countdown", "countdown_source": "duration", "entity_id": "sensor.test"}}
+            d._subscribe_scene()
+            callbacks[1][1].assert_called_once()
+            self.assertEqual(len(callbacks), 2)
+            await d.stop()
+            callbacks[0][1].assert_called_once()
+
     async def test_large_value_delivery(self):
         d = self.dispatcher
         d.slots = {"1": {"kind": "large", "entity_id": "sensor.test", "color": "teal"}}

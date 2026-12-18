@@ -168,7 +168,7 @@ class EditorTest(unittest.TestCase):
         for raw in ("{", "[]", " " * 65537, '{"version":1,"version":2}'):
             with self.assertRaises(ValueError):
                 editor.import_scene_draft({}, raw)
-        for version in (2, True, 1.0):
+        for version in (3, True, 1.0):
             with self.assertRaises(ValueError):
                 editor.import_scene_draft({}, json.dumps({**payload, "version": version}))
         bad = deepcopy(payload)

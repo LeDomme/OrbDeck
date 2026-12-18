@@ -21,9 +21,9 @@ const ring=Array.from(cpp.match(/static constexpr int16_t ring\[\]\[2\] = \{(.*?
 assert.deepEqual(json("PIXEL_FONT"),font);
 const widgetGroups=json("WIDGET_GROUPS");
 assert.deepEqual(widgetGroups.map(([name])=>name),["","Values & status","Data visualization","Time & environment","Multi-Orb"]);
-assert.deepEqual(json("KINDS"),["disabled","sensor","large","status","text","gauge","progress","graph","date","calendar","weather","analog","span_value","span_text","span_progress","span_graph"]);
+assert.deepEqual(json("KINDS"),["disabled","sensor","large","status","text","gauge","progress","graph","date","calendar","weather","analog","countdown","span_value","span_text","span_progress","span_graph"]);
 assert.deepEqual([...json("KINDS")].sort(),Object.keys(json("KIND_NAMES")).sort());
-assert.equal(new Set(json("KINDS")).size,16);
+assert.equal(new Set(json("KINDS")).size,17);
 assert.equal(run('KIND_NAMES.text'),"Text");
 assert.equal(run('KIND_NAMES.analog'),"Analog Clock");
 assert.deepEqual(json('analogPoint(180,100)'),[220,120]);
@@ -282,9 +282,9 @@ console.log("Rotation step ordering tests passed.");
  const editor=Object.create(run("OrbDeckEditor.prototype"));
  const scene={id:"test",name:"Test",slots:{}};
  editor.ws=async()=>({scenes:[scene],revision:"rev"});
- editor.open=(s,slot)=>{editor.selectedSlot=slot;};editor.render=()=>{};editor.status=()=>{};
+ editor.open=(s,slot)=>{editor.draft=s;editor.selectedSlot=slot;};editor.render=()=>{};editor.status=()=>{};
  await editor.load("test",4);assert.equal(editor.selectedSlot,4);
- await editor.load("missing",4);assert.equal(editor.selectedSlot,1);
+ await editor.load("missing",4);assert.equal(editor.selectedSlot,1);assert.equal(editor.draft,null);
  await editor.load("test");assert.equal(editor.selectedSlot,1);
  console.log("Editor selection restoration tests passed.");
 })().catch(err=>{console.error(err);process.exitCode=1;});
@@ -355,3 +355,20 @@ console.log("Rotation step ordering tests passed.");
  assert.equal(preview.display(next,{state:"unavailable"},"UTC").empty,"NO DATA");
  console.log("Calendar preview deduplication and stale response tests passed.");
 })().catch(err=>{console.error(err);process.exitCode=1;});
+assert.equal(run('KIND_NAMES.countdown'),"Countdown");
+assert.equal(JSON.parse(run('sceneFile({name:"Countdown",slots:{"1":{kind:"countdown"}}})')).version,2);
+assert.equal(run('countdownTarget("2026-12-18T13:02:30","Europe/Berlin")'),run('countdownTarget("2026-12-18T12:02:30Z","UTC")'));
+for(const target of ["2026-03-29T02:30:00","2026-10-25T02:30:00","2026-02-30T00:00:00","2026-12-18T24:00","2026-12-18T00:00:00+00:99"]){
+  assert.equal(run('countdownTarget('+JSON.stringify(target)+',"Europe/Berlin")'),null);
+}
+assert.deepEqual(json('countdownDisplay({countdown_source:"timer",entity_id:"timer.test"},{state:"paused",attributes:{friendly_name:"Test timer",remaining:"0:02:30"}},"UTC")'),{label:"TEST TIMER",value:"00:02:30",unit:"PAUSED",color:"#35d6ca"});
+assert.equal(run('countdownDisplay({countdown_source:"timer"},{state:"idle"},"UTC").value'),"IDLE");
+assert.equal(run('countdownDisplay({countdown_source:"timer"},{state:"active",attributes:{finishes_at:"2026-12-18T12:01:01Z"}},"UTC",new Date("2026-12-18T12:00:00Z")).value'),"00:01:01");
+assert.equal(run('countdownDisplay({countdown_source:"target",countdown_target:"2026-12-18T11:00:00Z"},null,"UTC",new Date("2026-12-18T12:00:00Z")).value'),"DONE");
+assert.equal(run('countdownDisplay({countdown_source:"duration",countdown_unit:"minutes"},{state:"1.5"},"UTC").value'),"00:01:30");
+for(const invalid of ["NaN","-1","unknown","0xff","1_000",""]){
+  assert.equal(run('countdownDisplay({countdown_source:"duration"},{state:'+JSON.stringify(invalid)+'},"UTC").empty'),"NO DATA");
+}
+for(const [seconds,expected] of [[0,"DONE"],[0.1,"00:00:01"],[86399,"23:59:59"],[86400,"1D 0H"],[999*86400+86399,"1000D"],[999999*86400,"999999D"],[1000000*86400,null]]){
+  assert.equal(run('countdownFormat('+seconds+')'),expected);
+}

@@ -58,7 +58,10 @@
               "empty_text": "Custom text (max. 8 characters)",
               "date_view": "Date view",
               "calendar_view": "Calendar view",
-              "calendar_period": "Calendar period"
+              "calendar_period": "Calendar period",
+              "countdown_source": "Countdown source",
+              "countdown_target": "Target date/time (ISO, optional offset)",
+              "countdown_unit": "Remaining duration unit"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -91,7 +94,10 @@
               "empty_text": "Custom text (max. 8 characters)",
               "date_view": "Date view",
               "calendar_view": "Calendar view",
-              "calendar_period": "Calendar period"
+              "calendar_period": "Calendar period",
+              "countdown_source": "Countdown source",
+              "countdown_target": "Target date/time (ISO, optional offset)",
+              "countdown_unit": "Remaining duration unit"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -124,7 +130,10 @@
               "empty_text": "Custom text (max. 8 characters)",
               "date_view": "Date view",
               "calendar_view": "Calendar view",
-              "calendar_period": "Calendar period"
+              "calendar_period": "Calendar period",
+              "countdown_source": "Countdown source",
+              "countdown_target": "Target date/time (ISO, optional offset)",
+              "countdown_unit": "Remaining duration unit"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -157,7 +166,10 @@
               "empty_text": "Custom text (max. 8 characters)",
               "date_view": "Date view",
               "calendar_view": "Calendar view",
-              "calendar_period": "Calendar period"
+              "calendar_period": "Calendar period",
+              "countdown_source": "Countdown source",
+              "countdown_target": "Target date/time (ISO, optional offset)",
+              "countdown_unit": "Remaining duration unit"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -190,7 +202,10 @@
               "empty_text": "Custom text (max. 8 characters)",
               "date_view": "Date view",
               "calendar_view": "Calendar view",
-              "calendar_period": "Calendar period"
+              "calendar_period": "Calendar period",
+              "countdown_source": "Countdown source",
+              "countdown_target": "Target date/time (ISO, optional offset)",
+              "countdown_unit": "Remaining duration unit"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -266,7 +281,10 @@
       "invalid_rotation_duration": "Duration must be a whole number from 5 to 3600 seconds.",
       "invalid_empty_display": "Choose a valid display mode and 1–8 characters for custom text.",
       "invalid_color": "Invalid RGB color.",
-      "invalid_calendar_view": "Invalid calendar view or period."
+      "invalid_calendar_view": "Invalid calendar view or period.",
+      "invalid_countdown_settings": "Invalid countdown settings.",
+      "invalid_countdown_target": "Enter a valid ISO target date and time.",
+      "invalid_countdown_entity": "Select a valid entity for the chosen countdown source."
     },
     "abort": {
       "scene_limit": "At most 100 scenes in the shared library.",
@@ -325,7 +343,8 @@
         "span_text": "Multi-Orb Text",
         "span_value": "Multi-Orb Value",
         "span_graph": "Multi-Orb Graph",
-        "text": "Text"
+        "text": "Text",
+        "countdown": "Countdown"
       }
     },
     "color": {
@@ -398,6 +417,22 @@
         "today": "Today",
         "tomorrow": "Tomorrow",
         "week": "Next 7 days"
+      }
+    },
+    "countdown_source": {
+      "options": {
+        "timer": "Home Assistant timer",
+        "timestamp": "Timestamp entity",
+        "target": "Fixed target date/time",
+        "duration": "Remaining duration entity"
+      }
+    },
+    "countdown_unit": {
+      "options": {
+        "seconds": "Seconds",
+        "minutes": "Minutes",
+        "hours": "Hours",
+        "days": "Days"
       }
     }
   }

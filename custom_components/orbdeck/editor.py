@@ -20,7 +20,7 @@ from .rotation import CLOCK_STEP, MAX_STEPS, MIN_DURATION, MAX_DURATION
 from .options import slot_form_values
 from .catalog import get_catalog
 
-VERSION = "1.0.0-devices.1"
+VERSION = "1.0.0-beta.9"
 _LOGGER = logging.getLogger(__name__)
 
 

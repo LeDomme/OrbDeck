@@ -58,7 +58,10 @@
               "empty_text": "Eigener Text (max. 8 Zeichen)",
               "date_view": "Datumsansicht",
               "calendar_view": "Kalenderansicht",
-              "calendar_period": "Zeitraum"
+              "calendar_period": "Zeitraum",
+              "countdown_source": "Countdown-Quelle",
+              "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
+              "countdown_unit": "Zeiteinheit der Restdauer"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -91,7 +94,10 @@
               "empty_text": "Eigener Text (max. 8 Zeichen)",
               "date_view": "Datumsansicht",
               "calendar_view": "Kalenderansicht",
-              "calendar_period": "Zeitraum"
+              "calendar_period": "Zeitraum",
+              "countdown_source": "Countdown-Quelle",
+              "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
+              "countdown_unit": "Zeiteinheit der Restdauer"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -124,7 +130,10 @@
               "empty_text": "Eigener Text (max. 8 Zeichen)",
               "date_view": "Datumsansicht",
               "calendar_view": "Kalenderansicht",
-              "calendar_period": "Zeitraum"
+              "calendar_period": "Zeitraum",
+              "countdown_source": "Countdown-Quelle",
+              "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
+              "countdown_unit": "Zeiteinheit der Restdauer"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -157,7 +166,10 @@
               "empty_text": "Eigener Text (max. 8 Zeichen)",
               "date_view": "Datumsansicht",
               "calendar_view": "Kalenderansicht",
-              "calendar_period": "Zeitraum"
+              "calendar_period": "Zeitraum",
+              "countdown_source": "Countdown-Quelle",
+              "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
+              "countdown_unit": "Zeiteinheit der Restdauer"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -190,7 +202,10 @@
               "empty_text": "Eigener Text (max. 8 Zeichen)",
               "date_view": "Datumsansicht",
               "calendar_view": "Kalenderansicht",
-              "calendar_period": "Zeitraum"
+              "calendar_period": "Zeitraum",
+              "countdown_source": "Countdown-Quelle",
+              "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
+              "countdown_unit": "Zeiteinheit der Restdauer"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -266,7 +281,10 @@
       "invalid_rotation_duration": "Die Dauer muss eine ganze Zahl zwischen 5 und 3600 Sekunden sein.",
       "invalid_empty_display": "Wähle eine gültige Anzeige und bei eigenem Text 1–8 Zeichen.",
       "invalid_color": "Ungültige RGB-Farbe.",
-      "invalid_calendar_view": "Ungültige Kalenderansicht oder Zeitraum."
+      "invalid_calendar_view": "Ungültige Kalenderansicht oder Zeitraum.",
+      "invalid_countdown_settings": "Ungültige Countdown-Einstellungen.",
+      "invalid_countdown_target": "Gültigen ISO-Zielzeitpunkt eingeben.",
+      "invalid_countdown_entity": "Gültige Entität für die gewählte Quelle auswählen."
     },
     "abort": {
       "scene_limit": "Maximal 100 Szenen in der gemeinsamen Bibliothek.",
@@ -325,7 +343,8 @@
         "span_text": "Multi-Orb Text",
         "span_value": "Multi-Orb Value",
         "span_graph": "Multi-Orb Graph",
-        "text": "Text"
+        "text": "Text",
+        "countdown": "Countdown"
       }
     },
     "color": {
@@ -398,6 +417,22 @@
         "today": "Heute",
         "tomorrow": "Morgen",
         "week": "Nächste 7 Tage"
+      }
+    },
+    "countdown_source": {
+      "options": {
+        "timer": "Home-Assistant-Timer",
+        "timestamp": "Zeitstempel-Entität",
+        "target": "Fester Zielzeitpunkt",
+        "duration": "Restdauer-Entität"
+      }
+    },
+    "countdown_unit": {
+      "options": {
+        "seconds": "Sekunden",
+        "minutes": "Minuten",
+        "hours": "Stunden",
+        "days": "Tage"
       }
     }
   }
