@@ -375,6 +375,15 @@ class OrbDeckDispatcher:
                 raise HomeAssistantError("Unknown OrbDeck scene")
             await self._activate_scene_locked(scene_id)
 
+    async def activate_scene_id(self, scene_id):
+        """Activate an explicitly chosen stable ID, not an ambiguous display name."""
+        async with self._lock:
+            if self._stopped or not self.available():
+                raise HomeAssistantError("OrbDeck ESPHome actions are unavailable")
+            if scene_id not in self.scenes:
+                raise HomeAssistantError("Unknown OrbDeck scene")
+            await self._activate_scene_locked(scene_id)
+
     async def activate_scene(self):
         """Reapply the selected scene even when the select value is unchanged."""
         async with self._lock:

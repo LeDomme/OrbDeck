@@ -143,6 +143,49 @@ async function checkEditorViews(source){
   confirm=true;await buttons("Import configuration").click();
   assert(backupApply.confirm&&backupApply.token==="preview-2"&&backupApply.entities["sensor.old"]==="sensor.new"&&backupApply.devices.old==="new","Wrong import payload");
   assert(buttons("Import configuration").disabled&&notice().textContent.startsWith("Configuration imported"),"Import feedback missing");
-  return "Source/rotation/backup view smoke checks passed";
+  editor.content.replaceChildren();
+  let actionPayload=null;
+  const firstDevice={id:"one",title:"First Orb",status:"online",presentation:"Widgets",presentation_layer:"Override",scene_id:"office",companion_device_id:"comp-one",native_device_id:"hw-one",rotation_id:"loop",rotation_enabled:true,rotation_active:true,rotation_pending:false,rotation_step:"Office",step_number:1,total_steps:2,can_display:true,can_assign:true,loaded:true};
+  const secondDevice={id:"two",title:"Second Orb",status:"offline",presentation:null,scene_id:"default",companion_device_id:"comp-two",native_device_id:"hw-two",rotation_id:null,rotation_enabled:true,rotation_active:false,rotation_pending:true,step_number:null,total_steps:0,can_display:false,can_assign:true,loaded:true};
+  let deviceSnapshot={revision:"rot-r1",scenes:[{id:"office",name:"Office"},{id:"default",name:"Default"}],rotations:[{id:"loop",name:"Loop",steps:2}],devices:[firstDevice,secondDevice]},loadFails=false, delayedLoad=null;
+  editor.ws=async(type,data)=>{
+    if(type==="devices/load"){if(loadFails)throw Error("Offline backend");if(delayedLoad){const pending=delayedLoad;delayedLoad=null;return pending;}return deviceSnapshot;}
+    if(type==="devices/action"){
+      actionPayload=data;
+      deviceSnapshot={...deviceSnapshot,devices:deviceSnapshot.devices.map(d=>d.id===data.entry_id?{...d,scene_id:data.scene_id??d.scene_id,rotation_id:data.action==="assign_rotation"?data.rotation_id:d.rotation_id}:d)};
+      return deviceSnapshot;
+    }
+    throw Error("Unexpected request "+type);
+  };
+  await editor.openDevicesView();
+  try{
+    const card=name=>editor.content.all().find(n=>n.tag==="section"&&n.textContent.startsWith(name));
+    const control=(name,label)=>card(name).all().find(n=>n.tag==="button"&&n.textContent===label);
+    const select=(name,label)=>card(name).all().find(n=>n.tag==="label"&&n._text===label).children.find(n=>n.tag==="select");
+    assert(card("First Orb").textContent.includes("Widgets · Override"),"Actual presentation missing");
+    assert(card("Second Orb").textContent.includes("Pending restore"),"Pending status missing");
+    assert(control("Second Orb","Activate scene").disabled&&control("Second Orb","Start rotation").disabled,"Offline display actionable");
+    assert(!control("Second Orb","Stop rotation").disabled,"Pending stop must remain available");
+    await select("First Orb","Widget scene").change("default");
+    await control("First Orb","Activate scene").click();
+    assert(actionPayload.entry_id==="one"&&actionPayload.scene_id==="default"&&actionPayload.action==="activate_scene","Wrong scene target");
+    await select("Second Orb","Rotation").change("loop");
+    await control("Second Orb","Assign rotation").click();
+    assert(actionPayload.entry_id==="two"&&actionPayload.rotation_id==="loop"&&actionPayload.revision==="rot-r1","Wrong offline assignment target");
+    assert(card("First Orb").all().some(n=>n.tag==="a"&&n.href==="/config/devices/device/hw-one"),"Native settings link missing");
+    loadFails=true;await buttons("Refresh").click();
+    assert(control("First Orb","Activate scene").disabled,"Stale snapshot actions still enabled");
+    loadFails=false;await buttons("Refresh").click();
+    assert(!control("First Orb","Activate scene").disabled,"Refresh did not recover actions");
+    let finishPoll;
+    const oldSnapshot=deviceSnapshot;
+    delayedLoad=new Promise(resolve=>{finishPoll=resolve;});
+    const oldRefresh=buttons("Refresh").click();
+    await select("First Orb","Widget scene").change("office");
+    await control("First Orb","Activate scene").click();
+    finishPoll(oldSnapshot);await oldRefresh;
+    assert(card("First Orb").textContent.includes("Selected widget sceneOffice"),"Stale refresh overwrote action response");
+  }finally{clearInterval(editor.devicesTimer);}
+  return "Source/rotation/backup/devices view smoke checks passed";
 }
 checkEditorViews(fs.readFileSync(path.join(__dirname,"../custom_components/orbdeck/frontend/editor.js"),"utf8")).then(console.log).catch(err=>{console.error(err);process.exitCode=1;});

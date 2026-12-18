@@ -667,10 +667,11 @@ class OrbDeckEditor extends HTMLElement {
     this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
-  disconnectedCallback(){this.started=false;clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();}
+  disconnectedCallback(){this.started=false;clearInterval(this.devicesTimer);clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();}
   set narrow(value){this._narrow=value;if(this.menuButton)this.menuButton.narrow=value;}
   ws(type,data={}){return this._hass.callWS({type:"orbdeck/editor/"+type,...data});}
   build(){
+    clearInterval(this.devicesTimer);
     clearInterval(this.previewTimer);this.previewTimer=setInterval(()=>this.redraw(),15000);
     clearInterval(this.analogTimer);this.analogTimer=setInterval(()=>this.redrawAnalog(),1000);
     clearInterval(this.marqueeTimer);this.marqueeTimer=setInterval(()=>{if(this.view==="scenes"&&this.draft?.slots["1"]?.kind==="span_text")this.redrawMarquee();},250);
@@ -753,6 +754,15 @@ class OrbDeckEditor extends HTMLElement {
       .source-advanced{margin-top:18px;border-top:1px solid var(--divider-color);padding-top:14px}
       .source-advanced summary{cursor:pointer;font-size:13px;font-weight:500;margin-bottom:12px}
       .source-status{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+      .device-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start}
+      .device-grid .panel{margin:0}.device-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0 20px}
+      .device-fact{display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere;min-width:0}
+      .device-fact span:first-child{font-size:12px;color:var(--secondary-text-color)}
+      .device-state{font-size:13px;font-weight:600}.device-state.online{color:var(--success-color,#43a047)}
+      .device-state.offline{color:var(--secondary-text-color)}
+      .device-controls{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--divider-color);padding-top:14px;margin-top:14px}
+      .device-links{display:flex;flex-wrap:wrap;gap:14px;margin-top:16px;font-size:13px}
+      .device-links a{color:var(--primary-color)}
       .source-status .ok{color:var(--success-color,#43a047)}
       .source-preview-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
       .source-preview-value{padding:10px;border:1px solid var(--divider-color);border-radius:8px}
@@ -776,7 +786,8 @@ class OrbDeckEditor extends HTMLElement {
     this.rotationTab=this.button("Rotation",()=>this.switchView("rotation"));
     this.sourcesTab=this.button("Data Sources",()=>this.switchView("sources"));
     this.backupTab=this.button("Backup",()=>this.switchView("backup"));
-    nav.append(this.sceneTab,this.rotationTab,this.sourcesTab,this.backupTab);this.main.append(nav);this.updateNavigation();
+    this.devicesTab=this.button("Devices",()=>this.switchView("devices"));
+    nav.append(this.sceneTab,this.rotationTab,this.sourcesTab,this.devicesTab,this.backupTab);this.main.append(nav);this.updateNavigation();
     this.message=el("div","","hint");this.main.append(this.message);
     this.content=el("div");this.main.append(this.content);
     this.status("Loading OrbDeck…");
@@ -786,16 +797,18 @@ class OrbDeckEditor extends HTMLElement {
     this.rotationTab.setAttribute("aria-current",this.view==="rotation"?"page":"false");
     this.sourcesTab.setAttribute("aria-current",this.view==="sources"?"page":"false");
     this.backupTab.setAttribute("aria-current",this.view==="backup"?"page":"false");
+    this.devicesTab.setAttribute("aria-current",this.view==="devices"?"page":"false");
   }
   switchView(view){
     if(this.busy||view===this.view||this.shadowRoot.querySelector("dialog[open]"))return;
     if(this.view==="rotation"&&this.rotationLeave&&!this.rotationLeave())return;
     if(this.view==="sources"&&this.sourcesLeave&&!this.sourcesLeave())return;
-    this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
+    clearInterval(this.devicesTimer);this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
     this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;this.saveNotice=null;this.orbButtons=[];this.settingsPanel=null;
     this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();
-    if(view==="rotation"){this.status("Create reusable scene playlists. Assign and start rotations on the OrbDeck device page.");this.openRotationView();}
+    if(view==="rotation"){this.status("Create reusable scene playlists. Assign and start rotations in Devices or on the companion device page.");this.openRotationView();}
     else if(view==="sources"){this.status("Reusable API values become Home Assistant sensors.");this.openSourcesView();}
+    else if(view==="devices"){this.status("Manage each OrbDeck independently.");this.openDevicesView();}
     else if(view==="backup"){this.status("Export or merge the saved OrbDeck configuration.");this.openBackupView();}
     else if(this.draft){this.status(this.dirty?"Unsaved scene changes retained.":"Edit a scene, then save. Changes in this preview are not sent to the orbs.");this.render();}
     else this.load();
@@ -1174,7 +1187,7 @@ class OrbDeckEditor extends HTMLElement {
         const result=await this.ws("rotation/load");
         if(!body.isConnected)return;
         data=result;choose(preferred&&data.rotations.some(r=>r.id===preferred)?preferred:data.rotations[0]?.id);
-        this.status("Create reusable scene playlists. Assign and start rotations on the OrbDeck device page.");
+        this.status("Create reusable scene playlists. Assign and start rotations in Devices or on the companion device page.");
       }catch(e){setMessage(e.message||"Unable to load rotations.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
@@ -1229,7 +1242,7 @@ class OrbDeckEditor extends HTMLElement {
         const fields=el("div",undefined,"scene-fields");selection.panel.append(fields);
         const selector=this.selectControl([...data.rotations.map(r=>[r.id,r.name]),...(id===null?[["","New rotation"]]:[])],id??"",v=>{
           if(!discard()){selector.value=id??"";return;}
-          choose(v||null);this.status("Create reusable scene playlists. Assign and start rotations on the OrbDeck device page.");render();
+          choose(v||null);this.status("Create reusable scene playlists. Assign and start rotations in Devices or on the companion device page.");render();
         });
         this.field(fields,"Rotation",selector);
         this.field(fields,"Rotation name",this.input(name,v=>{name=v;changed();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Shared playlist name.");
@@ -1454,6 +1467,108 @@ class OrbDeckEditor extends HTMLElement {
       if(busy)for(const control of body.querySelectorAll("input,select,textarea,button"))control.disabled=true;
     };
     await load(null);
+  }
+  async openDevicesView(){
+    const body=el("div");this.content.replaceChildren(body);
+    let data=null,busy=false,polling=false,feedback=null,generation=0,stale=false;
+    const sceneDrafts=new Map(),rotationDrafts=new Map();
+    const statusNames={online:"Online",offline:"Unavailable",not_loaded:"Companion not loaded",unknown:"Connection unknown",ambiguous:"Conflicting device links"};
+    const update=async({manual=false}={})=>{
+      if(busy||polling||!body.isConnected)return;
+      // Do not change focused controls while the user is choosing an option.
+      const focused=this.shadowRoot?.activeElement;
+      if(!manual&&focused?.tagName==="SELECT")return;
+      polling=true;const requestGeneration=generation;
+      try{
+        const result=await this.ws("devices/load");
+        if(!body.isConnected||busy||generation!==requestGeneration)return;
+        const recovered=stale;
+        stale=false;
+        if(!data||JSON.stringify(data)!==JSON.stringify(result)||manual||recovered){
+          data=result;if(manual||recovered)feedback=null;render();
+        }
+      }catch(e){
+        if(!body.isConnected||busy||generation!==requestGeneration)return;
+        if(!stale||manual){stale=true;feedback={text:"Could not refresh device status: "+(e.message||String(e)),error:true};render();}
+      }finally{polling=false;}
+    };
+    const act=async(device,action,params={})=>{
+      if(busy||stale||!body.isConnected)return;
+      generation++;busy=true;this.busy=true;feedback=null;render();
+      try{
+        data=await this.ws("devices/action",{entry_id:device.id,action,...params});
+        if(action==="activate_scene")sceneDrafts.delete(device.id);
+        if(action==="assign_rotation")rotationDrafts.delete(device.id);
+        feedback={text:device.title+": "+({activate_scene:"Scene activated.",return_to_clock:"Base clock selected.",assign_rotation:"Rotation assigned.",start_rotation:"Rotation started.",stop_rotation:"Rotation stopped."})[action]};
+      }catch(e){
+        // Some commands can update local intent before a failed transport.
+        // Refresh actual state without converting the original error to success.
+        feedback={text:device.title+": "+(e.message||String(e)),error:true};
+        try{data=await this.ws("devices/load");}catch(_){stale=true;}
+      }finally{busy=false;this.busy=false;if(body.isConnected)render();}
+    };
+    const render=()=>{
+      body.replaceChildren();
+      const top=this.editorPanel("Devices");body.append(top.panel);
+      const refresh=this.button("Refresh",()=>update({manual:true}));refresh.disabled=busy;top.actions.append(refresh);
+      top.panel.append(el("p","Manage saved scenes and rotations on individual devices. Temporary notifications may still overlay the selected presentation. Native ESPHome controls remain on the device page.","helper"));
+      const notice=el("div","","save-notice");notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");this.renderFeedback(notice,feedback);top.panel.append(notice);
+      if(!data){top.panel.append(el("p",feedback?.error?"Unable to load devices.":"Loading devices…","helper"));return;}
+      if(!data.devices.length){top.panel.append(el("p","No OrbDeck companion devices configured. Add OrbDeck in Settings → Devices & services.","helper"));return;}
+      const grid=el("div",undefined,"device-grid");body.append(grid);
+      for(const device of data.devices){
+        const {panel,actions}=this.editorPanel(device.title);
+        actions.append(el("span",statusNames[device.status]||"Unknown","device-state "+device.status));grid.append(panel);
+        const facts=el("div",undefined,"device-facts");panel.append(facts);
+        const fact=(label,value)=>{const item=el("div",undefined,"device-fact");item.append(el("span",label),el("strong",value??"—"));facts.append(item);};
+        fact("Effective presentation",device.presentation?(device.presentation+(device.presentation_layer?" · "+device.presentation_layer:"")):"Not reported");
+        fact("Selected widget scene",data.scenes.find(s=>s.id===device.scene_id)?.name??"—");
+        fact("Assigned rotation",data.rotations.find(r=>r.id===device.rotation_id)?.name??"No rotation");
+        const rotationState=device.rotation_pending?"Pending restore":device.rotation_active?"Running":device.rotation_enabled?"Enabled":"Off";
+        fact("Rotation",rotationState+(device.rotation_active&&device.step_number!=null?" · "+device.step_number+"/"+device.total_steps:""));
+        if(device.rotation_step)fact("Current step",device.rotation_step);
+        if(!device.can_display)panel.append(el("p",device.can_assign===false?"Multiple native or companion devices share this OrbDeck link. Resolve the conflict before controlling it.":"Display controls are unavailable. You can still change its saved rotation assignment.","helper"));
+        const sceneControls=el("div",undefined,"device-controls");panel.append(sceneControls);
+        const sceneChoices=data.scenes.map(s=>[s.id,s.name]);
+        const selectedScene=sceneDrafts.get(device.id);
+        if(selectedScene&&!data.scenes.some(s=>s.id===selectedScene))sceneDrafts.delete(device.id);
+        const sceneValue=sceneDrafts.get(device.id)??device.scene_id??data.scenes[0]?.id??"";
+        const scenes=this.selectControl(sceneChoices,sceneValue,v=>sceneDrafts.set(device.id,v));
+        scenes.disabled=busy||stale||!device.can_display||!sceneChoices.length;
+        this.field(sceneControls,"Widget scene",scenes);
+        const sceneActions=el("div",undefined,"scene-actions");
+        const activate=this.button("Activate scene",()=>act(device,"activate_scene",{scene_id:scenes.value}),true);
+        activate.disabled=busy||stale||!device.can_display||!sceneValue;
+        const clock=this.button("Return to clock",()=>act(device,"return_to_clock"));clock.disabled=busy||stale||!device.can_display;
+        sceneActions.append(activate,clock);sceneControls.append(sceneActions);
+        const rotationControls=el("div",undefined,"device-controls");panel.append(rotationControls);
+        const cachedRotation=rotationDrafts.get(device.id);
+        if(cachedRotation&&!data.rotations.some(r=>r.id===cachedRotation))rotationDrafts.delete(device.id);
+        const selectedRotation=rotationDrafts.has(device.id)?rotationDrafts.get(device.id):(device.rotation_id??"");
+        const rotations=this.selectControl([["","No rotation"],...data.rotations.map(r=>[r.id,r.name])],selectedRotation,v=>{
+          rotationDrafts.set(device.id,v);assign.disabled=busy||stale||device.can_assign===false||v===(device.rotation_id??"");
+        });
+        rotations.disabled=busy||stale||device.can_assign===false;
+        this.field(rotationControls,"Rotation",rotations,"Changing the assigned playlist stops it if its effective steps change.");
+        const rotationActions=el("div",undefined,"scene-actions");
+        const assign=this.button("Assign rotation",()=>act(device,"assign_rotation",{rotation_id:rotations.value||null,revision:data.revision}));
+        assign.disabled=busy||stale||device.can_assign===false||selectedRotation===(device.rotation_id??"");
+        const start=this.button("Start rotation",()=>act(device,"start_rotation"),true);
+        start.disabled=busy||stale||!device.can_display||device.rotation_active||device.total_steps<2;
+        const stop=this.button("Stop rotation",()=>act(device,"stop_rotation"));
+        stop.disabled=busy||stale||device.can_assign===false||!device.loaded||!(device.rotation_active||device.rotation_enabled||device.rotation_pending);
+        rotationActions.append(assign,start,stop);rotationControls.append(rotationActions);
+        if(device.total_steps<2)rotationControls.append(el("p","Assign a saved rotation with at least two steps to start it.","helper"));
+        const links=el("div",undefined,"device-links");
+        for(const [id,title] of [[device.companion_device_id,"Companion settings"],[device.native_device_id,"ESPHome controls / diagnostics"]]){
+          if(!id)continue;
+          const link=el("a",title);link.href="/config/devices/device/"+encodeURIComponent(id);links.append(link);
+        }
+        panel.append(links);
+      }
+    };
+    render();await update({manual:true});
+    if(body.isConnected)this.devicesTimer=setInterval(()=>update(),5000);
   }
   openBackupView(){
     const body=el("div");this.content.replaceChildren(body);

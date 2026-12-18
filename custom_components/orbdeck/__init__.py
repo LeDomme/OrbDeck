@@ -11,6 +11,7 @@ from .notification_services import async_setup_notification_services
 from .source_registry import SOURCES_KEY, SourceRegistry
 from .source_websocket import register_source_commands
 from .bundle_websocket import register_bundle_commands
+from .devices_websocket import register_device_commands
 
 PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SWITCH]
 
@@ -26,6 +27,7 @@ async def async_setup(hass, config):
     async_setup_notification_services(hass, catalog)
     register_source_commands(hass)
     register_bundle_commands(hass)
+    register_device_commands(hass)
     await async_load_platform(hass, Platform.SENSOR, "orbdeck", {"api_sources": True}, config)
     return True
 

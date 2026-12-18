@@ -10,22 +10,22 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v1.0.0-beta.1, a companion-only prerelease for testing configuration backup and import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
+> **Version:** This guide covers v1.0.0-beta.2, a companion-only prerelease candidate for testing the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
 
 ## Features
 
 - Six clock styles: Digital, Digital Glow, Nixie, Nixie HD, VFD and Retro LED.
 - Five individually configurable displays, or one large layout across all five.
 - Live Home Assistant values, graphs, weather, dates, calendars and analog clocks.
-- A visual designer with a live preview, entity picker and color controls.
+- A visual designer with a live preview, entity picker and color controls. The v1.0.0-beta.2 candidate adds a Devices tab for independent scene and rotation control.
 - Saved scenes and repeating playlists, with temporary notifications from automations.
 - Reusable public web API data sources that appear as Home Assistant sensors.
-- Portable single-scene files; complete saved-configuration backup and merge are available in v1.0.0-beta.1.
+- Portable single-scene files; complete saved-configuration backup and merge are available from v1.0.0-beta.1.
 - Adjustable brightness, automatic night mode and configurable physical buttons.
 
 ### Complete configuration backup (development preview)
 
-In v1.0.0-beta.1, open **OrbDeck Designer → Backup → Download configuration** to save all scenes, named rotations, API source definitions and device rotation assignments in one JSON file. To restore, choose the file, review the entity and device mappings, and confirm **Import configuration**. Existing conflicting items are kept as copies; protected API sources require their HTTP headers to be entered again if not already present on the destination.
+In v1.0.0 beta versions, open **OrbDeck Designer → Backup → Download configuration** to save all scenes, named rotations, API source definitions and device rotation assignments in one JSON file. To restore, choose the file, review the entity and device mappings, and confirm **Import configuration**. Existing conflicting items are kept as copies; protected API sources require their HTTP headers to be entered again if not already present on the destination.
 
 This is not a full Home Assistant or ESPHome backup. It does not contain HTTP headers, Wi-Fi/API/OTA credentials, active rotation settings, current device presentation or live values. Keep a separate HA backup, and review private entity IDs, API URLs and scene text before sharing. See the [configuration backup guide](docs/home-assistant.md#back-up-and-import-the-complete-configuration-development-preview). This feature is not in published v0.6.1.
 
@@ -96,7 +96,7 @@ A scene is a saved layout for all five displays.
 3. Click the first round preview. Choose **Sensor**, select a temperature sensor from Home Assistant and pick a color.
 4. Repeat for the other displays, or set unused displays to **Disabled**.
 5. Click **Save scene**.
-6. Open the OrbDeck companion device in **Settings → Devices & services**. Choose Office in **Widget scene**, or press **Activate scene** if Office is already selected.
+6. In the beta.2 candidate, open **OrbDeck Designer → Devices**, select Office on the appropriate device and press **Activate scene**. The existing controls in **Settings → Devices & services → OrbDeck companion** also work.
 
 The preview does not change the physical displays until you activate a saved layout. Use **Return to clock** to go back to the clock and stop any rotation.
 
@@ -125,6 +125,14 @@ The three buttons change brightness (left/right) and clock face (middle) by defa
 
 See [clock controls](docs/home-assistant.md#clock-and-physical-buttons) for the full settings and display diagnostics.
 
+## Manage devices (v1.0.0-beta.2 candidate)
+
+Open **OrbDeck Designer → Devices** for an overview of your configured OrbDecks. Each card shows connection status, the native effective presentation when reported, the selected widget scene and rotation status. The cards refresh while this tab is open.
+
+Select a scene and click **Activate scene**, or choose a saved playlist and click **Assign rotation** and **Start rotation**. **Return to clock** stops the normal rotation; **Stop rotation** also cancels a pending restart. Offline devices retain their assignments but cannot activate a display until connected.
+
+Use **ESPHome controls / diagnostics** for native hardware settings such as brightness and clock face, and **Companion settings** for integration controls. See the [device management guide](docs/home-assistant.md#manage-devices-v100-beta2-candidate). This feature is not in published stable v0.6.1 or beta.1.
+
 ## Scene rotation
 
 A rotation is a playlist of saved scenes and clock views.
@@ -132,7 +140,7 @@ A rotation is a playlist of saved scenes and clock views.
 1. Open **OrbDeck Designer → Rotation**.
 2. Create a rotation and add at least two steps, for example Clock for 120 seconds and Office for 30 seconds.
 3. Save the rotation.
-4. On the OrbDeck companion device page, choose it in **Rotation** and turn on **Scene rotation**.
+4. Open **OrbDeck Designer → Devices** (beta.2), choose the playlist on the desired device, press **Assign rotation**, then **Start rotation**. Alternatively use the existing Rotation and Scene rotation controls on its companion device page.
 
 The playlist repeats automatically. Turn the switch off to return to the clock. When changing a playlist, enable its rotation again; the previous activation is not reused after a restart. Temporary notifications do not stop the rotation.
 
