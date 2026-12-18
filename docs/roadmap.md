@@ -132,13 +132,20 @@ Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work t
 - [x] [Manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50185117442) succeeded on implementation commit `58303ad`: Gitleaks, all host regressions and ESPHome config validation. Complete firmware compilation and OTA partition check intentionally skipped. Prepare `v1.0.0-beta.1` using the same implementation with companion version metadata `1.0.0b1` and updated documentation only; stable firmware and published stable companion remain unchanged.
 - [x] Owner accepted v1.0.0-beta.1 on 2026-12-18: complete export, identical imports cause no changes, deletion and restoration of missing scenes/rotations/API definitions, existing items preserved, correct device assignments, persistence after restart. Host coverage verifies stale previews, collision remapping, write failure, protected-source credential re-entry and single-scene compatibility; separate physical tests of cross-instance mapping, protected-source re-entry and preview cancellation were not explicitly reported. Continue with #20.
 
-### Feature #20 implementation (v1.0.0-beta.2 candidate)
+### Feature #20 implementation (v1.0.0-beta.2, accepted)
 
 - [x] Add an administrator-only Devices tab with per-entry status, actual native scene/layer diagnostics if available, selected scene, rotation status and step. Use exact prefix/verified MAC and scoped registry lookups; distinguish offline/unloaded/unknown/ambiguous status.
 - [x] Control one companion via existing locked dispatch and catalog assignment paths; preserve stable scene IDs, guard stale assignment revisions, support cancelling pending rotations offline, and link native hardware controls without duplicating them.
 - [x] Local host tests passed: 152 Python tests (nine new regressions), three frontend programs and ten C++ host programs; includes independent device actions, connection/presentation states, ambiguous link rejection, offline control boundaries, stale/removed devices and frontend feedback. Companion-only candidate; firmware unchanged.
-- [ ] Manual validation workflow including secret scan and ESPHome config validation on the beta.2 candidate. Full compilation intentionally deferred until firmware changes.
-- [ ] Owner HA acceptance on both devices: verify status and native links, activate different scenes, assign and start/stop independent playlists, return to clock, check offline card and reconnect, and confirm notifications and existing device controls remain usable. Keep #20 open until accepted.
+- [x] [Manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50190481449) and CodeQL passed on the exact beta.2 commit `c6d24301cfae381893518941a09ffa2631da24a4`. Secret scan and ESPHome config validation passed; full compilation intentionally skipped because firmware is unchanged.
+- [x] Owner accepted the beta.2 checklist on 2026-12-18, explicitly confirming independent scene/rotation control and offline detection along with the two-device dashboard. PR #46 merged; #20 closed. No firmware changes.
+
+### Feature #21 implementation (v1.0.0-beta.3 candidate)
+
+- [x] Swap complete independent scene-slot configurations and editor selection/preferences; move complete rotation steps with grip-based mouse/touch interactions, highlighted targets, edge scrolling for long playlists and accessible arrow controls. Guard Multi-Orb layouts, same-position/identical drops, cancelled gestures, stale views and save locks.
+- [x] Host regression includes simulated mouse/touch pointers, outside and cancelled drops, selection/focus, no implicit writes, preview raster parity, revision failures, save/reload and preserved rotation fields. No backend/storage or firmware changes.
+- [ ] Manual validation and CodeQL on the beta.3 candidate; full firmware compilation deferred.
+- [ ] Owner practical acceptance: swap distinct orb widgets (including settings and preview), move rotation steps across several positions without changing durations, use arrow buttons, cancel an outside drop, save/reload and check the physical presentation. Check Multi-Orb exclusion and touch where available. Keep #21 open until accepted.
 
 ### Final release acceptance
 

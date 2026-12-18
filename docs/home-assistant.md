@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-beta.2, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
+This guide covers v1.0.0-beta.3, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -35,6 +35,10 @@ A scene is a saved layout for all five displays. An entity is an item in Home As
 6. On the companion device page, select the layout under **Widget scene**. If it is already selected, press **Activate scene**.
 
 You can use the integration's Configure menu as an alternative to the designer. The preview is a draft until saved, and saving alone does not activate a new scene. Unsaved changes can be discarded. The selected scene is restored after HA restart, but it does not automatically replace the clock. **Return to clock** stops the normal scene override and rotation.
+
+### Rearrange the five orbs (from beta.3)
+
+Drag the grip below an orb in **Live preview** onto another orb to swap all settings, including the entity, color, rules and widget type. The current selection follows its widget. Alternatively, select an orb and use the left/right buttons above the preview. Use a mouse or touch; scroll the page normally outside the grips. The preview updates immediately, but the saved scene and physical orbs are unchanged until the usual save path is used. Release on the starting orb or outside the preview, or press Escape, to cancel. Multi-Orb widgets share all five displays, so the rearrangement controls are unavailable for them.
 
 ### Widget types
 
@@ -144,7 +148,7 @@ Stop rotation and dismiss notifications first for an uninterrupted test. Press D
 
 Effective Scene and Scene Layer report the actual display. WiFi Signal, Uptime, Free Internal Heap, Minimum Free Internal Heap, Largest Free Internal Block and Full Redraw Duration help diagnose problems. For normal use there is no need to change low-level firmware settings.
 
-## Manage devices (v1.0.0-beta.2 candidate)
+## Manage devices (from v1.0.0-beta.2)
 
 1. Open **OrbDeck Designer → Devices**. Every configured OrbDeck companion has its own card. The view refreshes from Home Assistant every five seconds when open, except while using a selector or waiting for an action.
 2. Review **Online**, **Unavailable**, **Connection unknown** or **Companion not loaded**. The actual firmware presentation (and scene layer) are shown only when the linked ESPHome diagnostics report them. A selected scene is not necessarily the scene currently visible: clock steps and notifications can overlay it.
@@ -161,8 +165,8 @@ A rotation is a reusable playlist, independent of the selected device.
 
 1. Open **OrbDeck Designer → Rotation** and choose New rotation.
 2. Name the playlist. Add Clock (base face) for 120 seconds, then a saved layout for 30 seconds.
-3. Add more steps if desired and reorder using the arrows. Save rotation.
-4. In **OrbDeck Designer → Devices** (beta.2), choose the playlist on the desired card, click **Assign rotation**, then **Start rotation**. Alternatively choose it under **Rotation** and enable **Scene rotation** on the companion device page.
+3. Add more steps if desired. From beta.3, drag the grip beside a step number onto another row to move that complete step to its new position, keeping its scene and duration; neighboring steps shift accordingly. Holding the grip near a page edge scrolls longer lists. The up/down buttons also work with the keyboard. Click **Save rotation** when ready.
+4. In **OrbDeck Designer → Devices** (from beta.2), choose the playlist on the desired card, click **Assign rotation**, then **Start rotation**. Alternatively choose it under **Rotation** and enable **Scene rotation** on the companion device page.
 
 At least two steps are required. Up to 40 steps are supported, each lasting 5–3600 seconds. A rotation repeats; each device can select its own playlist. Editing an assigned playlist stops affected rotations; enable their switches again when ready. An interrupted save does not reactivate the changed playlist using its previous activation state. Rename does not change scene references. Manual scene activation or Return to clock stops rotation. A temporary notification does not stop it.
 

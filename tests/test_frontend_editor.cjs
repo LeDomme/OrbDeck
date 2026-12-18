@@ -3,8 +3,26 @@ const fs=require("node:fs");
 const path=require("node:path");
 async function checkEditorViews(source){
   const assert=(condition,message)=>{if(!condition)throw Error(message);};
+  let hit=null,focused=null;
+  const eventTarget=()=>({events:{},addEventListener(k,fn){this.events[k]=fn;},removeEventListener(k,fn){if(this.events[k]===fn)delete this.events[k];}});
   class Node {
-    constructor(tag){this.tag=tag;this.children=[];this.parent=null;this.events={};this.attrs={};this._text="";this.className="";this.hidden=false;this.disabled=false;this.value="";this.classList={add:(v)=>{this.className+=" "+v;}};}
+    constructor(tag){
+      this.tag=tag;this.children=[];this.parent=null;this.events={};this.attrs={};this._text="";this.className="";this.hidden=false;this.disabled=false;this.value="";this.style={};
+      this.classList={add:v=>this.classList.toggle(v,true),remove:v=>this.classList.toggle(v,false),toggle:(v,on)=>{
+        const classes=new Set(this.className.split(" ").filter(Boolean));if(on)classes.add(v);else classes.delete(v);this.className=[...classes].join(" ");
+      }};
+      this.ownerDocument=doc;
+    }
+    get options(){return this.all().filter(n=>n.tag==="option");}
+    getRootNode(){return this.parent?this.parent.getRootNode():this;}
+    elementFromPoint(){return hit;}
+    contains(node){return this.all().includes(node);}
+    setPointerCapture(id){this.captured=id;}
+    hasPointerCapture(id){return this.captured===id;}
+    releasePointerCapture(id){if(this.captured===id)this.captured=null;}
+    focus(){focused=this;}
+    getContext(){return this.ctx??=( {fillStyle:"",calls:[],fillRect(...rect){this.calls.push([this.fillStyle,...rect]);}} );}
+    pointer(type,props={}){this.events[type]?.({isPrimary:true,button:0,pointerId:1,pointerType:"mouse",clientX:0,clientY:0,preventDefault(){},...props});}
     get isConnected(){return this.tag==="root"||!!this.parent?.isConnected;}
     get textContent(){return this._text+this.children.map(c=>c.textContent).join("");}
     set textContent(value){this.replaceChildren();this._text=String(value);}
@@ -19,21 +37,89 @@ async function checkEditorViews(source){
     async change(value){this.value=value;await this.events.change?.();}
     async input(value){this.value=value;await this.events.input?.();}
   }
-  const doc={createElement:tag=>new Node(tag)};
+  const doc={...eventTarget(),defaultView:eventTarget(),createElement:tag=>new Node(tag)};
   let confirm=true;
-  const {OrbDeckEditor,duplicateApiSource}=new Function("HTMLElement","customElements","document","window",source+"\nreturn {OrbDeckEditor,duplicateApiSource};")(class {},{get:()=>true},doc,{confirm:()=>confirm});
+  const {OrbDeckEditor,duplicateApiSource,fresh}=new Function("HTMLElement","customElements","document","window",source+"\nreturn {OrbDeckEditor,duplicateApiSource,fresh};")(class {},{get:()=>true},doc,{confirm:()=>confirm});
   const editor=Object.create(OrbDeckEditor.prototype);
   editor.content=new Node("root");editor.status=(text,error)=>{editor.lastStatus={text,error};};
   const find=(tag,label)=>editor.content.all().find(n=>n.tag===tag&&n.textContent===label);
   const buttons=(label)=>find("button",label);
   const notice=()=>editor.content.all().find(n=>n.className.split(" ").includes("save-notice"));
   const headings=()=>editor.content.all().filter(n=>n.tag==="h2").map(n=>n.textContent).join("|");
+  const byClass=name=>editor.content.all().filter(n=>n.className.split(" ").includes(name));
+  const grips=()=>byClass("reorder-handle");
+  const gesture=(from,to,{pointerType="mouse",cancel=null,pointerId=1}={})=>{
+    const handle=grips()[from],props={pointerType,pointerId};
+    hit=to;handle.pointer("pointerdown",props);handle.pointer("pointermove",{...props,clientX:30});
+    if(to&&to!==handle.parent&&to!==handle.parent?.parent){
+      assert(byClass("reorder-source").length===1&&byClass("reorder-target").length===1,"Drag target/source not highlighted");
+    }
+    if(cancel==="escape")doc.events.keydown?.({key:"Escape",preventDefault(){}});
+    else if(cancel==="blur")doc.defaultView.events.blur?.();
+    else if(cancel)handle.pointer(cancel,props);
+    handle.pointer("pointerup",{...props,clientX:30});
+    assert(handle.captured==null&&!doc.events.keydown&&!doc.defaultView.events.blur,"Pointer capture/listeners leaked");
+    assert(!byClass("reorder-source").length&&!byClass("reorder-target").length,"Drag styling leaked");
+  };
   const field=(name,tag="input")=>{
     const label=editor.content.all().find(n=>n.tag==="label"&&n._text===name);
     assert(label,"Missing field "+name);
     const input=label.children.find(n=>n.tag===tag);
     assert(input,"Missing input "+name);return input;
   };
+  // Scene preview drag and keyboard actions operate only on the current draft.
+  editor.view="scenes";editor.busy=false;editor._hass={states:{},config:{time_zone:"UTC"}};
+  editor.unitModes=new Map();editor.numericOnly=new Map();
+  editor.previewHistory={clear(){}};
+  editor.weatherPreview={clear(){},state(slot,state){return state;}};
+  editor.calendarPreview={clear(){}};
+  let savedScene=null,sceneWrites=0,sceneRevision="scene-r1",failSceneSave=false;
+  let scene={id:"scene-a",name:"Test scene",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,{...fresh(),empty_mode:"custom",empty_text:"ORB "+i,color:i===1?"red":"teal",threshold_rules:[{threshold:i,color:"blue"}]}]))};
+  editor.ws=async(type,data)=>{
+    if(type==="load")return {revision:sceneRevision,scenes:[scene]};
+    if(type==="save"){
+      sceneWrites++;
+      if(failSceneSave)throw Error("Configuration changed");
+      savedScene=JSON.parse(JSON.stringify(data));scene={...scene,name:data.name,slots:JSON.parse(JSON.stringify(data.slots))};sceneRevision="scene-r2";return {scene_id:scene.id};
+    }
+    throw Error("Unexpected scene request "+type);
+  };
+  await editor.load();
+  assert(grips().length===5&&buttons("Save scene").disabled,"Scene drag handles or clean draft incorrect");
+  const savedBefore=JSON.stringify(scene),beforeRaster=editor.canvases[0].ctx.calls.slice();
+  gesture(0,byClass("orb-slot")[0]);
+  gesture(0,null);
+  for(const cancel of ["pointercancel","lostpointercapture","escape","blur"])gesture(0,byClass("orb-slot")[4],{cancel});
+  assert(!editor.dirty&&JSON.stringify(scene)===savedBefore&&!sceneWrites,"Cancelled or same-slot drag changed scene");
+  const tap=grips()[0];hit=byClass("orb-slot")[4];tap.pointer("pointerdown");tap.pointer("pointerup");assert(!editor.dirty,"Tap became drag");
+  const right=grips()[0];right.pointer("pointerdown",{button:2});right.pointer("pointermove",{clientX:30});right.pointer("pointerup");assert(!editor.dirty,"Right mouse button reorder");
+  editor.unitModes.set(1,"custom");editor.numericOnly.set(5,false);
+  editor.setSaveFeedback({text:"Orb 1: test error",error:true,slot:1});
+  gesture(0,byClass("orb-slot")[4],{pointerType:"touch"});
+  assert(editor.dirty&&!buttons("Save scene").disabled&&editor.selectedSlot===5&&!editor.saveFeedback,"Scene drag did not update draft, selection and feedback");
+  assert(editor.draft.slots[5].empty_text==="ORB 1"&&editor.draft.slots[1].empty_text==="ORB 5"&&editor.draft.slots[5].threshold_rules[0].threshold===1,"Scene drag did not swap complete configs");
+  assert(editor.unitModes.get(5)==="custom"&&editor.numericOnly.get(1)===false&&!editor.unitModes.has(1),"Transient preferences did not follow widgets");
+  assert(JSON.stringify(editor.canvases[4].ctx.calls)===JSON.stringify(beforeRaster),"Moved preview no longer matches source widget pixels");
+  assert(JSON.stringify(scene)===savedBefore&&!sceneWrites,"Scene drag persisted without save");
+  await buttons("←").click();
+  assert(editor.selectedSlot===4&&focused===buttons("←")&&editor.draft.slots[4].empty_text==="ORB 1","Keyboard move or focus recovery failed");
+  const abandoned=grips()[3];hit=byClass("orb-slot")[0];abandoned.pointer("pointerdown");abandoned.pointer("pointermove",{clientX:30});
+  editor.setSceneBusy(true);abandoned.pointer("pointerup",{clientX:30});editor.setSceneBusy(false);
+  assert(editor.selectedSlot===4&&editor.draft.slots[4].empty_text==="ORB 1"&&abandoned.captured==null,"Busy scene accepted in-flight drag");
+  failSceneSave=true;await buttons("Save scene").click();
+  assert(notice().textContent==="Configuration changed"&&editor.dirty&&JSON.stringify(scene)===savedBefore,"Revision failure lost or saved draft");
+  const afterFailure=grips()[3];hit=byClass("orb-slot")[0];afterFailure.pointer("pointerdown");afterFailure.pointer("pointermove",{clientX:30});
+  editor.setSceneBusy(true);afterFailure.pointer("pointerup",{clientX:30});editor.setSceneBusy(false);
+  assert(afterFailure.captured==null&&editor.selectedSlot===4&&editor.draft.slots[4].empty_text==="ORB 1","Failed save detached active reorder lifecycle");
+  failSceneSave=false;await buttons("Save scene").click();
+  assert(savedScene.revision==="scene-r1"&&savedScene.slots[4].empty_text==="ORB 1"&&editor.selectedSlot===4&&!editor.dirty,"Save/reload did not persist reordered scene and selection");
+  // The spanning draft is excluded even if a stale grip receives a pointerup.
+  const stale=grips()[0];hit=byClass("orb-slot")[3];stale.pointer("pointerdown");stale.pointer("pointermove",{clientX:30});
+  const span={...fresh(),kind:"span_text",label:"HELLO"};
+  editor.open({id:null,name:"Spanning",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,{...span}]))});
+  editor.render();stale.pointer("pointerup",{clientX:30});
+  assert(!grips().length&&!buttons("←")&&!buttons("→")&&!editor.dirty&&!editor.swapOrbs(1,2),"Spanning scene exposed reorder or accepted stale drop");
+  editor.content.replaceChildren();editor.view="sources";
   const existing={id:"source-id",name:"API",url:"https://example.com/data",format:"json",interval:300,has_headers:true,status:"OK",fields:[{id:"field-id",name:"Value",type:"number",path:"value",unit:"W",value:42,entity_id:"sensor.orbdeck_api_value"}]};
   let snapshot={revision:"r1",sources:[existing]},saved=null,testResult={status:"OK",paths:[{path:"value",type:"number"}],values:[{name:"Value",value:42}]};
   editor.ws=async(type,data)=>{
@@ -79,7 +165,7 @@ async function checkEditorViews(source){
   assert(dup.name==="API copy 3"&&!JSON.stringify(dup).includes("SECRET")&&!dup.fields[0].id,"Unsafe duplicate");
   editor.content.replaceChildren();
   let rotationSaved=null;
-  let rotationSnapshot={revision:"r1",devices:[{id:"device",title:"OrbDeck",rotation_id:"rotation"},{id:"second",title:"Second OrbDeck",rotation_id:null}],rotations:[{id:"rotation",name:"Office",steps:[{scene_id:"__clock__",duration:5},{scene_id:"scene",duration:10}]}],scenes:[{id:"scene",name:"Office"}],clock_step:"__clock__",min_duration:5,max_duration:3600,max_steps:40};
+  let rotationSnapshot={revision:"r1",devices:[{id:"device",title:"OrbDeck",rotation_id:"rotation"},{id:"second",title:"Second OrbDeck",rotation_id:null}],rotations:[{id:"rotation",name:"Office",steps:[{scene_id:"__clock__",duration:5},{scene_id:"scene",duration:10},{scene_id:"__clock__",duration:15}]}],scenes:[{id:"scene",name:"Office"}],clock_step:"__clock__",min_duration:5,max_duration:3600,max_steps:40};
   editor.ws=async(type,data)=>{
     if(type==="rotation/load")return rotationSnapshot;
     if(type==="rotation/save"){
@@ -98,12 +184,39 @@ async function checkEditorViews(source){
   assert(headings()==="Rotation|Scene playlist","Rotation cards differ");
   assert(buttons("Save rotation").disabled,"Clean rotation can be saved");
   assert(buttons("Delete rotation").disabled,"Assigned rotation deletable");
+  assert(grips().length===3,"Rotation grips missing");
+  let frame=null;
+  doc.defaultView.requestAnimationFrame=fn=>{frame=fn;return 1;};
+  doc.defaultView.cancelAnimationFrame=()=>{frame=null;};
+  doc.defaultView.innerHeight=500;
+  editor.scrollTop=0;editor.getBoundingClientRect=()=>({top:0,bottom:500,left:0,right:500});
+  const edgeGrip=grips()[0];hit=byClass("rotation-row")[2];
+  edgeGrip.pointer("pointerdown",{clientY:100});edgeGrip.pointer("pointermove",{clientX:20,clientY:480});
+  assert(frame,"Drag at bottom edge did not schedule scrolling");
+  const tick=frame;frame=null;tick();
+  assert(editor.scrollTop>0&&frame,"Holding at edge did not scroll");
+  edgeGrip.pointer("pointercancel");
+  assert(frame===null&&edgeGrip.captured==null&&buttons("Save rotation").disabled,"Cancelled edge scroll changed draft or leaked frame");
+  delete doc.defaultView.requestAnimationFrame;delete doc.defaultView.cancelAnimationFrame;
+  const durations=()=>editor.content.all().filter(n=>n.tag==="input"&&n.type==="number").map(n=>Number(n.value));
+  gesture(0,null,{pointerType:"touch"});gesture(0,byClass("rotation-row")[0]);gesture(0,byClass("rotation-row")[2],{cancel:"escape"});
+  assert(buttons("Save rotation").disabled&&durations().join(",")==="5,10,15","Cancelled rotation reorder changed draft");
+  gesture(0,byClass("rotation-row")[2],{pointerType:"touch"});
+  assert(durations().join(",")==="10,15,5"&&!buttons("Save rotation").disabled&&!rotationSaved,"Rotation drag did not move complete step to target index");
+  assert(rotationSnapshot.rotations[0].steps.map(s=>s.duration).join(",")==="5,10,15","Rotation drag persisted without save");
+  gesture(2,byClass("rotation-row")[0]);
+  assert(durations().join(",")==="5,10,15","Reverse movement failed");
+  const arrow=editor.content.all().find(n=>n.attrs["aria-label"]==="Move step 1 down");
+  await arrow.click();assert(durations().join(",")==="10,5,15"&&focused.attrs["aria-label"]==="Move step 2 down","Step keyboard alternative/focus failed");
+  await editor.content.all().find(n=>n.attrs["aria-label"]==="Move step 2 up").click();
+  gesture(0,byClass("rotation-row")[2]);
   await field("Seconds").input("1");
   await buttons("Save rotation").click();
   assert(notice().className.includes("error")&&rotationSaved===null,"Invalid duration accepted");
   await field("Seconds").input("20");
   await buttons("Save rotation").click();
-  assert(rotationSaved.steps[0].duration===20&&rotationSaved.rotation_id==="rotation"&&rotationSaved.revision==="r1","Rotation save payload changed");
+  assert(rotationSaved.steps.map(s=>s.duration).join(",")==="20,15,5"&&rotationSaved.steps[0].scene_id==="scene"&&rotationSaved.rotation_id==="rotation"&&rotationSaved.revision==="r1","Reordered rotation save payload changed");
+  assert(durations().join(",")==="20,15,5","Reordered rotation not restored after save");
   assert(notice().textContent.startsWith("Rotation saved")&&buttons("Save rotation").disabled,"Rotation save feedback missing");
   await buttons("Duplicate rotation").click();
   assert(field("Rotation name").value==="Office copy","Copy name incorrect");
@@ -112,7 +225,7 @@ async function checkEditorViews(source){
   assert(!buttons("Delete rotation").disabled,"Unassigned copy not deletable");
   await buttons("Delete rotation").click();
   assert(rotationSnapshot.rotations.length===1&&rotationSnapshot.rotations[0].id==="rotation","Wrong rotation deleted");
-  editor.content.replaceChildren();editor.dirty=false;
+  editor.cancelReorder();editor.content.replaceChildren();editor.dirty=false;
   let backupApply=null,reviewCount=0;
   editor.ws=async(type,data)=>{
     if(type==="configuration/preview"){
@@ -186,6 +299,6 @@ async function checkEditorViews(source){
     finishPoll(oldSnapshot);await oldRefresh;
     assert(card("First Orb").textContent.includes("Selected widget sceneOffice"),"Stale refresh overwrote action response");
   }finally{clearInterval(editor.devicesTimer);}
-  return "Source/rotation/backup/devices view smoke checks passed";
+  return "Scene drag/preview/save, source/rotation drag/save, backup and devices view smoke checks passed";
 }
 checkEditorViews(fs.readFileSync(path.join(__dirname,"../custom_components/orbdeck/frontend/editor.js"),"utf8")).then(console.log).catch(err=>{console.error(err);process.exitCode=1;});
