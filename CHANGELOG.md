@@ -4,7 +4,7 @@
 
 - Add an administrator-only Backup tab for portable full configuration export and non-destructive import with entity/device mapping and confirmation (#19).
 - Combine private API source and scene catalog persistence under one lock and atomic write; retain the old source store as a recovery snapshot. Imported protected sources wait for new HTTP headers.
-- Existing firmware and single-scene exports are unchanged. Host regression and [manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50185117442) passed on implementation commit `58303ad` (143 Python tests, frontend/C++ checks, Gitleaks and ESPHome config validation; firmware compilation skipped). Practical HA acceptance is pending. No firmware update is required.
+- Existing firmware and single-scene exports are unchanged. Host regression and [manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50185117442) passed on implementation commit `58303ad` (143 Python tests, frontend/C++ checks, Gitleaks and ESPHome config validation; firmware compilation skipped). Owner accepted the beta on 2026-12-18: complete export, unchanged identical imports, restoration of removed items only, scenes/rotations/API definitions, device assignments and restart persistence. Separate cross-instance mapping and protected-header re-entry were not explicitly reported as practical tests (host-covered). No firmware update is required.
 
 ## 0.6.1
 
