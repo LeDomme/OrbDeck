@@ -6,6 +6,7 @@ import json
 import re
 
 from .const import GRAPH_PERIODS, KINDS
+from .countdown_widget import COUNTDOWN_FIELDS
 from .colors import normalize_color
 from .options import normalize_slot, slot_form_values, valid_spanning_scene
 from .rotation import normalize_rotation
@@ -34,7 +35,7 @@ def save_layout(options, scene_id, name, slots):
     for key, data in slots.items():
         if not isinstance(data, dict) or data.get("kind") not in KINDS:
             raise ValueError(f"Orb {key}: invalid kind")
-        if data["kind"] in ("disabled", "date", "calendar", "span_text", "text", "analog"):
+        if data["kind"] in ("disabled", "date", "calendar", "span_text", "text", "analog", "countdown"):
             config, error = normalize_slot(data)
             if error:
                 raise ValueError(f"Orb {key}: {error}")
@@ -72,6 +73,7 @@ def save_layout(options, scene_id, name, slots):
 
 SCENE_FILE_FORMAT = "orbdeck.scene"
 SCENE_FILE_VERSION = 1
+COUNTDOWN_SCENE_VERSION = 2
 MAX_SCENE_FILE_BYTES = 65536
 
 
@@ -101,7 +103,7 @@ def import_scene_draft(scenes, raw):
         raise ValueError("Invalid OrbDeck scene file.")
     if (payload["format"] != SCENE_FILE_FORMAT
             or type(payload["version"]) is not int
-            or payload["version"] != SCENE_FILE_VERSION):
+            or payload["version"] not in (SCENE_FILE_VERSION, COUNTDOWN_SCENE_VERSION)):
         raise ValueError("Unsupported OrbDeck scene format or version.")
     scene = payload["scene"]
     if not isinstance(scene, dict) or set(scene) != {"name", "slots"}:
@@ -117,6 +119,10 @@ def import_scene_draft(scenes, raw):
     beta12_fields = fields - {"date_view", "calendar_view", "calendar_period"}
     legacy_fields = beta12_fields - {"clock_timezone", "clock_seconds"}
     for key, slot in slots.items():
+        if isinstance(slot, dict) and slot.get("kind") == "countdown":
+            if payload["version"] != COUNTDOWN_SCENE_VERSION or set(slot) != fields | COUNTDOWN_FIELDS:
+                raise ValueError(f"Orb {key}: invalid countdown scene file fields.")
+            continue
         if (not isinstance(slot, dict) or (set(slot) not in (fields, beta12_fields) and
                 (set(slot) != legacy_fields or slot.get("kind") == "analog"))):
             raise ValueError(f"Orb {key}: invalid scene file fields.")

@@ -3,6 +3,7 @@
 import math
 import re
 from .analog_widget import valid_timezone
+from .countdown_widget import COUNTDOWN_SOURCES, COUNTDOWN_UNITS, parse_target
 from .calendar_widget import CALENDAR_VIEWS, CALENDAR_PERIODS
 from .date_widget import DATE_VIEWS
 
@@ -41,6 +42,9 @@ def slot_form_values(config):
         "graph_minutes": config.get("graph_minutes", DEFAULT_GRAPH_MINUTES),
         "threshold_rules": [dict(r) for r in rules] if kind != "status" else [],
         "status_rules": [dict(r) for r in rules] if kind == "status" else [],
+        **({"countdown_source": config.get("countdown_source", "timer"),
+            "countdown_target": config.get("countdown_target", ""),
+            "countdown_unit": config.get("countdown_unit", "seconds")} if kind == "countdown" else {}),
     }
 
 
@@ -71,6 +75,33 @@ def normalize_slot(data):
             return None, "invalid_color"
         return {"kind": "analog", "clock_timezone": zone, "clock_seconds": seconds,
                 "label": pixel_text(label, 10, ""), "color": color}, None
+    if kind == "countdown":
+        mode = data.get("countdown_source", "timer")
+        entity = data.get("entity_id", "")
+        target = data.get("countdown_target", "")
+        unit = data.get("countdown_unit", "seconds")
+        label = data.get("label", "")
+        if (not isinstance(mode, str) or mode not in COUNTDOWN_SOURCES
+                or not isinstance(unit, str) or unit not in COUNTDOWN_UNITS
+                or not isinstance(target, str) or len(target) > 40):
+            return None, "invalid_countdown_settings"
+        if mode == "target":
+            if parse_target(target) is None:
+                return None, "invalid_countdown_target"
+            entity = ""
+        elif (not isinstance(entity, str) or len(entity) > 255
+              or not re.fullmatch(r"[a-z0-9_]+\.[a-z0-9_]+", entity)
+              or (mode == "timer" and not entity.startswith("timer."))):
+            return None, "invalid_countdown_entity"
+        color = normalize_color(data.get("color", "teal"))
+        if color is None:
+            return None, "invalid_color"
+        if not isinstance(label, str) or len(label) > 10:
+            return None, "invalid_widget_text"
+        return {"kind": "countdown", "countdown_source": mode, "entity_id": entity,
+                "countdown_target": target if mode == "target" else "",
+                "countdown_unit": unit if mode == "duration" else "seconds",
+                "label": pixel_text(label, 10), "color": color}, None
     if kind == "date":
         language = data.get("date_language", "auto")
         if language not in DATE_LANGUAGES:

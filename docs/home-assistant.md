@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-beta.6, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
+This guide covers v1.0.0-beta.7, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -55,6 +55,7 @@ Drag the grip below an orb in **Live preview** onto another orb to swap all sett
 | Date | Full date or Month overview; language and color |
 | Calendar | Calendar entity, Next event, Countdown, Agenda or Event count |
 | Analog Clock | HA local time or named time zone, optional label, seconds hand and color |
+| Countdown | HA timer, timestamp entity, fixed target date/time or remaining duration entity; optional label and color |
 | Multi-Orb Value | Numeric entity and precision, one glyph per orb |
 | Multi-Orb Text | Static text or entity state; automatically scrolls beyond five glyphs |
 | Multi-Orb Progress | Numeric entity and range; one bar spanning all five displays |
@@ -98,6 +99,20 @@ Calendar uses a HA calendar entity:
 
 Agenda and Event count support Today, Tomorrow and Next 7 days. All-day dates remain calendar dates, without time-zone shifting. Analog Clock uses the selected time zone including daylight-saving changes, and optionally displays seconds.
 
+### Standalone Countdown
+
+Unlike Calendar's event countdown, Countdown does not require a calendar.
+
+1. Select **Countdown** as the widget type in Scenes.
+2. Choose a countdown source:
+   - **Home Assistant timer:** select a `timer.*` helper. Start, pause, resume or cancel it using HA's normal timer controls. Active timers count down, paused timers freeze with PAUSED below the value, and idle timers show IDLE.
+   - **Timestamp entity:** select an entity whose state is an ISO date/time.
+   - **Fixed target date/time:** enter, for example, `2027-01-01T00:00:00` (HA local time) or `2027-01-01T00:00:00+01:00` (explicit offset). A value without an offset uses the HA time zone, not the browser's. Use an explicit offset to disambiguate times during the daylight-saving transition; nonexistent or ambiguous local times are rejected by the Designer or show NO DATA if already stored.
+   - **Remaining duration entity:** select a numeric entity and explicitly select seconds, minutes, hours or days. Its reported value is used directly, not estimated between updates.
+3. Optionally enter a label (up to 10 glyphs), select a color, save and activate the scene.
+
+The display uses HH:MM:SS below a day, rounded-up days/hours for longer durations and whole days for 1,000 days or more. Reached targets and zero rest durations show DONE; unavailable, invalid, negative duration or out-of-range values show NO DATA. Active HA timers normally return to IDLE when finished. Time-based countdowns update about once per second in the regular widget bank, with unchanged payloads suppressed; duration entities update on state changes and the normal heartbeat. Notification scenes refresh at the standard 15-second heartbeat. Countdown needs a connected HA companion; it is not an autonomous firmware timer and will expire with the normal widget lease if HA disconnects.
+
 ### Organize and share scenes
 
 Use New scene, Duplicate scene and Delete scene to manage the shared library (up to 100 newly created scenes). Names are unique, 1–40 characters. Deleting a scene affects all devices and removes its rotation references; the last scene cannot be deleted.
@@ -118,7 +133,7 @@ This feature is available from v1.0.0-beta.1, not in published v0.6.1. It is an 
 6. In **Data Sources**, re-enter the HTTP headers for each imported protected API source marked as requiring them. Choose **Replace / add headers** and save; if the source genuinely needs no headers, explicitly choose **Clear headers**. Protected imported sources do not poll until then. Check public API URLs before confirming import: new public sources may start polling automatically.
 7. Check the imported scenes and rotations. Device assignments can change only for the selected targets; an affected previously enabled rotation restarts with a valid changed playlist, or waits for the device to reconnect. Imports do not activate a scene or start a previously disabled rotation.
 
-The file intentionally excludes stored HTTP headers, live API values, ESPHome Wi-Fi/API/OTA secrets, clock and hardware preferences, device connections, current scene/rotation activation, and notifications. Use a standard Home Assistant backup and the ESPHome device configuration to restore those other persistent settings. The portable file is not encrypted and may include private entity IDs, URLs, source names, scene text and expected condition values. Never put credentials into an API URL or a condition; review files before sharing. Unconditional configuration files use version 1, original simple conditions use version 2 (beta.4 or later), and extended range or attribute conditions use version 3 (beta.5 or later). All three versions can be imported in beta.5; the export chooses the oldest compatible format. Dynamic thresholds are included in entity remapping. For a single scene, keep using **Export scene / Import scene** in Scenes.
+The file intentionally excludes stored HTTP headers, live API values, ESPHome Wi-Fi/API/OTA secrets, clock and hardware preferences, device connections, current scene/rotation activation, and notifications. Use a standard Home Assistant backup and the ESPHome device configuration to restore those other persistent settings. The portable file is not encrypted and may include private entity IDs, URLs, source names, scene text and expected condition values. Never put credentials into an API URL or a condition; review files before sharing. Unconditional configuration files use version 1, original simple conditions use version 2 (beta.4 or later), and extended range or attribute conditions use version 3 (beta.5 or later). Countdown widgets require configuration version 4 (beta.7 or later) and single-scene version 2. Versions 1–4 can be imported in beta.7; the export chooses the oldest compatible format. Dynamic thresholds and countdown entities are included in entity remapping; fixed targets need no mapping. Remove countdown widgets or restore a matching backup before downgrading. For a single scene, keep using **Export scene / Import scene** in Scenes.
 
 **Before upgrading the companion:** create a Home Assistant backup. Existing API source definitions are migrated to the private shared catalog; the old API store is retained as a recovery snapshot but will no longer be updated. Do not downgrade to an older companion expecting it to see later changes. If an import reports an unverified storage write, restart HA and inspect the saved configuration before retrying.
 

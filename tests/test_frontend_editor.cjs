@@ -119,6 +119,21 @@ async function checkEditorViews(source){
   editor.open({id:null,name:"Spanning",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,{...span}]))});
   editor.render();stale.pointer("pointerup",{clientX:30});
   assert(!grips().length&&!buttons("←")&&!buttons("→")&&!editor.dirty&&!editor.swapOrbs(1,2),"Spanning scene exposed reorder or accepted stale drop");
+  // Standalone countdown uses a native timer picker by default, but fixed targets need no entity.
+  editor.open(scene,1);editor.render();
+  await field("Widget type","select").change("countdown");
+  await Promise.resolve();
+  assert(editor.draft.slots[1].countdown_source==="timer"&&editor.entitySelector.selector.entity.domain==="timer","Countdown did not default to timer source");
+  await field("Countdown source","select").change("target");
+  assert(editor.draft.slots[1].entity_id===""&&!editor.content.all().some(n=>n.tag==="ha-selector"),"Fixed target retained entity picker");
+  await field("Target date and time").input("2027-02-30T00:00:00");
+  const countBefore=sceneWrites;await buttons("Save scene").click();
+  assert(sceneWrites===countBefore&&notice().textContent.includes("valid, unambiguous"),"Invalid countdown target reached server");
+  await field("Target date and time").input("2027-01-01T00:00:00Z");
+  await buttons("Save scene").click();
+  assert(savedScene.slots[1].countdown_target==="2027-01-01T00:00:00Z"&&!editor.dirty,"Fixed target did not save");
+  await field("Widget type","select").change("disabled");
+  assert(!("countdown_source" in editor.draft.slots[1]),"Countdown fields leaked into non-countdown widget");
   editor.content.replaceChildren();editor.view="sources";
   const existing={id:"source-id",name:"API",url:"https://example.com/data",format:"json",interval:300,has_headers:true,status:"OK",fields:[{id:"field-id",name:"Value",type:"number",path:"value",unit:"W",value:42,entity_id:"sensor.orbdeck_api_value"}]};
   let snapshot={revision:"r1",sources:[existing]},saved=null,testResult={status:"OK",paths:[{path:"value",type:"number"}],values:[{name:"Value",value:42}]};

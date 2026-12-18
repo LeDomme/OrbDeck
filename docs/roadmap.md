@@ -157,8 +157,15 @@ Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work t
 - [x] Beta.5 host regression: 170 Python tests, three JavaScript frontend programs, ten C++ host programs, Python compilation and diff whitespace checks. Native HA browser/physical validation and the CI secret scan remain pending.
 - [x] [Beta.5 exact-commit manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50342319455), Gitleaks and CodeQL passed on `c9c7b1ffd53a2c9a4b66ac6384c3f2cf17634346`. Owner confirmed improved editor appearance; requested matching selection behavior in Data Sources. Full compilation deferred.
 - [x] Beta.6: initial blank Data Sources selection, session retention, explicit new/duplicate draft, clear on delete/missing source, discard protection. Host regressions extended; no backend or firmware changes.
-- [ ] Beta.6 exact-commit manual validation, secret scan and CodeQL; confirm Data Sources behavior in HA.
-- [ ] Remaining owner HA acceptance of the beta.5 changes, including tab changes, color paste/cancel, both kinds of condition, static/dynamic limits and attributes, legacy comparisons, active/offline and disabled rotations, unrelated device, notifications, and backup/import. Keep #22 open until accepted.
+- [x] [Beta.6 exact-commit manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50348655830), Gitleaks and CodeQL passed on `b68b1f0a22ee522f6da753dabbfa4101e662a2bc`. Owner confirmed Data Sources behavior on 2026-12-18 and accepted #22; PR #48 merged, feature branch deleted.
+- [x] Owner accepted the overall beta.5/beta.6 follow-up; individual edge cases were not separately reported. #22 closed. Continue with #23.
+
+### Feature #23 implementation (v1.0.0-beta.7 candidate)
+
+- [x] Standalone Countdown supports HA timers (active, paused, idle), timestamp entities, fixed target dates and explicit-unit remaining duration entities. Reuse sensor renderer and atomic transport; no firmware changes. One-second time-derived normal slot refresh with deduplication; notification scenes use the existing heartbeat.
+- [x] Designer live preview, native configuration, portable scene v2 and configuration v4 with old formats retained, entity remapping and fixed-target timezone semantics. Host regression covers state transitions, timezone/DST, invalid values, display width, subscriptions, import/export and editor controls.
+- [ ] Exact-commit manual CI (including Gitleaks, ESPHome configuration validation) and CodeQL. Full compilation deferred until firmware changes/final stabilization.
+- [ ] Owner HA acceptance: active/pause/resume/cancel timer; fixed timestamp and numeric duration; elapsed/unavailable; preview/device parity; scene rotation and round-trip backup. Check update load/redraw on both devices.
 
 ### Final release acceptance
 

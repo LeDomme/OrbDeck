@@ -1,9 +1,16 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.6 — Consistent Data Sources selection (candidate)
+## 1.0.0-beta.7 — Standalone Countdown widget (candidate)
+
+- Add four countdown sources: HA timer, timestamp entity, fixed ISO date/time and numeric remaining duration with explicit units (#23). Handle paused, idle, elapsed, invalid and unavailable states; use HA timezone for naive dates and reject ambiguous times.
+- Reuse the sensor renderer and existing scene transport; update time-derived regular slots about once per second with deduplication. Notification scenes retain the existing heartbeat. No firmware changes.
+- Add native configuration, Designer live preview, scene file v2 and full configuration v4 only when countdown widgets are present. Older files remain supported. Remove countdown widgets or restore a matching backup before downgrade.
+- Host regression passed; manual validation and owner acceptance pending.
+
+## 1.0.0-beta.6 — Consistent Data Sources selection
 
 - Match the Rotation tab: start Data Sources with no selection, retain the last saved source across Designer tab changes, and clear the selection when the source is deleted or no longer exists. New/duplicate drafts still require explicit save or discard; no automatic API requests or changes.
-- No backend or firmware changes. Local regression passed; manual validation and practical HA acceptance pending.
+- No backend or firmware changes. Host regression, [manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50348655830), Gitleaks and CodeQL passed. Owner confirmed the selection behavior; PR #48 merged and #22 closed.
 
 ## 1.0.0-beta.5 — Rotation usability follow-up
 

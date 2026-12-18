@@ -45,13 +45,13 @@ const WIDGET_GROUPS = [
   ["",["disabled"]],
   ["Values & status",["sensor","large","status","text"]],
   ["Data visualization",["gauge","progress","graph"]],
-  ["Time & environment",["date","calendar","weather","analog"]],
+  ["Time & environment",["date","calendar","weather","analog","countdown"]],
   ["Multi-Orb",["span_value","span_text","span_progress","span_graph"]]
 ];
 const KINDS = WIDGET_GROUPS.flatMap(([,kinds])=>kinds);
 const MULTI_ORB_KINDS=["span_progress","span_text","span_value","span_graph"];
 const PERIODS = [15,30,60,180,360,720,1440];
-const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar",large:"Large value",span_progress:"Multi-Orb Progress",span_text:"Multi-Orb Text",span_value:"Multi-Orb Value",span_graph:"Multi-Orb Graph",text:"Text",analog:"Analog Clock"};
+const KIND_NAMES = {disabled:"Disabled",sensor:"Sensor",gauge:"Gauge",progress:"Progress",status:"Status",graph:"Graph",weather:"Weather",date:"Date",calendar:"Calendar",large:"Large value",span_progress:"Multi-Orb Progress",span_text:"Multi-Orb Text",span_value:"Multi-Orb Value",span_graph:"Multi-Orb Graph",text:"Text",analog:"Analog Clock",countdown:"Countdown"};
 const UNIT_GROUPS = [
   ["Temperature", ["°C","°F","K"]],
   ["Power & energy", ["W","kW","MW","Wh","kWh","MWh","BTU/h","BTU"]],
@@ -214,6 +214,72 @@ function calendarDisplay(slot,state,timezone) {
     return {label,value:allDay?"ALL DAY":hour+":"+minute,unit:day+"."+month+".",color:colorHex(slot.color||"teal")};
   }catch{return {empty:"NO DATA"};}
 }
+
+const COUNTDOWN_SOURCES=[["timer","Home Assistant timer"],["timestamp","Timestamp entity"],["target","Fixed target date/time"],["duration","Remaining duration entity"]];
+const COUNTDOWN_UNITS=[["seconds","Seconds"],["minutes","Minutes"],["hours","Hours"],["days","Days"]];
+const COUNTDOWN_FACTORS={seconds:1,minutes:60,hours:3600,days:86400};
+function countdownTarget(raw,zone){
+  if(typeof raw!=="string")return null;
+  const m=raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?(Z|[+-]\d{2}:\d{2})?$/);
+  if(!m)return null;
+  const [y,mo,d,h,mi,se]=m.slice(1,7).map(v=>Number(v||0));
+  const ms=Number("0."+(m[7]||"0"))*1000;
+  if(!y||mo<1||mo>12||d<1||d>31||h>23||mi>59||se>59)return null;
+  const utc=(year,month,day,hour,minute,second)=>{
+    const date=new Date(0);date.setUTCFullYear(year,month-1,day);date.setUTCHours(hour,minute,second,0);return date;
+  };
+  const date=utc(y,mo,d,h,mi,se);
+  if(date.getUTCFullYear()!==y||date.getUTCMonth()!==mo-1||date.getUTCDate()!==d)return null;
+  const base=date.getTime(),offset=m[8];
+  if(offset==="Z")return (base+ms)/1000;
+  if(offset){
+    const oh=Number(offset.slice(1,3)),om=Number(offset.slice(4,6));
+    if(oh>23||om>59)return null;
+    return (base+ms-(offset[0]==="+"?1:-1)*(oh*60+om)*60000)/1000;
+  }
+  try{
+    const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:zone||"UTC",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
+    const local=instant=>{
+      const p=Object.fromEntries(fmt.formatToParts(new Date(instant)).map(x=>[x.type,x.value]));
+      return utc(+p.year,+p.month,+p.day,+p.hour,+p.minute,+p.second).getTime();
+    };
+    const candidates=new Set();
+    for(const delta of [-86400000,0,86400000]){
+      const sample=base+delta,candidate=base-(local(sample)-sample);
+      if(local(candidate)===base)candidates.add(candidate);
+    }
+    return candidates.size===1?([...candidates][0]+ms)/1000:null;
+  }catch{return null;}
+}
+function countdownRemaining(raw){
+  const m=typeof raw==="string"&&raw.match(/^(?:(\d{1,6}) days?, )?(\d{1,8}):([0-5]\d):([0-5]\d)(?:\.(\d{1,6}))?$/);
+  return m?Number(m[1]||0)*86400+Number(m[2])*3600+Number(m[3])*60+Number(m[4])+Number("0."+(m[5]||"0")):null;
+}
+function countdownFormat(seconds){
+  if(seconds===null||!Number.isFinite(seconds)||seconds<0||seconds>999999*86400)return null;
+  if(seconds===0)return "DONE";
+  const n=Math.ceil(seconds);
+  if(n<86400)return [Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,"0")).join(":");
+  const hours=Math.ceil(seconds/3600);
+  return hours>=24000?Math.ceil(seconds/86400)+"D":Math.floor(hours/24)+"D "+hours%24+"H";
+}
+function countdownDisplay(s,state,zone,instant=new Date()){
+  const mode=s.countdown_source||"timer",raw=state?.state,a=state?.attributes||{};
+  const label=pixel(s.label||a.friendly_name||s.entity_id||"COUNTDOWN",10)||"COUNTDOWN",color=colorHex(s.color);
+  const target=raw=>{const t=countdownTarget(raw,zone);return t===null?null:Math.max(0,t-instant.getTime()/1000);};
+  let remaining=null,unit="";
+  if(mode==="target")remaining=target(s.countdown_target);
+  else if(typeof raw!=="string"||["unknown","unavailable"].includes(raw))return {empty:"NO DATA"};
+  else if(mode==="timer"){
+    if(raw==="idle")return {label,value:"IDLE",unit:"",color};
+    if(raw==="paused"){remaining=countdownRemaining(a.remaining);unit="PAUSED";}
+    else if(raw==="active")remaining=target(a.finishes_at);
+  }else if(mode==="timestamp")remaining=target(raw);
+  else if(mode==="duration"&&/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw.trim())&&Object.hasOwn(COUNTDOWN_FACTORS,s.countdown_unit||"seconds"))remaining=Number(raw)*COUNTDOWN_FACTORS[s.countdown_unit||"seconds"];
+  const value=countdownFormat(remaining);
+  return value===null?{empty:"NO DATA"}:{label,value,unit,color};
+}
+
 function singleOrbText(value){
   const rendered=[...String(value??"").replace(/\s+/gu," ").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂…]/gu,"?").trim();
   return rendered.length>32?rendered.slice(0,31).trimEnd()+"…":rendered;
@@ -779,7 +845,7 @@ function reorderHandle(title){
 const MAX_SCENE_FILE_BYTES=65536;
 const MAX_CONFIGURATION_FILE_BYTES=2*1024*1024;
 function sceneFile(scene){
-  return JSON.stringify({format:"orbdeck.scene",version:1,scene:{name:scene.name,slots:scene.slots}},null,2)+"\n";
+  return JSON.stringify({format:"orbdeck.scene",version:Object.values(scene.slots).some(s=>s.kind==="countdown")?2:1,scene:{name:scene.name,slots:scene.slots}},null,2)+"\n";
 }
 function sceneFilename(name){
   return "orbdeck-"+(name.replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"scene")+".json";
@@ -1033,7 +1099,7 @@ class OrbDeckEditor extends HTMLElement {
   entityField(parent,s){
     const wrap=el("div",undefined,"field full");parent.append(wrap);
     const numeric=["gauge","progress","graph","span_progress","span_value","span_graph"].includes(s.kind);
-    const onlyNumeric=this.numericOnly.get(this.selectedSlot)??numeric;
+    const onlyNumeric=s.kind==="countdown"?false:(this.numericOnly.get(this.selectedSlot)??numeric);
     const host=el("div");wrap.append(host);
     const mount=()=>{
       if(!host.isConnected)return;
@@ -1043,7 +1109,7 @@ class OrbDeckEditor extends HTMLElement {
       const include=onlyNumeric?Object.entries(this._hass.states||{}).filter(([id,state])=>
         id===s.entity_id||finite(state.state)||(["unknown","unavailable"].includes(state.state)&&
           ["sensor","number","input_number","counter"].includes(id.split(".")[0]))).map(([id])=>id):undefined;
-      picker.selector={entity:["weather","calendar"].includes(s.kind)?{domain:s.kind}:include?{include_entities:include}:{}};
+      picker.selector={entity:s.kind==="countdown"&&s.countdown_source==="timer"?{domain:"timer"}:["weather","calendar"].includes(s.kind)?{domain:s.kind}:include?{include_entities:include}:{}};
       picker.addEventListener("value-changed",e=>{
         e.stopPropagation();const value=typeof e.detail?.value==="string"?e.detail.value:"";
         if(value===s.entity_id)return;
@@ -1061,8 +1127,8 @@ class OrbDeckEditor extends HTMLElement {
         host.append(this.button("Retry native picker",()=>this.render()));
       });
     }
-    if(!["weather","calendar"].includes(s.kind)){const check=el("label",undefined,"check-row");check.append(this.input(onlyNumeric,v=>{this.numericOnly.set(this.selectedSlot,v);this.render();},"checkbox"),el("span","Show numeric sources only"));wrap.append(check);}
-    wrap.append(el("span","Search by entity name or ID. Numeric widgets require a numeric state.","helper"));
+    if(!["weather","calendar","countdown"].includes(s.kind)){const check=el("label",undefined,"check-row");check.append(this.input(onlyNumeric,v=>{this.numericOnly.set(this.selectedSlot,v);this.render();},"checkbox"),el("span","Show numeric sources only"));wrap.append(check);}
+    wrap.append(el("span",s.kind==="countdown"?"Search by entity name or ID.":"Search by entity name or ID. Numeric widgets require a numeric state.","helper"));
   }
   unitField(parent,s){
     const stack=el("div",undefined,"unit-stack");
@@ -1267,6 +1333,8 @@ class OrbDeckEditor extends HTMLElement {
         for(let i=1;i<=5;i++)if(i!==this.selectedSlot)this.draft.slots[String(i)]=fresh();
       }
       if(["span_text","text"].includes(s.kind)&&!["span_text","text"].includes(v))s.label=s.label.slice(0,10);
+      if(v==="countdown"&&s.kind!=="countdown"){s.countdown_source="timer";s.countdown_target="";s.countdown_unit="seconds";if(!s.entity_id.startsWith("timer."))s.entity_id="";}
+      if(v!=="countdown"){delete s.countdown_source;delete s.countdown_target;delete s.countdown_unit;}
       s.kind=v;if(["weather","calendar"].includes(v)&&!s.entity_id.startsWith(v+"."))s.entity_id="";
       this.numericOnly.delete(this.selectedSlot);this.change();this.render();
     }),"Choose how this orb displays data.",true);
@@ -1293,6 +1361,22 @@ class OrbDeckEditor extends HTMLElement {
       if(["agenda","count"].includes(s.calendar_view))this.field(fields,"Calendar period",this.selectControl([["today","Today"],["tomorrow","Tomorrow"],["week","Next 7 days"]],s.calendar_period||"today",v=>{s.calendar_period=v;this.change();}),"Agenda shows up to two ongoing/upcoming events. Count includes the entire period.");
       if(s.calendar_view!=="count")this.field(fields,"Custom title (optional)",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:"Use event title automatically"}),"Leave blank to show the event title. Long event titles end with an ellipsis. A custom title replaces the event title (max. 10 glyphs).");
       this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the event label.");
+    }else if(s.kind==="countdown"){
+      this.field(fields,"Countdown source",this.selectControl(COUNTDOWN_SOURCES,s.countdown_source||"timer",v=>{
+        s.countdown_source=v;if(v==="target"||(v==="timer"&&!s.entity_id.startsWith("timer.")))s.entity_id="";
+        if(v!=="target")s.countdown_target="";if(v!=="duration")s.countdown_unit="seconds";
+        this.change();this.render();
+      }));
+      if(s.countdown_source==="target"){
+        this.field(fields,"Target date and time",this.input(s.countdown_target||"",v=>{s.countdown_target=v.trim();this.change();},"text",{maxLength:40,placeholder:"2027-01-01T00:00:00"}),"ISO date/time. Without an offset, uses Home Assistant's time zone. Append Z or +01:00 for an explicit offset.",true);
+      }else{
+        this.entityField(fields,s);
+        if(s.countdown_source==="duration")this.field(fields,"Source time unit",this.selectControl(COUNTDOWN_UNITS,s.countdown_unit||"seconds",v=>{s.countdown_unit=v;this.change();}),"The entity supplies the remaining duration. Its own updates determine the display.");
+        else if(s.countdown_source==="timestamp")fields.append(el("p","The entity state must contain an ISO date/time.","helper full"));
+      }
+      this.field(fields,"Display label (optional)",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:"COUNTDOWN"}),"Leave blank for the entity name or COUNTDOWN.");
+      this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}));
+      fields.append(el("p","Shows hours:minutes:seconds, or days and hours for long durations. Expired targets show DONE; inactive HA timers show IDLE.","helper full"));
     }else if(s.kind==="analog"){
       const zones=typeof Intl.supportedValuesOf==="function"?Intl.supportedValuesOf("timeZone"):["Europe/Berlin","Europe/London","America/New_York","Asia/Tokyo","Asia/Kolkata","Asia/Kathmandu"];
       const zoneList=[...new Set(["UTC",...zones,...(s.clock_timezone&&s.clock_timezone!=="local"?[s.clock_timezone]:[])])].sort();
@@ -1336,7 +1420,15 @@ class OrbDeckEditor extends HTMLElement {
   }
   redrawAnalog(){
     if(this.view!=="scenes"||!this.draft||!this.canvases||!this._hass)return;
-    for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)];if(s.kind==="analog")drawWidgetRaster(this.canvases[i-1].getContext("2d"),analogDisplay(s,this._hass.config?.time_zone),"analog");}
+    for(let i=1;i<=5;i++){const s=this.draft.slots[String(i)];if(s.kind==="analog")drawWidgetRaster(this.canvases[i-1].getContext("2d"),analogDisplay(s,this._hass.config?.time_zone),"analog");else if(s.kind==="countdown"&&s.countdown_source!=="duration")this.redrawCountdown(i,s);}
+  }
+  redrawCountdown(i,s,force=false){
+    const value=countdownDisplay(s,this._hass.states?.[s.entity_id],this._hass.config?.time_zone);
+    const signature=JSON.stringify(value);
+    this.countdownPreviewSignatures??=new Map();
+    if(force||this.countdownPreviewSignatures.get(i)!==signature){
+      drawWidgetRaster(this.canvases[i-1].getContext("2d"),value,"sensor");this.countdownPreviewSignatures.set(i,signature);
+    }
   }
   redrawMarquee(){
     if(!this.canvases||!this._hass)return;
@@ -1361,6 +1453,7 @@ class OrbDeckEditor extends HTMLElement {
       const samples=["graph","span_graph"].includes(s.kind)?this.previewHistory.values(s):[];
       if((s.kind==="graph"||(s.kind==="span_graph"&&i===3))&&displayNumber(state?.state)!==null)sources.push("Orb "+i+": "+this.previewHistory.source(s));
       if(s.kind==="analog")drawWidgetRaster(this.canvases[i-1].getContext("2d"),analogDisplay(s,this._hass.config?.time_zone),"analog");
+      else if(s.kind==="countdown")this.redrawCountdown(i,s,true);
       else if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),s.date_view==="month"?"month":"sensor");
       else if(s.kind==="calendar"){const v=this.calendarPreview.display(s,state,this._hass.config?.time_zone);drawWidgetRaster(this.canvases[i-1].getContext("2d"),v,v.kind||"sensor");}
       else if(["span_text","span_value"].includes(s.kind))drawWidgetRaster(this.canvases[i-1].getContext("2d"),multiOrbDisplay(s,state,i,marqueeStep),"large");
@@ -2090,7 +2183,16 @@ class OrbDeckEditor extends HTMLElement {
   }
   async save(){
     if(this.busy||!this.dirty)return;
-    for(const [i,s] of Object.entries(this.draft.slots)){if(s.kind!=="disabled"&&s.kind!=="date"&&s.kind!=="analog"&&!((s.kind==="span_text"||s.kind==="text")&&!s.entity_id)&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.showSaveError("Orb "+i+": select a valid source entity.");return;}}
+    for(const [i,s] of Object.entries(this.draft.slots)){
+      if(s.kind==="countdown"){
+        if(!COUNTDOWN_SOURCES.some(([v])=>v===s.countdown_source)||!Object.hasOwn(COUNTDOWN_FACTORS,s.countdown_unit)){this.showSaveError("Orb "+i+": invalid countdown settings.");return;}
+        if(s.countdown_source==="target"){
+          if(countdownTarget(s.countdown_target,this._hass.config?.time_zone)===null){this.showSaveError("Orb "+i+": enter a valid, unambiguous target date and time.");return;}
+          continue;
+        }
+        if(s.countdown_source==="timer"&&!s.entity_id.startsWith("timer.")){this.showSaveError("Orb "+i+": select a Home Assistant timer.");return;}
+      }
+      if(s.kind!=="disabled"&&s.kind!=="date"&&s.kind!=="analog"&&!((s.kind==="span_text"||s.kind==="text")&&!s.entity_id)&&(!validEntityId(s.entity_id)||(["weather","calendar"].includes(s.kind)&&!s.entity_id.startsWith(s.kind+".")))){this.showSaveError("Orb "+i+": select a valid source entity.");return;}}
     this.setSceneBusy(true);this.setSaveFeedback(null);this.status("Saving shared scene…");
     try{const result=await this.ws("save",{revision:this.revision,scene_id:this.draft.id,name:this.draft.name,slots:this.draft.slots});this.dirty=false;this.draft.id=result.scene_id;
       if(await this.load(result.scene_id,this.selectedSlot)){
