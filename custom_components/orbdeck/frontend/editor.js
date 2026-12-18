@@ -634,6 +634,13 @@ class CalendarPreview {
     return entry?.data?{...entry.data,color:s.color}: {empty:entry?.pending?"LOADING":"NO DATA"};
   }
 }
+const CONDITION_OPERATORS=[["eq","Equals"],["ne","Does not equal"],["gt","Greater than"],["gte","Greater than or equal"],["lt","Less than"],["lte","Less than or equal"]];
+const conditionIsNumeric=operator=>["gt","gte","lt","lte"].includes(operator);
+function conditionValid(c){
+  return !!c&&validEntityId(c.entity_id)&&CONDITION_OPERATORS.some(([operator])=>operator===c.operator)&&
+    (conditionIsNumeric(c.operator)?Number.isFinite(c.value):typeof c.value==="string"&&c.value.length>0&&[...c.value].length<=255);
+}
+
 function reorderRotationStep(steps,from,to){
   if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=steps.length||to>=steps.length||from===to)return false;
   // Moving past only identical steps would leave the saved playlist unchanged.
@@ -765,10 +772,11 @@ class OrbDeckEditor extends HTMLElement {
     if(this.entitySelector)this.entitySelector.hass=value;
     for(const picker of this.shadowRoot.querySelectorAll("ha-selector"))picker.hass=value;
     if(this.menuButton)this.menuButton.hass=value;
+    if(this.view==="rotation")this.updateConditionHints();
     this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
-  disconnectedCallback(){this.cancelReorder();this.started=false;clearInterval(this.devicesTimer);clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();}
+  disconnectedCallback(){this.cancelReorder();this.rotationConditionHints=[];this.started=false;clearInterval(this.devicesTimer);clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();}
   set narrow(value){this._narrow=value;if(this.menuButton)this.menuButton.narrow=value;}
   ws(type,data={}){return this._hass.callWS({type:"orbdeck/editor/"+type,...data});}
   build(){
@@ -835,6 +843,10 @@ class OrbDeckEditor extends HTMLElement {
       .rotation-row .step-number{align-self:center;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}
       .rotation-row .step-actions{display:flex;gap:4px;flex-wrap:wrap}
       .step-actions button{padding:9px 10px}
+      .rotation-condition{grid-column:2/-1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end;padding:12px;border:1px solid var(--divider-color,#444);border-radius:8px;background:var(--secondary-background-color)}
+      .rotation-condition .condition-state{grid-column:1/-1;overflow-wrap:anywhere}
+      @media(max-width:850px){.rotation-condition{grid-template-columns:repeat(2,minmax(0,1fr))}}
+      @media(max-width:480px){.rotation-condition{grid-template-columns:1fr}}
       @media(max-width:600px){.rotation-page .rotation-row{grid-template-columns:34px minmax(0,1fr) 90px}.rotation-row .step-actions{grid-column:2/-1}}
       .color-dialog h2{margin:0 0 20px}
       .wheel-host{display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 20px;width:min(100%,264px)}
@@ -913,7 +925,7 @@ class OrbDeckEditor extends HTMLElement {
     if(this.busy||view===this.view||this.shadowRoot.querySelector("dialog[open]"))return;
     if(this.view==="rotation"&&this.rotationLeave&&!this.rotationLeave())return;
     if(this.view==="sources"&&this.sourcesLeave&&!this.sourcesLeave())return;
-    this.cancelReorder();clearInterval(this.devicesTimer);this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
+    this.cancelReorder();this.rotationConditionHints=[];clearInterval(this.devicesTimer);this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
     this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;this.saveNotice=null;this.orbButtons=[];this.settingsPanel=null;
     this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();
     if(view==="rotation"){this.status("Create reusable scene playlists. Assign and start rotations in Devices or on the companion device page.");this.openRotationView();}
@@ -1321,6 +1333,36 @@ class OrbDeckEditor extends HTMLElement {
     }
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
   }
+  updateConditionHints(){
+    for(const {condition,hint} of this.rotationConditionHints||[]){
+      const value=this._hass?.states?.[condition.entity_id]?.state;
+      const text="Current state: "+(value===undefined?"Not available":value);
+      if(hint.textContent!==text)hint.textContent=text;
+    }
+  }
+  rotationConditionEntity(condition,changed,isBusy){
+    const host=el("div",undefined,"field");
+    const update=value=>{
+      if(!host.isConnected||isBusy()||value===condition.entity_id)return;
+      condition.entity_id=value;changed();this.updateConditionHints();
+    };
+    const mount=()=>{
+      if(!host.isConnected)return;
+      const picker=el("ha-selector");picker.hass=this._hass;picker.label="Condition entity";
+      picker.value=condition.entity_id||undefined;picker.required=true;picker.disabled=isBusy();
+      picker.selector={entity:{}};
+      picker.addEventListener("value-changed",e=>{e.stopPropagation();update(typeof e.detail?.value==="string"?e.detail.value:"");});
+      host.replaceChildren(picker);
+    };
+    const fallback=()=>{
+      if(!host.isConnected)return;
+      host.replaceChildren();
+      this.field(host,"Condition entity ID",this.input(condition.entity_id,update,"text",{maxLength:255,disabled:isBusy(),placeholder:"binary_sensor.printer"}),"Native picker unavailable.");
+    };
+    if(customElements.get("ha-selector"))queueMicrotask(mount);
+    else{host.textContent="Loading entity selector…";ensureSelector().then(mount).catch(fallback);}
+    return host;
+  }
   async openRotationView(){
     const body=el("div",undefined,"rotation-page");this.content.append(body);
     let data=null,id=null,name="",steps=[],dirty=false,busy=false,feedback=null,footer=null,summary=null;
@@ -1343,7 +1385,10 @@ class OrbDeckEditor extends HTMLElement {
       finally{busy=false;if(body.isConnected)render();}
     };
     const usage=()=>data?.devices.filter(d=>id!==null&&d.rotation_id===id)||[];
-    const summaryText=()=>steps.length+" steps · "+steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0)+" s total";
+    const summaryText=()=>{
+      const count=steps.filter(s=>s.condition).length,total=steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0);
+      return steps.length+" steps · "+(count?"up to ":"")+total+(count?" s per pass · "+count+" conditional":" s total");
+    };
     const changed=()=>{
       dirty=true;feedback=null;this.renderFeedback(footer?.notice,null);this.status("Unsaved rotation changes.");
       if(footer)footer.saveButton.disabled=busy;
@@ -1355,6 +1400,8 @@ class OrbDeckEditor extends HTMLElement {
       if(steps.some(s=>!Number.isInteger(s.duration)||s.duration<data.min_duration||s.duration>data.max_duration)){
         setMessage("Enter a whole-number duration within the allowed range.",true);return;
       }
+      const invalidCondition=steps.findIndex(s=>Object.hasOwn(s,"condition")&&!conditionValid(s.condition));
+      if(invalidCondition>=0){setMessage("Step "+(invalidCondition+1)+": choose a valid condition entity, comparison and value.",true);return;}
       const previous=data.rotations.find(r=>r.id===id);
       if(previous&&usage().length&&JSON.stringify(previous.steps)!==JSON.stringify(steps)&&
          !window.confirm("Save changed playlist? Affected running rotations will stop. Enable their switches again to start."))return;
@@ -1375,7 +1422,8 @@ class OrbDeckEditor extends HTMLElement {
       finally{busy=false;if(body.isConnected)render();}
     };
     const render=()=>{
-      this.cancelReorder();body.replaceChildren();footer=null;summary=null;moveButtons=[];
+      this.cancelReorder();body.replaceChildren();footer=null;summary=null;moveButtons=[];this.rotationConditionHints=[];
+      body.inert=busy;body.setAttribute("aria-busy",String(busy));
       const selection=this.editorPanel("Rotation");body.append(selection.panel);
       if(data){
         const add=this.button("New rotation",()=>{if(!discard())return;choose(null);changed();render();});
@@ -1402,7 +1450,7 @@ class OrbDeckEditor extends HTMLElement {
         const choices=[[data.clock_step,"Clock (base face)"],...data.scenes.map(s=>[s.id,s.name])];
         const addStep=this.button("Add step",()=>{steps.push({scene_id:data.clock_step,duration:30});changed();render();});
         addStep.disabled=busy||steps.length>=data.max_steps;playlist.actions.append(addStep);
-        playlist.panel.append(el("p","Add at least two steps to start a rotation. Drag a grip to move a step to another position, or use the arrows.","helper"));
+        playlist.panel.append(el("p","Add at least two steps to start a rotation. Drag a grip or use the arrows to reorder. Optional conditions are checked before each step.","helper"));
         const targets=[],handles=[];
         steps.forEach((step,index)=>{
           const row=el("div",undefined,"rotation-row"),marker=el("div",undefined,"step-marker");
@@ -1424,9 +1472,39 @@ class OrbDeckEditor extends HTMLElement {
             b.setAttribute("aria-label","Move step "+(index+1)+(delta<0?" up":" down"));
             b.disabled=busy||index+delta<0||index+delta>=steps.length;controls.append(b);buttons.push(b);
           }
+          if(!step.condition){
+            const addCondition=this.button("Add condition",()=>{
+              if(busy)return;
+              step.condition={entity_id:"",operator:"eq",value:""};changed();render();
+            });
+            addCondition.setAttribute("aria-label","Add condition to step "+(index+1));controls.append(addCondition);
+          }
           const removeStep=this.button("Remove",()=>{steps.splice(index,1);changed();render();});
           removeStep.setAttribute("aria-label","Remove step "+(index+1));controls.append(removeStep);
-          row.append(controls);playlist.panel.append(row);
+          row.append(controls);
+          if(step.condition){
+            const condition=step.condition,fields=el("div",undefined,"rotation-condition");
+            fields.append(this.rotationConditionEntity(condition,changed,()=>busy));
+            this.field(fields,"Comparison",this.selectControl(CONDITION_OPERATORS,condition.operator,v=>{
+              if(busy||v===condition.operator)return;
+              if(conditionIsNumeric(v)!==conditionIsNumeric(condition.operator))condition.value=conditionIsNumeric(v)?null:"";
+              condition.operator=v;changed();render();
+            }));
+            const numeric=conditionIsNumeric(condition.operator);
+            this.field(fields,numeric?"Threshold":"State value",this.input(condition.value,v=>{
+              if(busy)return;
+              condition.value=numeric&&!Number.isFinite(v)?null:v;changed();
+            },numeric?"number":"text",numeric?{step:"any",placeholder:"e.g. 50"}:{maxLength:255,placeholder:"e.g. on"}));
+            const removeCondition=this.button("Remove condition",()=>{
+              if(busy)return;
+              delete step.condition;changed();render();
+            });
+            removeCondition.setAttribute("aria-label","Remove condition from step "+(index+1));
+            const hint=el("span","","helper condition-state");
+            this.rotationConditionHints.push({condition,hint});
+            fields.append(removeCondition,hint);row.append(fields);
+          }
+          playlist.panel.append(row);
         });
         if(handles.length){
           this.reorderGesture=new PointerReorder(targets,()=>!busy&&body.isConnected,(from,to)=>{
@@ -1434,6 +1512,8 @@ class OrbDeckEditor extends HTMLElement {
           },this);
           handles.forEach((handle,index)=>this.reorderGesture.bind(handle,index));
         }
+        this.updateConditionHints();
+        if(steps.some(s=>s.condition))playlist.panel.append(el("p","Non-matching or unavailable entities are skipped. The current step finishes its duration; if no step matches, the clock is shown and the playlist retries every 5 seconds.","helper"));
         summary=el("p",summaryText(),"helper");playlist.panel.append(summary);body.append(playlist.panel);
         footer=this.editorActions("Save rotation",save,()=>{if(discard())refresh(id);});
       }else{
@@ -1692,7 +1772,7 @@ class OrbDeckEditor extends HTMLElement {
         fact("Effective presentation",device.presentation?(device.presentation+(device.presentation_layer?" · "+device.presentation_layer:"")):"Not reported");
         fact("Selected widget scene",data.scenes.find(s=>s.id===device.scene_id)?.name??"—");
         fact("Assigned rotation",data.rotations.find(r=>r.id===device.rotation_id)?.name??"No rotation");
-        const rotationState=device.rotation_pending?"Pending restore":device.rotation_active?"Running":device.rotation_enabled?"Enabled":"Off";
+        const rotationState=device.rotation_pending?"Pending restore":device.rotation_waiting?"Waiting for conditions":device.rotation_active?"Running":device.rotation_enabled?"Enabled":"Off";
         fact("Rotation",rotationState+(device.rotation_active&&device.step_number!=null?" · "+device.step_number+"/"+device.total_steps:""));
         if(device.rotation_step)fact("Current step",device.rotation_step);
         if(!device.can_display)panel.append(el("p",device.can_assign===false?"Multiple native or companion devices share this OrbDeck link. Resolve the conflict before controlling it.":"Display controls are unavailable. You can still change its saved rotation assignment.","helper"));

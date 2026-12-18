@@ -265,6 +265,139 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
             await d._advance_rotation(generation)
             self.assertEqual(d._call.await_count, calls)
 
+    async def test_conditional_rotation_skips_waits_without_extra_writes_and_resumes(self):
+        d = self.dispatcher
+        gate = types.SimpleNamespace(state="off")
+        power = types.SimpleNamespace(state="75")
+        d.hass.states.get = lambda entity: {"binary_sensor.gate": gate, "sensor.power": power}.get(entity, self.state)
+        d.rotation = [
+            {"scene_id": "__clock__", "duration": 10,
+             "condition": {"entity_id": "binary_sensor.gate", "operator": "eq", "value": "on"}},
+            {"scene_id": d.scene_id, "duration": 20,
+             "condition": {"entity_id": "sensor.power", "operator": "gt", "value": 50}},
+        ]
+        cancels = []
+        def schedule(_hass, duration, callback):
+            cancel = Mock()
+            cancels.append((duration, callback, cancel))
+            return cancel
+        with patch.object(self.mod, "async_call_later", side_effect=schedule):
+            await d.start_rotation()
+            self.assertEqual(d.rotation_index, 1)
+            self.assertTrue(d.rotation_enabled)
+            self.assertFalse(d.rotation_waiting)
+            self.assertEqual(cancels[-1][0], 20)
+            d._call.assert_awaited_once()
+            self.assertEqual(d._call.await_args.args[0], "set_widget_scene")
+            power.state = "unavailable"
+            # Changed state does not interrupt an already displayed step.
+            self.assertEqual(d.rotation_index, 1)
+            self.assertEqual(d._call.await_count, 1)
+            await cancels[-1][1](None)
+            self.assertTrue(d.rotation_active)
+            self.assertTrue(d.rotation_waiting)
+            self.assertIsNone(d.rotation_step)
+            self.assertIsNone(d.rotation_index)
+            self.assertFalse(d.rotation_pending)
+            self.assertEqual(cancels[-1][0], 5)
+            d._call.assert_awaited_with("clear_scene_override", {})
+            calls = d._call.await_count
+            for _ in range(3):
+                await cancels[-1][1](None)
+                self.assertEqual(cancels[-1][0], 5)
+            self.assertEqual(d._call.await_count, calls)
+            d.hass.config_entries.async_update_entry.assert_called_once()
+            gate.state = "on"
+            await cancels[-1][1](None)
+            self.assertFalse(d.rotation_waiting)
+            self.assertEqual(d.rotation_index, 0)
+            self.assertEqual(cancels[-1][0], 10)
+            # If only the clock condition matches, loop to the same eligible step.
+            await cancels[-1][1](None)
+            self.assertEqual(d.rotation_index, 0)
+            self.assertEqual(cancels[-1][0], 10)
+            d.hass.config_entries.async_update_entry.assert_called_once()
+            gate.state = "off"
+            await cancels[-1][1](None)
+            self.assertTrue(d.rotation_waiting)
+            _, callback, cancel = cancels[-1]
+            await d.stop_rotation()
+            self.assertFalse(d.rotation_enabled)
+            self.assertFalse(d.rotation_waiting)
+            cancel.assert_called_once()
+            calls = d._call.await_count
+            gate.state = "on"
+            await callback(None)
+            self.assertEqual(d._call.await_count, calls)
+
+    async def test_all_false_start_restart_and_notification_isolation(self):
+        d = self.dispatcher
+        gate = types.SimpleNamespace(state="unknown")
+        d.hass.states.get = lambda entity: gate if entity == "binary_sensor.gate" else self.state
+        condition = {"entity_id": "binary_sensor.gate", "operator": "ne", "value": "off"}
+        self.entry.options["rotation"] = [
+            {"scene_id": d.scene_id, "duration": 10, "condition": condition},
+            {"scene_id": "__clock__", "duration": 15, "condition": condition}]
+        d.rotation = self.entry.options["rotation"]
+        await d.show_notification(notification_id="test", content_type="text", message="WAIT", duration=0)
+        token = d._notifications.items["test"]["token"]
+        d._call.reset_mock()
+        await d.start_rotation()
+        self.assertTrue(d.rotation_waiting)
+        d._call.assert_awaited_once_with("clear_scene_override", {})
+        self.assertEqual(d._notifications.items["test"]["token"], token)
+        gate.state = "on"
+        await d._advance_rotation(d._rotation_generation)
+        self.assertEqual(d.rotation_index, 0)
+        self.assertEqual(d._notifications.items["test"]["token"], token)
+        gate.state = "unavailable"
+        await d._advance_rotation(d._rotation_generation)
+        self.assertTrue(d.rotation_waiting)
+        self.assertEqual(d._notifications.items["test"]["token"], token)
+        self.assertFalse(any(c.args[0] == "clear_notification_scene" for c in d._call.await_args_list))
+        await d.stop()
+        self.assertTrue(self.entry.options["rotation_enabled"])
+        d = self.restart_dispatcher()
+        self.assertTrue(d.rotation_pending)
+        await d._tick(None)
+        self.assertTrue(d.rotation_waiting)
+        self.assertFalse(d.rotation_pending)
+        d._call.assert_awaited_once_with("clear_scene_override", {})
+        gate.state = "on"
+        await d._advance_rotation(d._rotation_generation)
+        self.assertTrue(d.rotation_enabled)
+        self.assertEqual(d.rotation_index, 0)
+        # Disconnection keeps the preexisting rotation failure behavior.
+        d.available = lambda: False
+        await d._advance_rotation(d._rotation_generation)
+        self.assertFalse(d.rotation_enabled)
+        self.assertFalse(d.rotation_waiting)
+
+    async def test_conditional_steps_do_not_affect_another_dispatcher(self):
+        d = self.dispatcher
+        gate = types.SimpleNamespace(state="off")
+        d.hass.states.get = lambda entity: gate if entity == "binary_sensor.gate" else self.state
+        condition = {"entity_id": "binary_sensor.gate", "operator": "eq", "value": "on"}
+        d.rotation = [{"scene_id": d.scene_id, "duration": 5, "condition": condition},
+                      {"scene_id": "__clock__", "duration": 10, "condition": condition}]
+        entry = types.SimpleNamespace(data={"prefix": "other"}, options={"rotation": [
+            {"scene_id": "__clock__", "duration": 30}, {"scene_id": "default", "duration": 30}]})
+        other = self.mod.OrbDeckDispatcher(d.hass, entry)
+        other._call = AsyncMock()
+        await d.start_rotation()
+        await other.start_rotation()
+        self.assertTrue(d.rotation_waiting)
+        self.assertEqual(other.rotation_index, 0)
+        gate.state = "on"
+        await d._advance_rotation(d._rotation_generation)
+        self.assertEqual(d.rotation_index, 0)
+        self.assertFalse(d.rotation_waiting)
+        other._call.assert_awaited_once_with("clear_scene_override", {})
+        self.assertEqual(other.rotation_index, 0)
+        self.assertTrue(other.rotation_enabled)
+        await d.stop_rotation()
+        self.assertTrue(other.rotation_enabled)
+
     async def test_rotation_atomic_payload_and_legacy_fallback(self):
         d = self.dispatcher
         d.rotation = [{"scene_id": d.scene_id, "duration": 5},

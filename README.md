@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v1.0.0-beta.3, a companion-only prerelease candidate for testing drag-and-drop scene and rotation editing, the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
+> **Version:** This guide covers v1.0.0-beta.4, a companion-only prerelease candidate for testing conditional rotation steps, drag-and-drop editing, the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
 
 ## Features
 
@@ -18,7 +18,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 - Five individually configurable displays, or one large layout across all five.
 - Live Home Assistant values, graphs, weather, dates, calendars and analog clocks.
 - A visual designer with a live preview, entity picker and color controls. Drag-and-drop scene and playlist editing is available in beta.3, and the Devices tab (from beta.2) provides independent scene and rotation control.
-- Saved scenes and repeating playlists, with temporary notifications from automations.
+- Saved scenes and repeating playlists, with temporary notifications from automations. Individual steps can have a Home Assistant entity condition from beta.4.
 - Reusable public web API data sources that appear as Home Assistant sensors.
 - Portable single-scene files; complete saved-configuration backup and merge are available from v1.0.0-beta.1.
 - Adjustable brightness, automatic night mode and configurable physical buttons.
@@ -27,7 +27,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 In v1.0.0 beta versions, open **OrbDeck Designer → Backup → Download configuration** to save all scenes, named rotations, API source definitions and device rotation assignments in one JSON file. To restore, choose the file, review the entity and device mappings, and confirm **Import configuration**. Existing conflicting items are kept as copies; protected API sources require their HTTP headers to be entered again if not already present on the destination.
 
-This is not a full Home Assistant or ESPHome backup. It does not contain HTTP headers, Wi-Fi/API/OTA credentials, active rotation settings, current device presentation or live values. Keep a separate HA backup, and review private entity IDs, API URLs and scene text before sharing. See the [configuration backup guide](docs/home-assistant.md#back-up-and-import-the-complete-configuration-development-preview). This feature is not in published v0.6.1.
+This is not a full Home Assistant or ESPHome backup. It does not contain HTTP headers, Wi-Fi/API/OTA credentials, active rotation settings, current device presentation or live values. Keep a separate HA backup, and review private entity IDs, condition values, API URLs and scene text before sharing. Conditional playlists require beta.4 or newer for import; older unconditional files remain compatible. See the [configuration backup guide](docs/home-assistant.md#back-up-and-import-the-complete-configuration-development-preview). This feature is not in published v0.6.1.
 
 ## What you need
 
@@ -148,6 +148,10 @@ A rotation is a playlist of saved scenes and clock views.
 
 The playlist repeats automatically. Turn the switch off to return to the clock. When changing a playlist, enable its rotation again; the previous activation is not reused after a restart. Temporary notifications do not stop the rotation.
 
+### Conditional rotation steps (from v1.0.0-beta.4)
+
+Select **Add condition** beside a rotation step, choose a Home Assistant entity, comparison and value, then save. For example, show a printer scene only when a printing binary sensor Equals `on`, or show an air-quality scene when a CO₂ sensor is Greater than `1000`. Use the actual raw HA state and unit. Conditions are checked before entering a step; a displayed step finishes its configured duration. Missing, unknown and unavailable entities do not match, even with Does not equal. If all steps are skipped, the base clock is shown and the playlist retries every five seconds; the Devices tab shows **Waiting for conditions**. Existing unconditional steps and notification behavior do not change. See [the condition guide](docs/home-assistant.md#conditional-rotation-steps-from-beta4).
+
 ## Home Assistant automations
 
 You can set up automations using Home Assistant's visual editor. For example, show a message when your 3D printer finishes:
@@ -169,7 +173,7 @@ See [data sources](docs/home-assistant.md#reusable-api-data-sources) for a worke
 
 ### Update the companion
 
-Install the matching newer published release through Marketplace and restart Home Assistant. Companion-only fixes do not necessarily require a firmware update.
+Install the matching newer published release through Marketplace and restart Home Assistant. Companion-only fixes do not necessarily require a firmware update. Before downgrading below beta.4, remove all conditional steps' conditions and stop affected rotations, or restore a Home Assistant backup from before beta.4. Older companion releases do not enforce rotation conditions.
 
 ### Update the firmware
 
@@ -187,6 +191,7 @@ See [updates and rollback](docs/device-builder.md#future-updates) for fixed vers
 | Saved scene is not displayed | Select Widget scene or press Activate scene |
 | NO DATA or STALE | HA connection and source entity availability |
 | Rotation does not start | Assign a rotation with at least two steps |
+| Rotation is waiting for conditions | Check the selected entities, raw states and numeric thresholds |
 | Firmware installation fails | USB data cable, Wi-Fi, credentials and Device Builder logs |
 
 See the [installation troubleshooting guide](docs/device-builder.md#troubleshooting) or [usage troubleshooting guide](docs/home-assistant.md#troubleshooting) for more help.

@@ -27,7 +27,7 @@ from .calendar_widget import calendar_fields, async_calendar_view
 from .styles import resolve_style
 from .colors import legacy_color
 from .scenes import load_scenes
-from .rotation import CLOCK_STEP, load_rotation
+from .rotation import CLOCK_STEP, CONDITION_RETRY_SECONDS, load_rotation, next_matching_step
 from .notifications import NotificationQueue, LEASE_SECONDS
 
 _LOGGER = logging.getLogger(__name__)
@@ -63,6 +63,8 @@ class OrbDeckDispatcher:
         self._rotation_epoch = catalog.rotation_epoch(entry) if catalog else 0
         self.rotation_active = False
         self.rotation_index = None
+        self.rotation_waiting = False
+        self._rotation_next_index = 0
         self._rotation_generation = 0
         self._cancel_rotation = None
         self._state_listeners = set()
@@ -287,6 +289,8 @@ class OrbDeckDispatcher:
             self._cancel_rotation = None
         self.rotation_active = False
         self.rotation_index = None
+        self.rotation_waiting = False
+        self._rotation_next_index = 0
         if not preserve_enabled:
             self._set_rotation_enabled(False)
         self._notify_state()
@@ -305,9 +309,11 @@ class OrbDeckDispatcher:
         """Start under the dispatcher lock; a failed restore remains pending."""
         self._rotation_generation += 1
         self.rotation_active = True
-        self.rotation_index = 0
+        self.rotation_index = None
+        self.rotation_waiting = False
+        self._rotation_next_index = 0
         try:
-            await self._apply_rotation_step()
+            await self._select_rotation_step()
             if not self._stopped:
                 self._set_rotation_enabled(True)
                 self._notify_state()
@@ -321,6 +327,25 @@ class OrbDeckDispatcher:
             self._stop_rotation()
             if not self._stopped and self.available():
                 await self._call("clear_scene_override", {})
+
+    async def _select_rotation_step(self):
+        """Check candidate conditions at the next step boundary, under the lock."""
+        index = next_matching_step(self.rotation, self._rotation_next_index, self.hass.states.get)
+        if index is None:
+            # Clear indefinitely active manual scenes too when starting an
+            # all-false playlist. Once waiting, no repeated device clears.
+            if not self.rotation_waiting:
+                await self._call("clear_scene_override", {})
+                if self._stopped:
+                    return
+            self.rotation_index = None
+            self.rotation_waiting = True
+            self._schedule_rotation_advance(CONDITION_RETRY_SECONDS)
+            return
+        self.rotation_index = index
+        self.rotation_waiting = False
+        self._rotation_next_index = (index + 1) % len(self.rotation)
+        await self._apply_rotation_step()
 
     async def _apply_rotation_step(self):
         step = self.rotation[self.rotation_index]
@@ -340,6 +365,9 @@ class OrbDeckDispatcher:
                 if self._stopped:
                     return
                 await self._call("set_scene_override", {"face_name": "Widgets", "timeout_s": timeout})
+        self._schedule_rotation_advance(duration)
+
+    def _schedule_rotation_advance(self, duration):
         if self._stopped:
             return
         generation = self._rotation_generation
@@ -358,8 +386,7 @@ class OrbDeckDispatcher:
             try:
                 if not self.available():
                     raise HomeAssistantError("OrbDeck ESPHome actions are unavailable")
-                self.rotation_index = (self.rotation_index + 1) % len(self.rotation)
-                await self._apply_rotation_step()
+                await self._select_rotation_step()
             except Exception as err:
                 self._stop_rotation(preserve_enabled=self._stopped)
                 self._report_error(err)

@@ -140,12 +140,20 @@ Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work t
 - [x] [Manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50190481449) and CodeQL passed on the exact beta.2 commit `c6d24301cfae381893518941a09ffa2631da24a4`. Secret scan and ESPHome config validation passed; full compilation intentionally skipped because firmware is unchanged.
 - [x] Owner accepted the beta.2 checklist on 2026-12-18, explicitly confirming independent scene/rotation control and offline detection along with the two-device dashboard. PR #46 merged; #20 closed. No firmware changes.
 
-### Feature #21 implementation (v1.0.0-beta.3 candidate)
+### Feature #21 implementation (v1.0.0-beta.3, accepted)
 
 - [x] Swap complete independent scene-slot configurations and editor selection/preferences; move complete rotation steps with grip-based mouse/touch interactions, highlighted targets, edge scrolling for long playlists and accessible arrow controls. Guard Multi-Orb layouts, same-position/identical drops, cancelled gestures, stale views and save locks.
 - [x] Host regression includes simulated mouse/touch pointers, outside and cancelled drops, selection/focus, no implicit writes, preview raster parity, revision failures, save/reload and preserved rotation fields. No backend/storage or firmware changes.
-- [ ] Manual validation and CodeQL on the beta.3 candidate; full firmware compilation deferred.
-- [ ] Owner practical acceptance: swap distinct orb widgets (including settings and preview), move rotation steps across several positions without changing durations, use arrow buttons, cancel an outside drop, save/reload and check the physical presentation. Check Multi-Orb exclusion and touch where available. Keep #21 open until accepted.
+- [x] [Manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50195139930) and CodeQL passed on the exact beta.3 commit `c89e3c0dea8ee3dd67c5fc531d01852549c7af3f`. Full firmware compilation skipped.
+- [x] Owner confirmed the practical beta.3 checklist on 2026-12-18: swapping widgets, preview/settings, playlist step moves, arrows, cancellation, Multi-Orb exclusion and save/reload. Separate physical touchscreen use was not reported (simulated host coverage). PR #47 merged; #21 closed.
+
+### Feature #22 implementation (v1.0.0-beta.4 candidate)
+
+- [x] One optional bounded exact state or numeric comparison per step. Missing/unknown/unavailable always fail closed. Evaluate at step entry, complete a displayed step, skip false steps in one bounded scan; all-false waiting returns to base clock and retries every five seconds without repeated clear calls. Preserve per-device rotation intent, generation and epoch recovery, notification overlays and legacy unconditional behavior.
+- [x] Designer entity picker, raw state hint, condition editing and waiting dashboard status; maintain condition objects through reorder, save, copy and catalog persistence. Conditional backup format v2 with condition-only entity references and API remapping; legacy unconditional v1 remains supported. Document downgrade limitation.
+- [x] Host validation: 162 Python tests (ten additional regressions), three JS frontend programs and ten C++ host programs; tests cover condition bounds, cursor/wait retry, changed states, unavailable, restart/epoch, stop cancellation, multi-device/notification isolation, import/restore and editor. No firmware changes.
+- [ ] Manual validation workflow and CodeQL on exact beta.4 candidate. Full compilation deferred.
+- [ ] Owner HA acceptance: state and numeric condition, skip, current duration, all-false waiting and resume, stop, saved conditions after restart/update, unaffected second device and notifications, backup/export/import condition mapping. Keep #22 open until accepted.
 
 ### Final release acceptance
 

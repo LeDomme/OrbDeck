@@ -1,10 +1,17 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.3 — Drag-and-drop editing (candidate)
+## 1.0.0-beta.4 — Conditional rotation steps (candidate)
+
+- Add one optional bounded HA entity condition to any rotation step: exact state equality/inequality or finite numeric threshold comparisons (#22). Missing, unknown and unavailable states never match; check at entry, allow a displayed step to finish.
+- Skip false steps immediately within one bounded scan. If none match, show the base clock, keep rotation enabled, report waiting status and retry after five seconds without repeating the display clear. Retain the existing notification, device isolation, disconnect and activation-epoch semantics.
+- Add native entity selection, raw state hint and comparison editing; preserve conditions through reordering, duplication, save/restart, portable configuration export/import and entity remapping. Conditional bundles use version 2; unconditional exports remain version 1. Older companions ignore conditional fields; remove conditions or restore a pre-beta.4 backup before downgrade.
+- Host regression passed; manual CI and real HA acceptance pending. No firmware changes.
+
+## 1.0.0-beta.3 — Drag-and-drop editing
 
 - Swap complete independent widget configurations in the five-orb preview and move complete rotation steps to a target position (#21). Mouse/touch grips, drop-target feedback, long-playlist edge scrolling and keyboard-accessible arrow buttons.
 - Keep selection and editor preferences attached to the moved widget. Disable swapping for Multi-Orb layouts. Reordering edits only the draft; the existing save, catalog revision and activation paths are unchanged.
-- Companion-only update; no firmware or storage changes. Host regression passed; manual CI and real-browser/HA acceptance pending.
+- Companion-only update; no firmware or storage changes. Host regression, [manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50195139930) and CodeQL passed. Owner confirmed the practical checklist on 2026-12-18; separate touchscreen use was not explicitly reported. PR #47 merged.
 
 ## 1.0.0-beta.2 — Devices tab
 

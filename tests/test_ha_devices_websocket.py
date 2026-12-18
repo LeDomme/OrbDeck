@@ -18,7 +18,7 @@ class DevicesTest(unittest.IsolatedAsyncioTestCase):
             return types.SimpleNamespace(
                 available=Mock(return_value=True), scene_id=scene,
                 rotation_enabled=rotation_active or pending, rotation_active=rotation_active,
-                rotation_pending=pending, rotation_index=0 if rotation_active else None,
+                rotation_pending=pending, rotation_waiting=False, rotation_index=0 if rotation_active else None,
                 rotation_step="Office" if rotation_active else None,
                 activate_scene_id=AsyncMock(), return_to_clock=AsyncMock(),
                 start_rotation=AsyncMock(), stop_rotation=AsyncMock())
@@ -101,6 +101,20 @@ class DevicesTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(second["status"], "offline")
         self.assertIsNone(second["presentation"])  # do not show stale online state
         self.assertFalse(second["can_display"])
+        self.assertTrue(second["rotation_pending"])
+
+    def test_waiting_for_conditions_is_not_pending_restore_or_active_step(self):
+        dispatcher = self.one.runtime_data
+        dispatcher.rotation_index = None
+        dispatcher.rotation_step = None
+        dispatcher.rotation_waiting = True
+        first, second = self.mod.device_snapshot(self.hass)["devices"]
+        self.assertTrue(first["rotation_active"])
+        self.assertTrue(first["rotation_enabled"])
+        self.assertTrue(first["rotation_waiting"])
+        self.assertFalse(first["rotation_pending"])
+        self.assertIsNone(first["step_number"])
+        self.assertFalse(second["rotation_waiting"])
         self.assertTrue(second["rotation_pending"])
 
     def test_unknown_and_unloaded_are_distinct(self):

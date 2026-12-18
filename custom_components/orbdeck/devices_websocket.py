@@ -98,6 +98,7 @@ def device_snapshot(hass):
             "rotation_enabled": enabled,
             "rotation_active": active,
             "rotation_pending": dispatcher.rotation_pending if dispatcher is not None else enabled,
+            "rotation_waiting": dispatcher.rotation_waiting if dispatcher is not None else False,
             "rotation_step": dispatcher.rotation_step if dispatcher is not None else None,
             "step_number": (dispatcher.rotation_index + 1 if dispatcher is not None
                             and dispatcher.rotation_index is not None else None),
