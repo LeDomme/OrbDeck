@@ -1,5 +1,11 @@
 # OrbDeck changelog
 
+## 1.0.0-beta.2 — Devices tab (candidate)
+
+- Add an administrator-only Devices view showing independent connection status, actual native presentation, selected scene, rotation assignment, enable/pending status and active step (#20).
+- Activate saved scenes by stable ID, return to clock, assign/start/stop rotations using existing dispatch and catalog paths. Provide separate companion/native device links; block ambiguous device matches and stale status controls.
+- No firmware changes. Host validation passed; manual CI and real HA acceptance pending.
+
 ## 1.0.0-beta.1 — Configuration backup and import
 
 - Add an administrator-only Backup tab for portable full configuration export and non-destructive import with entity/device mapping and confirmation (#19).

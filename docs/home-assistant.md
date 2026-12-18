@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-beta.1, a companion-only prerelease compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
+This guide covers v1.0.0-beta.2, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -104,7 +104,7 @@ Existing saved layouts migrate into the shared library, with name conflicts reso
 
 ### Back up and import the complete configuration (development preview)
 
-This feature is available for testing in v1.0.0-beta.1, not in published v0.6.1. It is an administrator-only feature of the beta companion, with unchanged firmware.
+This feature is available from v1.0.0-beta.1, not in published v0.6.1. It is an administrator-only feature of the beta companion, with unchanged firmware.
 
 1. Open **OrbDeck Designer → Backup**.
 2. Select **Download configuration**. The resulting JSON file contains all saved scenes, named rotations, public API source definitions and fields, and device rotation assignments. Unsaved drafts are not included.
@@ -144,6 +144,17 @@ Stop rotation and dismiss notifications first for an uninterrupted test. Press D
 
 Effective Scene and Scene Layer report the actual display. WiFi Signal, Uptime, Free Internal Heap, Minimum Free Internal Heap, Largest Free Internal Block and Full Redraw Duration help diagnose problems. For normal use there is no need to change low-level firmware settings.
 
+## Manage devices (v1.0.0-beta.2 candidate)
+
+1. Open **OrbDeck Designer → Devices**. Every configured OrbDeck companion has its own card. The view refreshes from Home Assistant every five seconds when open, except while using a selector or waiting for an action.
+2. Review **Online**, **Unavailable**, **Connection unknown** or **Companion not loaded**. The actual firmware presentation (and scene layer) are shown only when the linked ESPHome diagnostics report them. A selected scene is not necessarily the scene currently visible: clock steps and notifications can overlay it.
+3. Choose a saved **Widget scene**, then press **Activate scene**. Only this device is controlled. Press **Return to clock** to cancel normal scene rotation and return to the base clock without dismissing notifications.
+4. Choose a saved rotation and click **Assign rotation**. This changes only the selected device. A changed effective playlist stops the old rotation; click **Start rotation** to run a saved playlist with at least two steps. **Stop rotation** also cancels a pending enable intent after a restart.
+5. An offline device can have its rotation assignment changed, but display actions are unavailable. A missing/ambiguous native link does not guess another device; ambiguous matches disable all controls until the conflict is resolved. If status cannot be refreshed, controls are disabled until the next successful refresh. The existing HA entity controls remain available.
+6. Use **ESPHome controls / diagnostics** to open the linked native device for brightness, clock face and diagnostic sensors, or **Companion settings** for the separate companion device. No native settings are duplicated here.
+
+This tab uses the existing local Home Assistant connection, requires an administrator, and does not change the firmware or notification behavior.
+
 ## Scene rotation
 
 A rotation is a reusable playlist, independent of the selected device.
@@ -151,7 +162,7 @@ A rotation is a reusable playlist, independent of the selected device.
 1. Open **OrbDeck Designer → Rotation** and choose New rotation.
 2. Name the playlist. Add Clock (base face) for 120 seconds, then a saved layout for 30 seconds.
 3. Add more steps if desired and reorder using the arrows. Save rotation.
-4. On the companion device page, choose the rotation under **Rotation** and enable **Scene rotation**.
+4. In **OrbDeck Designer → Devices** (beta.2), choose the playlist on the desired card, click **Assign rotation**, then **Start rotation**. Alternatively choose it under **Rotation** and enable **Scene rotation** on the companion device page.
 
 At least two steps are required. Up to 40 steps are supported, each lasting 5–3600 seconds. A rotation repeats; each device can select its own playlist. Editing an assigned playlist stops affected rotations; enable their switches again when ready. An interrupted save does not reactivate the changed playlist using its previous activation state. Rename does not change scene references. Manual scene activation or Return to clock stops rotation. A temporary notification does not stop it.
 

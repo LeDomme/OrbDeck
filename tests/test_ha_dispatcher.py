@@ -696,5 +696,16 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(batch[2][1]["kind"], "sensor")
 
 
+    async def test_explicit_scene_id_activation_uses_existing_locked_path(self):
+        d = self.dispatcher
+        d.scenes["other"] = {"name": "Other", "slots": {}}
+        await d.activate_scene_id("other")
+        self.assertEqual(d.scene_id, "other")
+        self.assertEqual(d._call.await_args.args, ("set_scene_override", {"face_name": "Widgets", "timeout_s": 0}))
+        with self.assertRaisesRegex(Exception, "Unknown OrbDeck scene"):
+            await d.activate_scene_id("missing")
+        self.assertEqual(d.scene_id, "other")
+
+
 if __name__ == "__main__":
     unittest.main()
