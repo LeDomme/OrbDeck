@@ -634,10 +634,111 @@ class CalendarPreview {
     return entry?.data?{...entry.data,color:s.color}: {empty:entry?.pending?"LOADING":"NO DATA"};
   }
 }
-function moveRotationStep(steps,index,delta){
-  const next=index+delta;
-  if(index<0||index>=steps.length||next<0||next>=steps.length)return false;
-  [steps[index],steps[next]]=[steps[next],steps[index]];return true;
+function reorderRotationStep(steps,from,to){
+  if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=steps.length||to>=steps.length||from===to)return false;
+  // Moving past only identical steps would leave the saved playlist unchanged.
+  if(steps.slice(Math.min(from,to),Math.max(from,to)+1).every(step=>JSON.stringify(step)===JSON.stringify(steps[from])))return false;
+  steps.splice(to,0,steps.splice(from,1)[0]);return true;
+}
+function moveRotationStep(steps,index,delta){return reorderRotationStep(steps,index,index+delta);}
+function independentSlots(slots){
+  return !!slots&&[1,2,3,4,5].every(i=>slots[i]&&!MULTI_ORB_KINDS.includes(slots[i].kind));
+}
+function swapSceneSlots(slots,from,to){
+  if(!independentSlots(slots)||![from,to].every(i=>Number.isInteger(i)&&i>=1&&i<=5)||from===to||
+    JSON.stringify(slots[from])===JSON.stringify(slots[to]))return false;
+  [slots[from],slots[to]]=[slots[to],slots[from]];return true;
+}
+function swapSlotPreferences(map,from,to){
+  const a=map.get(from),b=map.get(to),hasA=map.has(from),hasB=map.has(to);
+  if(hasB)map.set(from,b);else map.delete(from);
+  if(hasA)map.set(to,a);else map.delete(to);
+}
+
+// One pointer gesture per rendered list. Dedicated handles preserve normal
+// button clicks, text selection and touch scrolling everywhere else.
+class PointerReorder {
+  constructor(targets,canMove,move,scrollHost=null){
+    this.targets=targets;this.canMove=canMove;this.move=move;this.scrollHost=scrollHost;this.active=null;
+  }
+  bind(handle,index){
+    handle.addEventListener("pointerdown",e=>{
+      if(this.active||!e.isPrimary||e.button!==0||!this.canMove()||!handle.isConnected)return;
+      try{handle.setPointerCapture(e.pointerId);}catch{return;}
+      e.preventDefault();
+      const escape=e=>{if(e.key==="Escape"){e.preventDefault();this.cancel();}};
+      const blur=()=>this.cancel();
+      this.active={handle,index,id:e.pointerId,x:e.clientX,y:e.clientY,dragging:false,target:-1,escape,blur};
+      handle.ownerDocument.addEventListener("keydown",escape);
+      handle.ownerDocument.defaultView?.addEventListener("blur",blur);
+    });
+    handle.addEventListener("pointermove",e=>{
+      const a=this.active;
+      if(!a||a.id!==e.pointerId||a.handle!==handle)return;
+      if(!this.canMove()||!handle.isConnected){this.cancel();return;}
+      if(!a.dragging&&Math.hypot(e.clientX-a.x,e.clientY-a.y)<6)return;
+      a.dragging=true;e.preventDefault();
+      this.targets[index].classList.add("reorder-source");
+      this.mark(this.targetAt(e));
+      if(a.frame!=null){handle.ownerDocument.defaultView?.cancelAnimationFrame(a.frame);a.frame=null;}
+      a.position={clientX:e.clientX,clientY:e.clientY};this.scrollNearEdge();
+    });
+    handle.addEventListener("pointerup",e=>{
+      const a=this.active;
+      if(!a||a.id!==e.pointerId||a.handle!==handle)return;
+      const to=a.dragging&&this.canMove()&&handle.isConnected?this.targetAt(e):-1;
+      this.cancel();
+      if(to>=0&&to!==index)this.move(index,to);
+    });
+    for(const event of ["pointercancel","lostpointercapture"])handle.addEventListener(event,e=>{
+      if(this.active?.id===e.pointerId&&this.active.handle===handle)this.cancel();
+    });
+  }
+  targetAt(e){
+    // Hit-test independently of pointer capture; reject obscured or off-list
+    // targets (including the sticky header and save footer).
+    const root=this.active.handle.getRootNode();
+    const hit=typeof root.elementFromPoint==="function"?root.elementFromPoint(e.clientX,e.clientY):null;
+    return hit?this.targets.findIndex(target=>target.isConnected&&target.contains(hit)):-1;
+  }
+  mark(to){
+    const a=this.active;
+    if(a.target>=0)this.targets[a.target].classList.remove("reorder-target");
+    a.target=to!==a.index?to:-1;
+    if(a.target>=0)this.targets[a.target].classList.add("reorder-target");
+  }
+  scrollNearEdge(){
+    const a=this.active,host=this.scrollHost,win=a?.handle.ownerDocument.defaultView;
+    if(!a?.dragging||!a.position||!host||!win?.requestAnimationFrame||a.frame!=null)return;
+    const rect=host.getBoundingClientRect(),{clientX:x,clientY:y}=a.position;
+    const top=Math.max(0,rect.top),bottom=Math.min(win.innerHeight,rect.bottom);
+    if(x<rect.left||x>rect.right||y<top||y>bottom||bottom-top<200)return;
+    // Leave room for the sticky header and save controls. Holding the grip
+    // near an edge scrolls long playlists without changing the draft.
+    const delta=y<top+84?-Math.ceil((top+84-y)/7):y>bottom-84?Math.ceil((y-bottom+84)/7):0;
+    if(!delta)return;
+    a.frame=win.requestAnimationFrame(()=>{
+      a.frame=null;
+      if(this.active!==a||!this.canMove()||!a.handle.isConnected){if(this.active===a)this.cancel();return;}
+      const before=host.scrollTop;
+      host.scrollTop+=delta;
+      if(host.scrollTop!==before){this.mark(this.targetAt(a.position));this.scrollNearEdge();}
+    });
+  }
+  cancel(){
+    const a=this.active;if(!a)return;
+    this.active=null;
+    if(a.frame!=null)a.handle.ownerDocument.defaultView?.cancelAnimationFrame(a.frame);
+    this.targets[a.index].classList.remove("reorder-source");
+    if(a.target>=0)this.targets[a.target].classList.remove("reorder-target");
+    a.handle.ownerDocument.removeEventListener("keydown",a.escape);
+    a.handle.ownerDocument.defaultView?.removeEventListener("blur",a.blur);
+    if(a.handle.hasPointerCapture(a.id))a.handle.releasePointerCapture(a.id);
+  }
+}
+function reorderHandle(title){
+  const handle=el("span","⠿","reorder-handle");
+  handle.title=title;handle.setAttribute("aria-hidden","true");return handle;
 }
 
 const MAX_SCENE_FILE_BYTES=65536;
@@ -667,11 +768,11 @@ class OrbDeckEditor extends HTMLElement {
     this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
-  disconnectedCallback(){this.started=false;clearInterval(this.devicesTimer);clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();}
+  disconnectedCallback(){this.cancelReorder();this.started=false;clearInterval(this.devicesTimer);clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();}
   set narrow(value){this._narrow=value;if(this.menuButton)this.menuButton.narrow=value;}
   ws(type,data={}){return this._hass.callWS({type:"orbdeck/editor/"+type,...data});}
   build(){
-    clearInterval(this.devicesTimer);
+    this.cancelReorder();clearInterval(this.devicesTimer);
     clearInterval(this.previewTimer);this.previewTimer=setInterval(()=>this.redraw(),15000);
     clearInterval(this.analogTimer);this.analogTimer=setInterval(()=>this.redrawAnalog(),1000);
     clearInterval(this.marqueeTimer);this.marqueeTimer=setInterval(()=>{if(this.view==="scenes"&&this.draft?.slots["1"]?.kind==="span_text")this.redrawMarquee();},250);
@@ -687,6 +788,14 @@ class OrbDeckEditor extends HTMLElement {
       .panel{border:1px solid var(--divider-color,#444);border-radius:14px;padding:18px;background:var(--card-background-color);margin-bottom:16px}
       .orbs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
       .orb{background:transparent!important;border:2px solid transparent;padding:4px;min-width:0;cursor:pointer;color:inherit}
+      .orb-slot{display:flex;flex-direction:column;align-items:stretch;min-width:0;border-radius:12px}
+      .orb-slot .orb{width:100%}
+      .reorder-handle{display:flex;align-items:center;justify-content:center;min-height:36px;min-width:28px;touch-action:none;user-select:none;cursor:grab;color:var(--secondary-text-color);font-size:23px;line-height:1;border-radius:6px}
+      @media(pointer:coarse){.reorder-handle{min-height:44px}}
+      .reorder-handle:hover{color:var(--primary-color);background:var(--secondary-background-color)}
+      .reorder-source{opacity:.55}.reorder-source .reorder-handle{cursor:grabbing}
+      .reorder-target{outline:2px dashed var(--primary-color);outline-offset:2px;background:color-mix(in srgb,var(--primary-color) 10%,transparent)}
+      .scene-move button{padding:8px 12px}
       .orb.active{border-color:var(--primary-color);border-radius:12px}.orb canvas{display:block;width:100%;aspect-ratio:1;border-radius:50%;image-rendering:pixelated}.orb span{display:block;margin-top:8px;font-size:12px}
       label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;min-width:0}
       input,select,button{font:inherit;color:inherit;box-sizing:border-box}
@@ -721,11 +830,12 @@ class OrbDeckEditor extends HTMLElement {
       .color-button .color-edit{margin-left:auto;color:var(--secondary-text-color);font-size:12px}
       .color-dialog{color:var(--primary-text-color);background:var(--card-background-color,#202020);border:1px solid var(--divider-color,#444);border-radius:20px;padding:24px;width:min(350px,calc(100vw - 32px));max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto;box-shadow:0 12px 40px #0006}
       .color-dialog::backdrop{background:#0008}
-      .rotation-page .rotation-row{display:grid;grid-template-columns:26px minmax(0,1fr) minmax(80px,120px) auto;gap:8px;align-items:end;margin:12px 0}
+      .rotation-page .rotation-row{display:grid;grid-template-columns:38px minmax(0,1fr) minmax(80px,120px) auto;gap:8px;align-items:end;margin:12px 0}
+      .rotation-row .step-marker{display:flex;flex-direction:column;align-items:center;align-self:stretch;justify-content:center;gap:2px}
       .rotation-row .step-number{align-self:center;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}
       .rotation-row .step-actions{display:flex;gap:4px;flex-wrap:wrap}
       .step-actions button{padding:9px 10px}
-      @media(max-width:600px){.rotation-page .rotation-row{grid-template-columns:20px minmax(0,1fr) 90px}.rotation-row .step-actions{grid-column:2/-1}}
+      @media(max-width:600px){.rotation-page .rotation-row{grid-template-columns:34px minmax(0,1fr) 90px}.rotation-row .step-actions{grid-column:2/-1}}
       .color-dialog h2{margin:0 0 20px}
       .wheel-host{display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 20px;width:min(100%,264px)}
       .wheel-host ha-hs-color-picker{width:100%;aspect-ratio:1;touch-action:none}
@@ -803,7 +913,7 @@ class OrbDeckEditor extends HTMLElement {
     if(this.busy||view===this.view||this.shadowRoot.querySelector("dialog[open]"))return;
     if(this.view==="rotation"&&this.rotationLeave&&!this.rotationLeave())return;
     if(this.view==="sources"&&this.sourcesLeave&&!this.sourcesLeave())return;
-    clearInterval(this.devicesTimer);this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
+    this.cancelReorder();clearInterval(this.devicesTimer);this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
     this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;this.saveNotice=null;this.orbButtons=[];this.settingsPanel=null;
     this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();
     if(view==="rotation"){this.status("Create reusable scene playlists. Assign and start rotations in Devices or on the companion device page.");this.openRotationView();}
@@ -816,6 +926,7 @@ class OrbDeckEditor extends HTMLElement {
   status(text,error=false){if(this.message){this.message.textContent=text;this.message.className=error?"hint error":"hint";}}
   async loadEntries(){try{await this.load();}catch(e){this.status(e.message||String(e),true);}}
   setSceneBusy(busy){
+    if(busy)this.reorderGesture?.cancel();
     this.busy=busy;
     if(this.content){
       this.content.inert=busy;
@@ -824,8 +935,16 @@ class OrbDeckEditor extends HTMLElement {
     if(this.saveButton)this.saveButton.disabled=busy||!this.dirty;
   }
   async load(preferred,selectedSlot=1){this.setSceneBusy(true);try{const result=await this.ws("load");this.revision=result.revision;this.scenes=result.scenes;const scene=this.scenes.find(s=>s.id===preferred)||this.scenes[0];this.open(scene,scene.id===preferred?selectedSlot:1);this.status("Edit a scene, then save. Changes in this preview are not sent to the orbs.");return true;}catch(e){this.status(e.message||String(e),true);}finally{this.setSceneBusy(false);this.render();}}
-  open(scene,selectedSlot=1){this.marqueeText=null;this.lastMarqueeStep=-1;this.draft=clone(scene);this.dirty=false;this.setSaveFeedback(null);this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
+  open(scene,selectedSlot=1){this.cancelReorder();this.marqueeText=null;this.lastMarqueeStep=-1;this.draft=clone(scene);this.dirty=false;this.setSaveFeedback(null);this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();this.unitModes.clear();this.numericOnly.clear();}
   allowDiscard(){return !this.dirty||window.confirm("Discard unsaved changes?");}
+  cancelReorder(){this.reorderGesture?.cancel();this.reorderGesture=null;}
+  swapOrbs(from,to){
+    if(this.view!=="scenes"||this.busy||!swapSceneSlots(this.draft?.slots,from,to))return false;
+    swapSlotPreferences(this.unitModes,from,to);swapSlotPreferences(this.numericOnly,from,to);
+    if(this.selectedSlot===from)this.selectedSlot=to;
+    else if(this.selectedSlot===to)this.selectedSlot=from;
+    this.change();this.status("Unsaved scene changes.");this.render();return true;
+  }
   change(){const s=this.draft?.slots[String(this.selectedSlot)];if(MULTI_ORB_KINDS.includes(s?.kind)){for(let i=1;i<=5;i++)if(i!==this.selectedSlot)this.draft.slots[String(i)]=clone(s);}this.dirty=true;if(this.saveFeedback){this.setSaveFeedback(null);this.status("Unsaved scene changes.");}this.redraw();if(this.saveButton)this.saveButton.disabled=this.busy;}
   selectControl(choices,value,fn){const s=el("select");for(const [v,label] of choices){const o=el("option",label);o.value=v;s.append(o);}s.value=value;s.addEventListener("change",()=>fn(s.value));return s;}
   editorPanel(title){
@@ -1034,7 +1153,7 @@ class OrbDeckEditor extends HTMLElement {
   button(label,fn,primary=false){const b=el("button",label,primary?"primary":"");b.type="button";b.addEventListener("click",fn);return b;}
   render(){
     if(this.view!=="scenes"||!this.content||!this.draft)return;
-    this.content.replaceChildren();this.entitySelector=null;this.autoUnitOption=null;
+    this.cancelReorder();this.content.replaceChildren();this.entitySelector=null;this.autoUnitOption=null;
     this.content.inert=this.busy;this.content.setAttribute("aria-busy",String(this.busy));
     const {panel:scenePanel,actions:sceneActions}=this.editorPanel("Scene");
     const bar=el("div",undefined,"scene-fields");scenePanel.append(bar);this.content.append(scenePanel);
@@ -1056,10 +1175,41 @@ class OrbDeckEditor extends HTMLElement {
     importButton.disabled=this.busy||this.scenes.length>=100;
     importButton.title="Open a JSON scene as a new draft; nothing is saved automatically.";
     sceneActions.append(exportButton,importButton,remove,file);
-    const {panel:preview}=this.editorPanel("Live preview");
+    const {panel:preview,actions:previewActions}=this.editorPanel("Live preview");
     const grid=el("div",undefined,"orbs");this.canvases=[];this.orbButtons=[];
-    for(let i=1;i<=5;i++){const b=this.button("",()=>{this.selectedSlot=i;this.render();});b.className="orb"+(i===this.selectedSlot?" active":"");const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);b.setAttribute("aria-pressed",String(i===this.selectedSlot));b.append(c,el("span","Orb "+i),el("span",KIND_NAMES[this.draft.slots[String(i)].kind],"orb-meta"));grid.append(b);this.canvases.push(c);this.orbButtons.push(b);}
-    this.historyHint=el("p","","hint");preview.append(grid,this.historyHint);this.content.append(preview);
+    const reorderable=independentSlots(this.draft.slots),targets=[],handles=[];
+    this.orbMoveButtons=[];
+    if(reorderable){
+      previewActions.classList.add("scene-move");
+      for(const [text,delta] of [["←",-1],["→",1]]){
+        const button=this.button(text,()=>{
+          if(this.swapOrbs(this.selectedSlot,this.selectedSlot+delta)){
+            const preferred=this.orbMoveButtons[delta<0?0:1];
+            (preferred.disabled?this.orbMoveButtons[delta<0?1:0]:preferred).focus();
+          }
+        });
+        const label="Move selected orb "+(delta<0?"left":"right");
+        button.title=label;button.setAttribute("aria-label",label);
+        button.disabled=this.selectedSlot+delta<1||this.selectedSlot+delta>5;
+        this.orbMoveButtons.push(button);previewActions.append(button);
+      }
+    }
+    for(let i=1;i<=5;i++){
+      const target=el("div",undefined,"orb-slot"),b=this.button("",()=>{this.selectedSlot=i;this.render();});
+      b.className="orb"+(i===this.selectedSlot?" active":"");
+      const c=el("canvas");c.width=240;c.height=240;c.setAttribute("aria-label","Orb "+i);
+      b.setAttribute("aria-pressed",String(i===this.selectedSlot));
+      b.append(c,el("span","Orb "+i),el("span",KIND_NAMES[this.draft.slots[String(i)].kind],"orb-meta"));target.append(b);
+      if(reorderable){const handle=reorderHandle("Drag orb "+i+" to swap");handles.push(handle);target.append(handle);}
+      grid.append(target);targets.push(target);this.canvases.push(c);this.orbButtons.push(b);
+    }
+    if(handles.length){
+      const draft=this.draft;
+      this.reorderGesture=new PointerReorder(targets,()=>this.view==="scenes"&&!this.busy&&this.draft===draft&&independentSlots(draft.slots),(from,to)=>this.swapOrbs(from+1,to+1));
+      handles.forEach((handle,index)=>this.reorderGesture.bind(handle,index));
+    }
+    this.historyHint=el("p","","hint");
+    preview.append(grid,el("p",reorderable?"Drag a grip onto another orb to swap their settings, or move the selected orb with the arrows.":"Multi-Orb widgets use all five displays and cannot be reordered.","helper"),this.historyHint);this.content.append(preview);
     const {panel:form}=this.editorPanel("Orb "+this.selectedSlot+" settings");this.settingsPanel=form;
     const fields=el("div",undefined,"fields");form.append(fields);this.content.append(form);
     const s=this.draft.slots[String(this.selectedSlot)];
@@ -1174,6 +1324,7 @@ class OrbDeckEditor extends HTMLElement {
   async openRotationView(){
     const body=el("div",undefined,"rotation-page");this.content.append(body);
     let data=null,id=null,name="",steps=[],dirty=false,busy=false,feedback=null,footer=null,summary=null;
+    let moveButtons=[];
     const setMessage=(value,error=false)=>{feedback={text:value,error};this.status(value,error);this.renderFeedback(footer?.notice,feedback);};
     const choose=key=>{
       const item=data?.rotations.find(r=>r.id===key);
@@ -1224,7 +1375,7 @@ class OrbDeckEditor extends HTMLElement {
       finally{busy=false;if(body.isConnected)render();}
     };
     const render=()=>{
-      body.replaceChildren();footer=null;summary=null;
+      this.cancelReorder();body.replaceChildren();footer=null;summary=null;moveButtons=[];
       const selection=this.editorPanel("Rotation");body.append(selection.panel);
       if(data){
         const add=this.button("New rotation",()=>{if(!discard())return;choose(null);changed();render();});
@@ -1251,21 +1402,38 @@ class OrbDeckEditor extends HTMLElement {
         const choices=[[data.clock_step,"Clock (base face)"],...data.scenes.map(s=>[s.id,s.name])];
         const addStep=this.button("Add step",()=>{steps.push({scene_id:data.clock_step,duration:30});changed();render();});
         addStep.disabled=busy||steps.length>=data.max_steps;playlist.actions.append(addStep);
-        playlist.panel.append(el("p","Add at least two steps to start a rotation. Repeated scenes and clock steps are supported.","helper"));
+        playlist.panel.append(el("p","Add at least two steps to start a rotation. Drag a grip to move a step to another position, or use the arrows.","helper"));
+        const targets=[],handles=[];
         steps.forEach((step,index)=>{
-          const row=el("div",undefined,"rotation-row");row.append(el("span",String(index+1),"step-number"));
+          const row=el("div",undefined,"rotation-row"),marker=el("div",undefined,"step-marker");
+          marker.append(el("span",String(index+1),"step-number"));
+          if(!busy&&steps.length>1){const handle=reorderHandle("Drag step "+(index+1));handles.push(handle);marker.append(handle);}
+          row.append(marker);targets.push(row);
           this.field(row,"Scene",this.selectControl(choices,step.scene_id,v=>{step.scene_id=v;changed();}));
           this.field(row,"Seconds",this.input(step.duration,v=>{step.duration=v;changed();},"number",{min:data.min_duration,max:data.max_duration,step:1}));
           const controls=el("div",undefined,"step-actions");
+          const buttons=[];moveButtons.push(buttons);
           for(const [text,delta] of [["↑",-1],["↓",1]]){
-            const b=this.button(text,()=>{if(moveRotationStep(steps,index,delta)){changed();render();}});
+            const b=this.button(text,()=>{
+              if(!busy&&moveRotationStep(steps,index,delta)){
+                changed();render();
+                const pair=moveButtons[index+delta],preferred=pair[delta<0?0:1];
+                (preferred.disabled?pair[delta<0?1:0]:preferred).focus();
+              }
+            });
             b.setAttribute("aria-label","Move step "+(index+1)+(delta<0?" up":" down"));
-            b.disabled=busy||index+delta<0||index+delta>=steps.length;controls.append(b);
+            b.disabled=busy||index+delta<0||index+delta>=steps.length;controls.append(b);buttons.push(b);
           }
           const removeStep=this.button("Remove",()=>{steps.splice(index,1);changed();render();});
           removeStep.setAttribute("aria-label","Remove step "+(index+1));controls.append(removeStep);
           row.append(controls);playlist.panel.append(row);
         });
+        if(handles.length){
+          this.reorderGesture=new PointerReorder(targets,()=>!busy&&body.isConnected,(from,to)=>{
+            if(!busy&&body.isConnected&&reorderRotationStep(steps,from,to)){changed();render();}
+          },this);
+          handles.forEach((handle,index)=>this.reorderGesture.bind(handle,index));
+        }
         summary=el("p",summaryText(),"helper");playlist.panel.append(summary);body.append(playlist.panel);
         footer=this.editorActions("Save rotation",save,()=>{if(discard())refresh(id);});
       }else{

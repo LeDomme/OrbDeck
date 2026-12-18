@@ -1,10 +1,16 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.2 — Devices tab (candidate)
+## 1.0.0-beta.3 — Drag-and-drop editing (candidate)
+
+- Swap complete independent widget configurations in the five-orb preview and move complete rotation steps to a target position (#21). Mouse/touch grips, drop-target feedback, long-playlist edge scrolling and keyboard-accessible arrow buttons.
+- Keep selection and editor preferences attached to the moved widget. Disable swapping for Multi-Orb layouts. Reordering edits only the draft; the existing save, catalog revision and activation paths are unchanged.
+- Companion-only update; no firmware or storage changes. Host regression passed; manual CI and real-browser/HA acceptance pending.
+
+## 1.0.0-beta.2 — Devices tab
 
 - Add an administrator-only Devices view showing independent connection status, actual native presentation, selected scene, rotation assignment, enable/pending status and active step (#20).
 - Activate saved scenes by stable ID, return to clock, assign/start/stop rotations using existing dispatch and catalog paths. Provide separate companion/native device links; block ambiguous device matches and stale status controls.
-- No firmware changes. Host validation passed; manual CI and real HA acceptance pending.
+- No firmware changes. Host validation, [manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50190481449) and CodeQL passed. Owner accepted the Devices tab on both units on 2026-12-18, including scene/rotation controls and offline detection. PR #46 merged.
 
 ## 1.0.0-beta.1 — Configuration backup and import
 

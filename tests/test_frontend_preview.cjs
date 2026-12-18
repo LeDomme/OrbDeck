@@ -247,6 +247,18 @@ console.log("Firmware preview geometry, font, RGB565 and widget raster tests pas
 assert.deepEqual(json('(()=>{const s=["a","b","c"];moveRotationStep(s,1,-1);moveRotationStep(s,1,1);return s;})()'),["b","c","a"]);
 assert.equal(run('moveRotationStep(["a"],0,-1)'),false);
 assert.equal(run('moveRotationStep(["a"],0,1)'),false);
+assert.deepEqual(json('(()=>{const s=[{scene_id:"a",duration:20,condition:{entity_id:"binary_sensor.test",state:"on"}},{scene_id:"b",duration:5},{scene_id:"c",duration:30}];reorderRotationStep(s,0,2);return s;})()'),[
+  {scene_id:"b",duration:5},{scene_id:"c",duration:30},{scene_id:"a",duration:20,condition:{entity_id:"binary_sensor.test",state:"on"}}
+]);
+assert.equal(run('reorderRotationStep(["a","a"],0,1)'),false);
+assert.equal(run('reorderRotationStep(["a","b"],0,0)'),false);
+assert.equal(run('reorderRotationStep(["a","b"],0,2)'),false);
+assert.equal(run('reorderRotationStep(["a","b"],0,0.5)'),false);
+assert.equal(run('(()=>{const slots=Object.fromEntries([1,2,3,4,5].map(i=>[i,fresh()]));return swapSceneSlots(slots,1,2);})()'),false);
+for(const kind of json("MULTI_ORB_KINDS")){
+  assert.equal(run('(()=>{const slots=Object.fromEntries([1,2,3,4,5].map(i=>[i,{...fresh(),kind:'+JSON.stringify(kind)+'}]));return swapSceneSlots(slots,1,5);})()'),false);
+}
+
 console.log("Rotation step ordering tests passed.");
 
 (async()=>{
