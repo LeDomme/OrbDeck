@@ -9,6 +9,7 @@ from .const import COLORS, CONF_PREFIX, CONF_SLOTS, DOMAIN, KINDS, REQUIRED_ACTI
 from .options import EMPTY_MODES, normalize_slot, native_form_values, valid_spanning_scene
 from .colors import rgb_array
 from .countdown_widget import COUNTDOWN_SOURCES, COUNTDOWN_UNITS
+from .text_format import TEXT_ALIGNMENTS, TEXT_SIZES, TEXT_LINES, MARQUEE_MODES, MARQUEE_SPEEDS
 from .scenes import MAX_SCENES, new_scene_id, scene_name_error
 from .catalog import get_catalog
 
@@ -111,6 +112,16 @@ def _slot_schema(values):
         optional("countdown_target", default=values.get("countdown_target", ""), visible={"field": "kind", "value": "countdown"}): vol.All(str, vol.Length(max=40)),
         required("countdown_unit", default=values.get("countdown_unit", "seconds"), visible={"field": "kind", "value": "countdown"}):
             selector.SelectSelector({"options": list(COUNTDOWN_UNITS), "translation_key": "countdown_unit"}),
+        required("text_alignment", default=values.get("text_alignment", "center"), visible={"field": "kind", "operator": "in", "value": ["text", "span_text"]}):
+            selector.SelectSelector({"options": list(TEXT_ALIGNMENTS), "translation_key": "text_alignment"}),
+        required("text_size", default=values.get("text_size", "auto"), visible={"field": "kind", "value": "text"}):
+            selector.SelectSelector({"options": list(TEXT_SIZES), "translation_key": "text_size"}),
+        required("text_max_lines", default=values.get("text_max_lines", "4"), visible={"field": "kind", "value": "text"}):
+            selector.SelectSelector({"options": list(TEXT_LINES), "translation_key": "text_max_lines"}),
+        required("marquee_mode", default=values.get("marquee_mode", "auto"), visible={"field": "kind", "value": "span_text"}):
+            selector.SelectSelector({"options": list(MARQUEE_MODES), "translation_key": "marquee_mode"}),
+        required("marquee_speed", default=values.get("marquee_speed", "normal"), visible={"field": "kind", "value": "span_text"}):
+            selector.SelectSelector({"options": list(MARQUEE_SPEEDS), "translation_key": "marquee_speed"}),
         required("clock_timezone", default=values.get("clock_timezone", "local"), visible={"field": "kind", "value": "analog"}): str,
         required("clock_seconds", default=values.get("clock_seconds", True), visible={"field": "kind", "value": "analog"}): bool,
         required("date_view", default=values.get("date_view", "full"), visible={"field": "kind", "value": "date"}):

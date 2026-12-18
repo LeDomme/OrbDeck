@@ -61,7 +61,12 @@
               "calendar_period": "Calendar period",
               "countdown_source": "Countdown source",
               "countdown_target": "Target date/time (ISO, optional offset)",
-              "countdown_unit": "Remaining duration unit"
+              "countdown_unit": "Remaining duration unit",
+              "text_alignment": "Text alignment",
+              "text_size": "Text size",
+              "text_max_lines": "Line limit",
+              "marquee_mode": "Scroll mode",
+              "marquee_speed": "Scroll speed"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -97,7 +102,12 @@
               "calendar_period": "Calendar period",
               "countdown_source": "Countdown source",
               "countdown_target": "Target date/time (ISO, optional offset)",
-              "countdown_unit": "Remaining duration unit"
+              "countdown_unit": "Remaining duration unit",
+              "text_alignment": "Text alignment",
+              "text_size": "Text size",
+              "text_max_lines": "Line limit",
+              "marquee_mode": "Scroll mode",
+              "marquee_speed": "Scroll speed"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -133,7 +143,12 @@
               "calendar_period": "Calendar period",
               "countdown_source": "Countdown source",
               "countdown_target": "Target date/time (ISO, optional offset)",
-              "countdown_unit": "Remaining duration unit"
+              "countdown_unit": "Remaining duration unit",
+              "text_alignment": "Text alignment",
+              "text_size": "Text size",
+              "text_max_lines": "Line limit",
+              "marquee_mode": "Scroll mode",
+              "marquee_speed": "Scroll speed"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -169,7 +184,12 @@
               "calendar_period": "Calendar period",
               "countdown_source": "Countdown source",
               "countdown_target": "Target date/time (ISO, optional offset)",
-              "countdown_unit": "Remaining duration unit"
+              "countdown_unit": "Remaining duration unit",
+              "text_alignment": "Text alignment",
+              "text_size": "Text size",
+              "text_max_lines": "Line limit",
+              "marquee_mode": "Scroll mode",
+              "marquee_speed": "Scroll speed"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -205,7 +225,12 @@
               "calendar_period": "Calendar period",
               "countdown_source": "Countdown source",
               "countdown_target": "Target date/time (ISO, optional offset)",
-              "countdown_unit": "Remaining duration unit"
+              "countdown_unit": "Remaining duration unit",
+              "text_alignment": "Text alignment",
+              "text_size": "Text size",
+              "text_max_lines": "Line limit",
+              "marquee_mode": "Scroll mode",
+              "marquee_speed": "Scroll speed"
             },
             "data_description": {
               "threshold_rules": "Add or remove rules. The highest matching threshold wins; below all thresholds the accent color applies.",
@@ -284,7 +309,8 @@
       "invalid_calendar_view": "Invalid calendar view or period.",
       "invalid_countdown_settings": "Invalid countdown settings.",
       "invalid_countdown_target": "Enter a valid ISO target date and time.",
-      "invalid_countdown_entity": "Select a valid entity for the chosen countdown source."
+      "invalid_countdown_entity": "Select a valid entity for the chosen countdown source.",
+      "invalid_text_format": "Invalid text formatting."
     },
     "abort": {
       "scene_limit": "At most 100 scenes in the shared library.",
@@ -433,6 +459,42 @@
         "minutes": "Minutes",
         "hours": "Hours",
         "days": "Days"
+      }
+    },
+    "text_alignment": {
+      "options": {
+        "center": "Center",
+        "left": "Left",
+        "right": "Right"
+      }
+    },
+    "text_size": {
+      "options": {
+        "auto": "Auto (largest fit)",
+        "medium": "Medium",
+        "small": "Small"
+      }
+    },
+    "text_max_lines": {
+      "options": {
+        "1": "Single line",
+        "2": "Up to 2 lines",
+        "3": "Up to 3 lines",
+        "4": "Up to 4 lines"
+      }
+    },
+    "marquee_mode": {
+      "options": {
+        "auto": "Automatic (long text)",
+        "always": "Always scroll",
+        "off": "Off (first five glyphs)"
+      }
+    },
+    "marquee_speed": {
+      "options": {
+        "slow": "Slow (1 glyph/s)",
+        "normal": "Normal (2 glyphs/s)",
+        "fast": "Fast (4 glyphs/s)"
       }
     }
   }

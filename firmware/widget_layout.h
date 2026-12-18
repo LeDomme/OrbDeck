@@ -93,15 +93,21 @@ struct WrappedTextLayout {
   WrappedLine lines[4] = {};
 };
 
-inline WrappedTextLayout fit_wrapped_text(const uint8_t *text, int length) {
-  if (length <= 0 || length > 32) return {};
-  for (int step = 26; step >= 1; --step) {
+// Format -1 preserves the original automatic centered four-line layout.
+// Codes 0..35 encode alignment (center/left/right), size cap, and line limit.
+inline WrappedTextLayout fit_wrapped_text(const uint8_t *text, int length, int format = -1) {
+  if (length <= 0 || length > 32 || format < -1 || format > 35) return {};
+  const int alignment = format < 0 ? 0 : format / 12;
+  const int size = format < 0 ? 0 : (format / 4) % 3;
+  const int max_step = size == 1 ? 12 : size == 2 ? 8 : 26;
+  const int max_lines = format < 0 ? 4 : format % 4 + 1;
+  for (int step = max_step; step >= 1; --step) {
     for (int cols = std::min(length, (210 / step + 1) / 6); cols >= 1; --cols) {
       WrappedTextLayout out;
       out.step = step;
       out.dot = std::max(1, step - 1);
       int pos = 0;
-      while (pos < length && out.count < 4) {
+      while (pos < length && out.count < max_lines) {
         while (pos < length && text[pos] == ' ') ++pos;
         if (pos == length) break;
         int end = std::min(pos + cols, length);
@@ -128,10 +134,19 @@ inline WrappedTextLayout fit_wrapped_text(const uint8_t *text, int length) {
       const int height = (9*out.count - 2)*step;
       if (height > 210) continue;
       const int top = (240-height)/2;
+      // Align against the shared safe text area at the top/bottom of the
+      // block, rather than the widest line. Single-line alignment works too.
+      int block_x = 15;
+      if (alignment) {
+        const int last = top + (9*out.count-3)*step + out.dot - 1;
+        while (block_x < 120 &&
+               (!inside_text_circle(block_x,top,105) || !inside_text_circle(block_x,last,105))) ++block_x;
+      }
       bool fits = true;
       for (int i = 0; i < out.count; ++i) {
         auto &line = out.lines[i];
-        line.x = (240-(6*line.length-1)*step)/2;
+        line.x = alignment == 1 ? block_x : alignment == 2 ? 240-block_x-(6*line.length-2)*step-out.dot+1
+                                                            : (240-(6*line.length-1)*step)/2;
         line.y = top + 9*i*step;
         const int right = line.x + (6*line.length-2)*step + out.dot - 1;
         const int bottom = line.y + 6*step + out.dot - 1;

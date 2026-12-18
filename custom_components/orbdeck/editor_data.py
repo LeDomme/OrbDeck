@@ -7,6 +7,7 @@ import re
 
 from .const import GRAPH_PERIODS, KINDS
 from .countdown_widget import COUNTDOWN_FIELDS
+from .text_format import has_text_format, text_format_defaults
 from .colors import normalize_color
 from .options import normalize_slot, slot_form_values, valid_spanning_scene
 from .rotation import normalize_rotation
@@ -74,6 +75,7 @@ def save_layout(options, scene_id, name, slots):
 SCENE_FILE_FORMAT = "orbdeck.scene"
 SCENE_FILE_VERSION = 1
 COUNTDOWN_SCENE_VERSION = 2
+TEXT_SCENE_VERSION = 3
 MAX_SCENE_FILE_BYTES = 65536
 
 
@@ -103,7 +105,7 @@ def import_scene_draft(scenes, raw):
         raise ValueError("Invalid OrbDeck scene file.")
     if (payload["format"] != SCENE_FILE_FORMAT
             or type(payload["version"]) is not int
-            or payload["version"] not in (SCENE_FILE_VERSION, COUNTDOWN_SCENE_VERSION)):
+            or payload["version"] not in (SCENE_FILE_VERSION, COUNTDOWN_SCENE_VERSION, TEXT_SCENE_VERSION)):
         raise ValueError("Unsupported OrbDeck scene format or version.")
     scene = payload["scene"]
     if not isinstance(scene, dict) or set(scene) != {"name", "slots"}:
@@ -120,8 +122,12 @@ def import_scene_draft(scenes, raw):
     legacy_fields = beta12_fields - {"clock_timezone", "clock_seconds"}
     for key, slot in slots.items():
         if isinstance(slot, dict) and slot.get("kind") == "countdown":
-            if payload["version"] != COUNTDOWN_SCENE_VERSION or set(slot) != fields | COUNTDOWN_FIELDS:
+            if payload["version"] < COUNTDOWN_SCENE_VERSION or set(slot) != fields | COUNTDOWN_FIELDS:
                 raise ValueError(f"Orb {key}: invalid countdown scene file fields.")
+            continue
+        if isinstance(slot, dict) and has_text_format(slot):
+            if payload["version"] < TEXT_SCENE_VERSION or set(slot) != fields | set(text_format_defaults(slot["kind"])):
+                raise ValueError(f"Orb {key}: invalid formatted text scene file fields.")
             continue
         if (not isinstance(slot, dict) or (set(slot) not in (fields, beta12_fields) and
                 (set(slot) != legacy_fields or slot.get("kind") == "analog"))):

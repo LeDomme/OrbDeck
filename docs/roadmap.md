@@ -176,7 +176,12 @@ Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work t
 
 - [x] Local template catalog: room climate, weather, energy and 3D printing; selectable entity roles reused across related slots, explicit remaining-time unit, missing-source feedback and optional blanking of unmapped displays. Create separately named unsaved drafts with no implicit activation, persistent linkage or overwrite.
 - [x] Use the existing scene editor and native selector with manual fallback; regression tests cover mappings, missing and stale inputs, name collisions, independent settings, discard, tab changes, ordinary save and portable export. Actual JS recipes also passed Python save/import checks for eight complete/partial layouts; four missing-source layouts rejected. No schema or firmware changes.
-- [ ] Exact-commit manual validation, CodeQL and owner acceptance of all four templates and native picker UI. Full firmware compilation deferred.
+- [x] [Manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50392926506) and [CodeQL](https://github.com/LeDomme/OrbDeck/actions/runs/50391898134) passed on `934d4f6a27e60a8f85e331802e9219196999a258`; owner accepted beta.10 on 2026-12-18. PR #51 merged and #24 closed. Full firmware compilation deferred.
+
+### Feature #25 implementation (v1.0.0-beta.11)
+
+- [x] Add single-orb alignment, scale cap and one-to-four-line limit, plus Multi-Orb Text static alignment, auto/always/off marquee and three speeds. Mirror firmware geometry in Designer; preserve default behavior and atomic scene/notification transport. Native configuration and portable file validation included.
+- [ ] Exact-commit full CI including firmware compilation and OTA partition size, CodeQL and owner acceptance on physical devices. Compare redraw, free/minimum heap and largest block against the stable baseline; test both text types, rotation, scene notifications and export/import. Legacy-firmware fallback remains supported.
 
 ### Final release acceptance
 

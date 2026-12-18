@@ -62,6 +62,24 @@ def plan(document, current, *, devices=None, entity_ids=None, occupied=(), looku
 
 
 class BundleTest(unittest.TestCase):
+    def test_formatted_text_v5_and_legacy_portability(self):
+        current = fixture()
+        form = {"kind": "text", "label": "HELLO", "text_alignment": "left",
+                "text_size": "small", "text_max_lines": "1"}
+        current["scenes"]["default"]["slots"]["3"] = options.normalize_slot(form)[0]
+        doc = portable(current)
+        self.assertEqual(doc["version"], 5)
+        self.assertEqual(bundles.parse_bundle(json.dumps(doc)), doc)
+        for version in (1, 2, 3, 4):
+            with self.assertRaisesRegex(ValueError, "Formatted text requires"):
+                bundles.parse_bundle(json.dumps({**doc, "version": version}))
+        bad = deepcopy(doc)
+        bad["scenes"]["default"]["slots"]["3"]["text_size"] = "invalid"
+        with self.assertRaises(ValueError):
+            bundles.parse_bundle(json.dumps(bad))
+        current["scenes"]["default"]["slots"]["3"] = options.normalize_slot({"kind":"text","label":"HELLO"})[0]
+        self.assertEqual(portable(current)["version"], 1)
+
     def test_countdown_v4_roundtrip_and_remap(self):
         current = fixture()
         slots = current["scenes"]["default"]["slots"]
@@ -249,7 +267,7 @@ class BundleTest(unittest.TestCase):
     def test_strict_validation_rejects_malformed_documents(self):
         good = portable()
         for raw in ("{", "[]", " " * (bundles.MAX_BYTES + 1), '{"version":1,"version":1}',
-                    json.dumps({**good, "version": True}), json.dumps({**good, "version": 5}),
+                    json.dumps({**good, "version": True}), json.dumps({**good, "version": 6}),
                     json.dumps({**good, "unexpected": True})):
             with self.subTest(raw=raw[:30]), self.assertRaises(ValueError):
                 bundles.parse_bundle(raw)

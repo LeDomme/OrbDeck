@@ -226,7 +226,24 @@ function valueText(value, decimals) {
   }
   return "--";
 }
-function multiOrbChars(value,numeric=false,decimals=0){
+// Keep option order and compact transport codes in sync with text_format.py
+// and the firmware's fit_wrapped_text / marquee_step_ms.
+const TEXT_ALIGNMENTS=[["center","Center"],["left","Left"],["right","Right"]];
+const TEXT_SIZES=[["auto","Auto (largest fit)"],["medium","Medium"],["small","Small"]];
+const TEXT_LINES=[["1","Single line"],["2","Up to 2 lines"],["3","Up to 3 lines"],["4","Up to 4 lines"]];
+const MARQUEE_MODES=[["auto","Automatic (long text)"],["always","Always scroll"],["off","Off (first five glyphs)"]];
+const MARQUEE_SPEEDS=[["slow","Slow · 1 glyph/s"],["normal","Normal · 2 glyphs/s"],["fast","Fast · 4 glyphs/s"]];
+const MARQUEE_MS={slow:1000,normal:500,fast:250};
+const TEXT_KEYS={text:["text_alignment","text_size","text_max_lines"],span_text:["text_alignment","marquee_mode","marquee_speed"]};
+const hasTextFormat=s=>(TEXT_KEYS[s.kind]||[]).some(k=>Object.hasOwn(s,k));
+function textLayoutProgress(s){
+  const align=TEXT_ALIGNMENTS.findIndex(([v])=>v===(s.text_alignment||"center"));
+  const size=TEXT_SIZES.findIndex(([v])=>v===(s.text_size||"auto"));
+  const lines=Number(s.text_max_lines||"4");
+  return align===0&&size===0&&lines===4?-1:align*12+size*4+lines-1;
+}
+const scrollText=(s,text)=>!!text&&(s.marquee_mode||"auto")!=="off"&&(text.length>5||s.marquee_mode==="always");
+function multiOrbChars(value,numeric=false,decimals=0,alignment="center"){
   if(numeric){
     const n=displayNumber(value);if(n===null)return null;
     let text="OVFL";
@@ -236,18 +253,18 @@ function multiOrbChars(value,numeric=false,decimals=0){
     return text.padStart(5," ");
   }
   const text=pixel(value,5);if(!text)return null;
-  const left=Math.floor((5-text.length)/2);
+  const left=alignment==="left"?0:alignment==="right"?5-text.length:Math.floor((5-text.length)/2);
   return " ".repeat(left)+text+" ".repeat(5-left-text.length);
 }
 function marqueeWindow(text,step){
-  const padded=text+"   ";
+  const padded=text+(text.length===1?"    ":"   ");
   return Array.from({length:5},(_,i)=>padded[(step+i)%padded.length]).join("");
 }
 function multiOrbDisplay(s,state,slotIndex,step=0){
   const raw=s.entity_id?state?.state:s.label;
   const numeric=s.kind==="span_value";
-  let chars=raw==null||(s.entity_id&&["unknown","unavailable"].includes(raw))?null:multiOrbChars(raw,numeric,s.decimals);
-  if(chars!==null&&!numeric){const text=pixel(raw,32);if(text.length>5)chars=marqueeWindow(text,step);}
+  let chars=raw==null||(s.entity_id&&["unknown","unavailable"].includes(raw))?null:multiOrbChars(raw,numeric,s.decimals,s.text_alignment);
+  if(chars!==null&&!numeric){const text=pixel(raw,32);if(scrollText(s,text))chars=marqueeWindow(text,step);}
   if(chars===null)return slotIndex===3?{empty:"NO DATA"}:{blank:true};
   const char=chars[slotIndex-1];
   if(char===" ")return {blank:true};
@@ -388,7 +405,8 @@ function display(slot, state) {
   if(slot.kind==="text"){
     const raw=slot.entity_id?state?.state:slot.label;
     const value=raw==null||(slot.entity_id&&["unknown","unavailable"].includes(raw))?"":singleOrbText(raw);
-    return value?{value,color:colorHex(slot.color)}:{empty:"NO DATA"};
+    const format=textLayoutProgress(slot);
+    return value?{value,color:colorHex(slot.color),...(format!==-1?{format}:{})}:{empty:"NO DATA"};
   }
   if(slot.kind==="disabled"){
     const mode=slot.empty_mode||"no_data";
@@ -427,14 +445,16 @@ function fitWidgetText(length,band) {
   return null;
 }
 // Match firmware fit_wrapped_text exactly, including integer geometry.
-function fitWrappedText(text){
-  if(text.length<1||text.length>32)return null;
+function fitWrappedText(text,format=-1){
+  if(text.length<1||text.length>32||!Number.isInteger(format)||format < -1||format>35)return null;
+  const alignment=format<0?0:idiv(format,12),size=format<0?0:idiv(format,4)%3;
+  const maxStep=size===1?12:size===2?8:26,maxLines=format<0?4:format%4+1;
   const inside=(x,y)=>(x-120)**2+(y-120)**2<=105**2;
-  for(let step=26;step>=1;--step){
+  for(let step=maxStep;step>=1;--step){
     for(let cols=Math.min(text.length,idiv(idiv(210,step)+1,6));cols>=1;--cols){
       const lines=[],dot=Math.max(1,step-1);
       let pos=0;
-      while(pos<text.length&&lines.length<4){
+      while(pos<text.length&&lines.length<maxLines){
         while(pos<text.length&&text[pos]===" ")pos++;
         if(pos===text.length)break;
         let end=Math.min(pos+cols,text.length);
@@ -459,9 +479,14 @@ function fitWrappedText(text){
       const height=(9*lines.length-2)*step;
       if(height>210)continue;
       const top=idiv(240-height,2);
+      let blockX=15;
+      if(alignment){
+        const last=top+(9*lines.length-3)*step+dot-1;
+        while(blockX<120&&(!inside(blockX,top)||!inside(blockX,last)))blockX++;
+      }
       let fits=true;
       lines.forEach((line,i)=>{
-        line.x=idiv(240-(6*line.length-1)*step,2);
+        line.x=alignment===1?blockX:alignment===2?240-blockX-(6*line.length-2)*step-dot+1:idiv(240-(6*line.length-1)*step,2);
         line.y=top+9*i*step;
         const right=line.x+(6*line.length-2)*step+dot-1,bottom=line.y+6*step+dot-1;
         if(!inside(line.x,line.y)||!inside(right,line.y)||!inside(line.x,bottom)||!inside(right,bottom))fits=false;
@@ -471,8 +496,8 @@ function fitWrappedText(text){
   }
   return null;
 }
-function drawWrappedText(painter,text,color){
-  const layout=fitWrappedText(text);
+function drawWrappedText(painter,text,color,format=-1){
+  const layout=fitWrappedText(text,format);
   if(!layout)return;
   for(const line of layout.lines){
     for(let i=0;i<line.length;i++){
@@ -628,7 +653,7 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotInd
     const extra=Number(value.slice(30));if(extra)drawPixelText(p,"+"+extra+(extra===99?"+":""),[195,213,2,90],accent);return;
   }
   if(kind==="analog"){drawAnalogRaster(p,v,brightness);return;}
-  if(kind==="text"){drawWrappedText(p,v.value||"",accent);return;}
+  if(kind==="text"){drawWrappedText(p,v.value||"",accent,v.format??-1);return;}
   const hasUnit=!!v.unit;
   if(kind==="span_progress"){
     p.rect(10,100,220,40,track);
@@ -945,7 +970,7 @@ function reorderHandle(title){
 const MAX_SCENE_FILE_BYTES=65536;
 const MAX_CONFIGURATION_FILE_BYTES=2*1024*1024;
 function sceneFile(scene){
-  return JSON.stringify({format:"orbdeck.scene",version:Object.values(scene.slots).some(s=>s.kind==="countdown")?2:1,scene:{name:scene.name,slots:scene.slots}},null,2)+"\n";
+  return JSON.stringify({format:"orbdeck.scene",version:Object.values(scene.slots).some(hasTextFormat)?3:Object.values(scene.slots).some(s=>s.kind==="countdown")?2:1,scene:{name:scene.name,slots:scene.slots}},null,2)+"\n";
 }
 function sceneFilename(name){
   return "orbdeck-"+(name.replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"scene")+".json";
@@ -1640,6 +1665,7 @@ class OrbDeckEditor extends HTMLElement {
       if(["span_text","text"].includes(s.kind)&&!["span_text","text"].includes(v))s.label=s.label.slice(0,10);
       if(v==="countdown"&&s.kind!=="countdown"){s.countdown_source="timer";s.countdown_target="";s.countdown_unit="seconds";if(!s.entity_id.startsWith("timer."))s.entity_id="";}
       if(v!=="countdown"){delete s.countdown_source;delete s.countdown_target;delete s.countdown_unit;}
+      for(const key of new Set(Object.values(TEXT_KEYS).flat()))if(!(TEXT_KEYS[v]||[]).includes(key))delete s[key];
       s.kind=v;if(["weather","calendar"].includes(v)&&!s.entity_id.startsWith(v+"."))s.entity_id="";
       this.numericOnly.delete(this.selectedSlot);this.change();this.render();
     }),"Choose how this orb displays data.",true);
@@ -1655,11 +1681,19 @@ class OrbDeckEditor extends HTMLElement {
       if(!s.entity_id)this.field(fields,"Static text",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:32,placeholder:"DRUCK FERTIG"}),"Up to 32 characters. Automatically wraps and scales to fit this orb. Leave the source entity empty for static text.",true);
       else fields.append(el("p","Displays up to 32 glyphs of the entity state. Long text is truncated with an ellipsis. Clear the entity to use static text.","helper full"));
       this.field(fields,"Text color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the text.");
+      this.field(fields,"Text alignment",this.selectControl(TEXT_ALIGNMENTS,s.text_alignment||"center",v=>{s.text_alignment=v;this.change();}));
+      this.field(fields,"Text size",this.selectControl(TEXT_SIZES,s.text_size||"auto",v=>{s.text_size=v;this.change();}),"Maximum glyph size; text still shrinks to fit.");
+      this.field(fields,"Line limit",this.selectControl(TEXT_LINES,s.text_max_lines||"4",v=>{s.text_max_lines=v;this.change();}),"Text scales down to fit within the selected number of lines.");
+      fields.append(el("span","Custom text layout requires updated OrbDeck firmware. Older firmware uses automatic centered text.","helper full"));
     }else if(s.kind==="span_text"){
       this.entityField(fields,s);
-      if(!s.entity_id)this.field(fields,"Static text",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:32,placeholder:"DRUCK FERTIG"}),"Up to 32 characters. Text longer than five glyphs scrolls automatically. Leave the source entity empty for static text.",true);
-      else fields.append(el("p","Up to 32 supported glyphs of the entity state are displayed; longer than five scroll automatically. Clear the entity to use static text.","helper full"));
+      if(!s.entity_id)this.field(fields,"Static text",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:32,placeholder:"DRUCK FERTIG"}),"Up to 32 characters. Leave the source entity empty for static text.",true);
+      else fields.append(el("p","Up to 32 supported glyphs of the entity state are displayed. Clear the entity to use static text.","helper full"));
       this.field(fields,"Accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Shared color for all five orbs.");
+      this.field(fields,"Text alignment",this.selectControl(TEXT_ALIGNMENTS,s.text_alignment||"center",v=>{s.text_alignment=v;this.change();}),"Applies to static text.");
+      this.field(fields,"Scroll mode",this.selectControl(MARQUEE_MODES,s.marquee_mode||"auto",v=>{s.marquee_mode=v;this.change();this.render();}));
+      if(s.marquee_mode!=="off")this.field(fields,"Scroll speed",this.selectControl(MARQUEE_SPEEDS,s.marquee_speed||"normal",v=>{s.marquee_speed=v;this.change();}),"Custom speed and scrolling short text require updated firmware.");
+      else fields.append(el("span","When scrolling is off, only the first five display glyphs are shown.","helper full"));
     }else if(s.kind==="calendar"){
       this.entityField(fields,s);
       this.field(fields,"Calendar view",this.selectControl([["next","Next event"],["countdown","Countdown"],["agenda","Agenda"],["count","Event count"]],s.calendar_view||"next",v=>{s.calendar_view=v;this.change();this.render();}));
@@ -1719,9 +1753,12 @@ class OrbDeckEditor extends HTMLElement {
     this.content.append(footer.element);this.syncSaveFeedback();this.redraw();
   }
   marqueeStep(s,state){
-    const text=pixel(s.entity_id?state?.state:s.label,32);
-    if(this.marqueeText!==text){this.marqueeText=text;this.marqueeStarted=Date.now();}
-    return Math.max(0,Math.floor((Date.now()-(this.marqueeStarted||Date.now()))/500));
+    const raw=s.entity_id?state?.state:s.label;
+    const text=raw==null||(s.entity_id&&["unknown","unavailable"].includes(raw))?"":pixel(raw,32);
+    const signature=JSON.stringify([text,s.marquee_mode||"auto",s.marquee_speed||"normal",s.color]);
+    const now=Date.now();
+    if(this.marqueeText!==signature){this.marqueeText=signature;this.marqueeStarted=now;}
+    return scrollText(s,text)?Math.max(0,Math.floor((now-(this.marqueeStarted??now))/(MARQUEE_MS[s.marquee_speed]||500))):0;
   }
   redrawAnalog(){
     if(this.view!=="scenes"||!this.draft||!this.canvases||!this._hass)return;

@@ -11,6 +11,7 @@ from .const import DEFAULT_GRAPH_MINUTES, GRAPH_PERIODS, KINDS, WEATHER_PERIODS,
 from .styles import MAX_STYLE_RULES, get_style_rules
 from .colors import normalize_color, rgb_array
 from .formatting import pixel_text, single_orb_text
+from .text_format import normalize_text_format, text_form_options
 
 EMPTY_MODES = ("no_data", "blank", "disabled", "custom")
 
@@ -42,6 +43,7 @@ def slot_form_values(config):
         "graph_minutes": config.get("graph_minutes", DEFAULT_GRAPH_MINUTES),
         "threshold_rules": [dict(r) for r in rules] if kind != "status" else [],
         "status_rules": [dict(r) for r in rules] if kind == "status" else [],
+        **text_form_options(config),
         **({"countdown_source": config.get("countdown_source", "timer"),
             "countdown_target": config.get("countdown_target", ""),
             "countdown_unit": config.get("countdown_unit", "seconds")} if kind == "countdown" else {}),
@@ -126,8 +128,11 @@ def normalize_slot(data):
         color = normalize_color(data.get("color", "teal"))
         if color is None:
             return None, "invalid_color"
+        text_format = normalize_text_format(kind, data)
+        if text_format is None:
+            return None, "invalid_text_format"
         return {"kind": kind, "entity_id": entity, "label": "" if entity else (single_orb_text(label) if kind == "text" else pixel_text(label, 32)),
-                "color": color}, None
+                "color": color, **text_format}, None
     if kind not in KINDS or not data.get("entity_id"):
         return None, "entity_required"
     if kind == "calendar":

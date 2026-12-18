@@ -61,7 +61,12 @@
               "calendar_period": "Zeitraum",
               "countdown_source": "Countdown-Quelle",
               "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
-              "countdown_unit": "Zeiteinheit der Restdauer"
+              "countdown_unit": "Zeiteinheit der Restdauer",
+              "text_alignment": "Textausrichtung",
+              "text_size": "Schriftgröße",
+              "text_max_lines": "Zeilenbegrenzung",
+              "marquee_mode": "Lauftextmodus",
+              "marquee_speed": "Lauftextgeschwindigkeit"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -97,7 +102,12 @@
               "calendar_period": "Zeitraum",
               "countdown_source": "Countdown-Quelle",
               "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
-              "countdown_unit": "Zeiteinheit der Restdauer"
+              "countdown_unit": "Zeiteinheit der Restdauer",
+              "text_alignment": "Textausrichtung",
+              "text_size": "Schriftgröße",
+              "text_max_lines": "Zeilenbegrenzung",
+              "marquee_mode": "Lauftextmodus",
+              "marquee_speed": "Lauftextgeschwindigkeit"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -133,7 +143,12 @@
               "calendar_period": "Zeitraum",
               "countdown_source": "Countdown-Quelle",
               "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
-              "countdown_unit": "Zeiteinheit der Restdauer"
+              "countdown_unit": "Zeiteinheit der Restdauer",
+              "text_alignment": "Textausrichtung",
+              "text_size": "Schriftgröße",
+              "text_max_lines": "Zeilenbegrenzung",
+              "marquee_mode": "Lauftextmodus",
+              "marquee_speed": "Lauftextgeschwindigkeit"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -169,7 +184,12 @@
               "calendar_period": "Zeitraum",
               "countdown_source": "Countdown-Quelle",
               "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
-              "countdown_unit": "Zeiteinheit der Restdauer"
+              "countdown_unit": "Zeiteinheit der Restdauer",
+              "text_alignment": "Textausrichtung",
+              "text_size": "Schriftgröße",
+              "text_max_lines": "Zeilenbegrenzung",
+              "marquee_mode": "Lauftextmodus",
+              "marquee_speed": "Lauftextgeschwindigkeit"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -205,7 +225,12 @@
               "calendar_period": "Zeitraum",
               "countdown_source": "Countdown-Quelle",
               "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
-              "countdown_unit": "Zeiteinheit der Restdauer"
+              "countdown_unit": "Zeiteinheit der Restdauer",
+              "text_alignment": "Textausrichtung",
+              "text_size": "Schriftgröße",
+              "text_max_lines": "Zeilenbegrenzung",
+              "marquee_mode": "Lauftextmodus",
+              "marquee_speed": "Lauftextgeschwindigkeit"
             },
             "data_description": {
               "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
@@ -284,7 +309,8 @@
       "invalid_calendar_view": "Ungültige Kalenderansicht oder Zeitraum.",
       "invalid_countdown_settings": "Ungültige Countdown-Einstellungen.",
       "invalid_countdown_target": "Gültigen ISO-Zielzeitpunkt eingeben.",
-      "invalid_countdown_entity": "Gültige Entität für die gewählte Quelle auswählen."
+      "invalid_countdown_entity": "Gültige Entität für die gewählte Quelle auswählen.",
+      "invalid_text_format": "Ungültige Textformatierung."
     },
     "abort": {
       "scene_limit": "Maximal 100 Szenen in der gemeinsamen Bibliothek.",
@@ -433,6 +459,42 @@
         "minutes": "Minuten",
         "hours": "Stunden",
         "days": "Tage"
+      }
+    },
+    "text_alignment": {
+      "options": {
+        "center": "Zentriert",
+        "left": "Links",
+        "right": "Rechts"
+      }
+    },
+    "text_size": {
+      "options": {
+        "auto": "Automatisch (größtmöglich)",
+        "medium": "Mittel",
+        "small": "Klein"
+      }
+    },
+    "text_max_lines": {
+      "options": {
+        "1": "Eine Zeile",
+        "2": "Bis zu 2 Zeilen",
+        "3": "Bis zu 3 Zeilen",
+        "4": "Bis zu 4 Zeilen"
+      }
+    },
+    "marquee_mode": {
+      "options": {
+        "auto": "Automatisch (langer Text)",
+        "always": "Immer scrollen",
+        "off": "Aus (erste fünf Zeichen)"
+      }
+    },
+    "marquee_speed": {
+      "options": {
+        "slow": "Langsam (1 Zeichen/s)",
+        "normal": "Normal (2 Zeichen/s)",
+        "fast": "Schnell (4 Zeichen/s)"
       }
     }
   }

@@ -19,6 +19,7 @@ from homeassistant.helpers.event import (
 from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, CONF_ROTATION_EPOCH, POLL_SECONDS, REQUIRED_ACTIONS,
                     TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS, WIDGET_ICONS)
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value, multi_orb_chars, split_span_graph, single_orb_text
+from .text_format import text_layout_progress, marquee_progress
 from .history import async_graph_history
 from .weather import async_daily_forecast, FORECAST_LABELS
 from .date_widget import date_fields, month_fields
@@ -125,6 +126,9 @@ class OrbDeckDispatcher:
 
     def supports_text(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_text_widget")
+
+    def supports_formatted_text(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_formatted_text_widget")
 
     def supports_marquee(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_marquee_widget")
@@ -746,8 +750,13 @@ class OrbDeckDispatcher:
                         self._sent.pop(slot, None)
                     continue
                 self._cleared.discard(slot)
+                progress = -1
                 if self.supports_text():
                     action, widget_kind, value = "set_text_widget", "text", text
+                    if self.supports_formatted_text():
+                        progress = text_layout_progress(cfg)
+                        if progress != -1:
+                            action = "set_formatted_text_widget"
                 elif self.supports_large_widgets():
                     action, widget_kind, value = "set_large_widget", "large", pixel_text(text, 8, "--", suffix="...")
                 else:
@@ -755,7 +764,7 @@ class OrbDeckDispatcher:
                 if not self.supports_extended_widgets():
                     color = legacy_color(color)
                 await send(action, {"slot": slot, "kind": widget_kind, "label": "TEXT",
-                           "value": value, "unit": "", "color": color, "progress": -1,
+                           "value": value, "unit": "", "color": color, "progress": progress,
                            "ttl_s": TTL_SECONDS})
                 continue
             if kind in ("span_text", "span_value"):
@@ -765,7 +774,8 @@ class OrbDeckDispatcher:
                     state = self.hass.states.get(entity) if entity else None
                     raw = state.state if state is not None else (cfg.get("label", "") if not entity else None)
                     numeric = kind == "span_value"
-                    chars = (multi_orb_chars(raw, numeric=numeric, decimals=cfg.get("decimals", 0))
+                    chars = (multi_orb_chars(raw, numeric=numeric, decimals=cfg.get("decimals", 0),
+                                                  alignment=cfg.get("text_alignment", "center"))
                              if raw is not None and (not entity or raw not in ("unknown", "unavailable")) else None)
                     color = cfg.get("color", "teal")
                     if numeric and chars is not None:
@@ -775,11 +785,16 @@ class OrbDeckDispatcher:
                     text = pixel_text(raw, 32) if kind == "span_text" and chars is not None else ""
                     multi_source = (chars, color, text)
                 chars, color, text = multi_source
-                if len(text) > 5 and self.supports_marquee():
+                mode = cfg.get("marquee_mode", "auto")
+                formatted = self.supports_formatted_text() if kind == "span_text" else False
+                scroll = bool(text) and mode != "off" and (len(text) > 5 or (mode == "always" and formatted))
+                if scroll and self.supports_marquee():
+                    progress = (marquee_progress(cfg) if formatted and
+                                (len(text) <= 5 or cfg.get("marquee_speed", "normal") != "normal") else -1)
                     self._cleared.discard(slot)
-                    await send("set_marquee_widget", {"slot": slot, "kind": "marquee",
-                               "label": "TEXT", "value": text, "unit": "", "color": color,
-                               "progress": -1, "ttl_s": TTL_SECONDS})
+                    await send("set_formatted_text_widget" if progress != -1 else "set_marquee_widget",
+                               {"slot": slot, "kind": "marquee", "label": "TEXT", "value": text,
+                                "unit": "", "color": color, "progress": progress, "ttl_s": TTL_SECONDS})
                     continue
                 char = chars[slot - 1] if chars is not None else " "
                 if char == " ":

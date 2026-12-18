@@ -521,7 +521,7 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness, int 
   if (slot.kind == WidgetKind::MONTH) { draw_month(d,slot,accent,white,muted); return; }
   if (slot.kind == WidgetKind::AGENDA) { draw_agenda(d,slot,accent,white,muted); return; }
   if (slot.kind == WidgetKind::TEXT) {
-    const auto layout = fit_wrapped_text(slot.samples, slot.sample_count);
+    const auto layout = fit_wrapped_text(slot.samples, slot.sample_count, slot.progress);
     for (int i = 0; i < layout.count; ++i) {
       const auto &line = layout.lines[i];
       for (int k = 0; k < line.length; ++k)

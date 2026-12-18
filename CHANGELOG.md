@@ -1,10 +1,17 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.10 — Reusable scene templates (candidate)
+## 1.0.0-beta.11 — Expanded text formatting (candidate)
+
+- Add Text alignment, size and line limit, plus Multi-Orb Text alignment, scroll mode and speed (#25). Match browser preview and firmware and retain legacy defaults.
+- Reuse the atomic scene transport and existing storage. Detect new firmware capability and degrade gracefully on older devices; preserve scene notifications, rotation and direct text notification defaults.
+- Portable scene v3 and configuration bundle v5 carry non-default formatting. Older scene files and backups remain supported.
+- Full firmware validation, OTA image sizing and physical acceptance are pending.
+
+## 1.0.0-beta.10 — Reusable scene templates
 
 - Add local Room climate, Weather, Energy and 3D printing templates in Scenes (#24). Map actual HA entities with the native selector, share a role across related widgets, and choose the remaining-duration unit for printing.
 - Show missing sources and optionally leave unmapped displays disabled/black. Create a uniquely named editable new draft; ordinary validation, saving and export remain unchanged. No template automatically saves, overwrites or activates a scene.
-- Companion-only update. No storage/protocol/firmware changes; manual validation and owner acceptance pending.
+- Companion-only update. No storage/protocol/firmware changes; manual validation and CodeQL passed, owner accepted on 2026-12-18.
 
 ## 1.0.0-beta.9 — Countdown picker alignment and scene selection
 
