@@ -634,6 +634,41 @@ class CalendarPreview {
     return entry?.data?{...entry.data,color:s.color}: {empty:entry?.pending?"LOADING":"NO DATA"};
   }
 }
+const STATE_OPERATORS=[["eq","Is"],["ne","Is not"]];
+const conditionIsNumeric=operator=>["gt","gte","lt","lte","range"].includes(operator);
+function conditionRange(c){
+  if(c.operator==="range")return {...c};
+  const {operator,value,...base}=c;
+  return {...base,operator:"range",[operator.startsWith("g")?"above":"below"]:{value,inclusive:operator.endsWith("e")}};
+}
+function conditionValid(c){
+  if(!c||!validEntityId(c.entity_id)||("attribute" in c&&(typeof c.attribute!=="string"||![...c.attribute].length||[...c.attribute].length>255)))return false;
+  if(c.operator==="range"){
+    const validBound=b=>!!b&&typeof b.inclusive==="boolean"&&(Object.hasOwn(b,"entity_id")?validEntityId(b.entity_id):Number.isFinite(b.value));
+    if(!c.above&&!c.below||c.above&&!validBound(c.above)||c.below&&!validBound(c.below))return false;
+    if(Number.isFinite(c.above?.value)&&Number.isFinite(c.below?.value)){
+      if(c.above.value>c.below.value||c.above.value===c.below.value&&!(c.above.inclusive&&c.below.inclusive))return false;
+    }
+    return true;
+  }
+  return conditionIsNumeric(c.operator)?Number.isFinite(c.value):STATE_OPERATORS.some(([op])=>op===c.operator)&&typeof c.value==="string"&&c.value.length>0&&[...c.value].length<=255;
+}
+function conditionSummary(c,hass){
+  const entityLabel=id=>hass?.states?.[id]?.attributes?.friendly_name||id||"Choose entity";
+  const prefix=entityLabel(c.entity_id)+(c.attribute?" · "+c.attribute:"");
+  if(!conditionIsNumeric(c.operator))return prefix+(c.operator==="ne"?" is not ":" is ")+(c.value||"…");
+  const range=conditionRange(c),parts=[];
+  for(const [key,label] of [["above","above"],["below","below"]]){
+    const b=range[key];
+    if(b)parts.push(label+(b.inclusive?" or equal to":"")+" "+(b.entity_id!==undefined?entityLabel(b.entity_id):b.value??"…"));
+  }
+  return prefix+" · "+(parts.join(" and ")||"Choose limits");
+}
+function normalizeColorInput(value){
+  const match=String(value).trim().match(/^#?([0-9a-f]{6})$/i);
+  return match?"#"+match[1].toUpperCase():null;
+}
+
 function reorderRotationStep(steps,from,to){
   if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to<0||from>=steps.length||to>=steps.length||from===to)return false;
   // Moving past only identical steps would leave the saved playlist unchanged.
@@ -760,15 +795,16 @@ function duplicateApiSource(draft,names){
     fields:draft.fields.map(({name,type,path,unit})=>({name,type,path,unit}))};
 }
 class OrbDeckEditor extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.calendarPreview=new CalendarPreview();this.unitModes=new Map();this.numericOnly=new Map();}
+  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.calendarPreview=new CalendarPreview();this.unitModes=new Map();this.numericOnly=new Map();this.rotationSelectedId=null;this.sourceSelectedId=null;}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
     if(this.entitySelector)this.entitySelector.hass=value;
     for(const picker of this.shadowRoot.querySelectorAll("ha-selector"))picker.hass=value;
     if(this.menuButton)this.menuButton.hass=value;
+    if(this.view==="rotation")this.updateConditionHints();
     this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
-  disconnectedCallback(){this.cancelReorder();this.started=false;clearInterval(this.devicesTimer);clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();}
+  disconnectedCallback(){this.cancelReorder();this.rotationConditionHints=[];this.started=false;clearInterval(this.devicesTimer);clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();}
   set narrow(value){this._narrow=value;if(this.menuButton)this.menuButton.narrow=value;}
   ws(type,data={}){return this._hass.callWS({type:"orbdeck/editor/"+type,...data});}
   build(){
@@ -835,6 +871,17 @@ class OrbDeckEditor extends HTMLElement {
       .rotation-row .step-number{align-self:center;color:var(--secondary-text-color);font-variant-numeric:tabular-nums}
       .rotation-row .step-actions{display:flex;gap:4px;flex-wrap:wrap}
       .step-actions button{padding:9px 10px}
+      .rotation-condition{grid-column:2/-1;display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid var(--divider-color,#444);border-radius:8px;background:var(--secondary-background-color)}
+      .condition-summary{display:flex;align-items:center;text-align:left;gap:12px;width:100%;min-width:0}
+      .condition-summary .condition-description{flex:1;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:4px}
+      .condition-details{display:flex;flex-direction:column;gap:14px;padding:4px}
+      .condition-limits{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+      .condition-limit{display:flex;flex-direction:column;gap:12px;border:0;border-top:1px solid var(--divider-color);padding:12px 0 0;margin:0;min-width:0}
+      .condition-limit legend{font-weight:600;padding:0 6px 0 0}
+      .condition-limit .check-row input[type=radio]{width:auto;margin:0;padding:0;accent-color:var(--primary-color)}
+      .condition-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+      .condition-state{overflow-wrap:anywhere}
+      @media(max-width:650px){.condition-limits{grid-template-columns:1fr}}
       @media(max-width:600px){.rotation-page .rotation-row{grid-template-columns:34px minmax(0,1fr) 90px}.rotation-row .step-actions{grid-column:2/-1}}
       .color-dialog h2{margin:0 0 20px}
       .wheel-host{display:flex;align-items:center;justify-content:center;min-height:48px;margin:6px auto 20px;width:min(100%,264px)}
@@ -890,7 +937,7 @@ class OrbDeckEditor extends HTMLElement {
     this.shadowRoot.append(style);
     const header=el("header");const menu=el("ha-menu-button");this.menuButton=menu;menu.hass=this._hass;menu.narrow=this._narrow;header.append(menu,el("h1","OrbDeck Designer"));this.shadowRoot.append(header);
     this.main=el("main");this.shadowRoot.append(this.main);
-    this.view="scenes";this.rotationLeave=null;this.sourcesLeave=null;
+    this.view="scenes";this.rotationSelectedId=null;this.sourceSelectedId=null;this.rotationLeave=null;this.sourcesLeave=null;
     const nav=el("nav",undefined,"navigation");nav.setAttribute("aria-label","OrbDeck navigation");
     this.sceneTab=this.button("Scenes",()=>this.switchView("scenes"));
     this.rotationTab=this.button("Rotation",()=>this.switchView("rotation"));
@@ -913,7 +960,7 @@ class OrbDeckEditor extends HTMLElement {
     if(this.busy||view===this.view||this.shadowRoot.querySelector("dialog[open]"))return;
     if(this.view==="rotation"&&this.rotationLeave&&!this.rotationLeave())return;
     if(this.view==="sources"&&this.sourcesLeave&&!this.sourcesLeave())return;
-    this.cancelReorder();clearInterval(this.devicesTimer);this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
+    this.cancelReorder();this.rotationConditionHints=[];clearInterval(this.devicesTimer);this.rotationLeave=null;this.sourcesLeave=null;this.view=view;this.updateNavigation();
     this.content.replaceChildren();this.canvases=null;this.entitySelector=null;this.autoUnitOption=null;this.saveNotice=null;this.orbButtons=[];this.settingsPanel=null;
     this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();
     if(view==="rotation"){this.status("Create reusable scene playlists. Assign and start rotations in Devices or on the companion device page.");this.openRotationView();}
@@ -1066,7 +1113,7 @@ class OrbDeckEditor extends HTMLElement {
     dialog.append(host);
     const swatch=el("span",undefined,"color-swatch");
     const field=el("div",undefined,"color-value");
-    const hex=el("input");hex.type="text";hex.maxLength=7;hex.spellcheck=false;hex.setAttribute("aria-label","HEX color (#RRGGBB)");
+    const hex=el("input");hex.type="text";hex.maxLength=7;hex.spellcheck=false;hex.setAttribute("aria-label","HEX color (RRGGBB or #RRGGBB)");
     field.append(swatch,hex);dialog.append(field);
     const brightnessLabel=el("label",undefined,"color-brightness");
     const brightnessText=el("span");const brightness=el("input");brightness.type="range";brightness.min="0";brightness.max="255";brightness.step="1";
@@ -1100,8 +1147,8 @@ class OrbDeckEditor extends HTMLElement {
       syncHex(rgbHex(hsvToRgb(hsv)),updateWheel);preview(committed);
     }
     hex.addEventListener("input",()=>{
-      const v=hex.value.trim();
-      const valid=/^#[0-9a-f]{6}$/i.test(v);
+      const v=normalizeColorInput(hex.value);
+      const valid=v!==null;
       hex.setAttribute("aria-invalid",String(!valid));apply.disabled=!valid;
       if(valid)setHex(v);
     });
@@ -1321,14 +1368,137 @@ class OrbDeckEditor extends HTMLElement {
     }
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
   }
+  updateConditionHints(){
+    for(const {step,hint,description} of this.rotationConditionHints||[]){
+      const condition=step.condition,state=this._hass?.states?.[condition.entity_id];
+      const available=state&&!["unknown","unavailable"].includes(state.state);
+      const raw=available?(condition.attribute?state.attributes?.[condition.attribute]:state.state):undefined;
+      const value=raw==null||typeof raw==="object"?"Not available":typeof raw==="boolean"?(raw?"True":"False"):String(raw);
+      const text="Current "+(condition.attribute?"attribute":"state")+": "+value;
+      if(hint&&hint.textContent!==text)hint.textContent=text;
+      if(description)description.textContent=conditionSummary(condition,this._hass);
+    }
+  }
+  rotationConditionEntity(value,onChange,isBusy,label="Condition entity"){
+    const host=el("div",undefined,"field");
+    const update=next=>{
+      if(!host.isConnected||isBusy()||next===value)return;
+      value=next;onChange(next);
+    };
+    const mount=()=>{
+      if(!host.isConnected)return;
+      const picker=el("ha-selector");picker.hass=this._hass;picker.label=label;
+      picker.value=value||undefined;picker.required=true;picker.disabled=isBusy();
+      picker.selector={entity:{}};
+      picker.addEventListener("value-changed",e=>{e.stopPropagation();update(typeof e.detail?.value==="string"?e.detail.value:"");});
+      host.replaceChildren(picker);
+    };
+    const fallback=()=>{
+      if(!host.isConnected)return;
+      host.replaceChildren();
+      this.field(host,label+" ID",this.input(value,update,"text",{maxLength:255,disabled:isBusy(),placeholder:"sensor.power"}),"Native picker unavailable.");
+    };
+    if(customElements.get("ha-selector"))queueMicrotask(mount);
+    else{host.textContent="Loading entity selector…";ensureSelector().then(mount).catch(fallback);}
+    return host;
+  }
+  rotationConditionEditor(step,index,expanded,changed,render,isBusy){
+    const c=step.condition,numeric=conditionIsNumeric(c.operator),fields=el("div",undefined,"rotation-condition");
+    const description=el("span",conditionSummary(c,this._hass),"helper");
+    const toggle=this.button("",()=>{if(expanded.has(step))expanded.delete(step);else expanded.add(step);render();});
+    toggle.classList.add("condition-summary");toggle.setAttribute("aria-expanded",String(expanded.has(step)));
+    const detailsLabel=el("div",undefined,"condition-description");
+    detailsLabel.append(el("strong",numeric?"Numeric state":"State"),description);
+    toggle.append(detailsLabel,el("span",expanded.has(step)?"⌃":"⌄"));
+    fields.append(toggle);
+    const update=(patch,rerender=false)=>{Object.assign(step.condition,patch);changed();if(rerender)render();else this.updateConditionHints();};
+    const hint=el("span","","helper condition-state");
+    this.rotationConditionHints.push({step,hint,description});
+    if(!expanded.has(step))return fields;
+    const details=el("div",undefined,"condition-details");
+    const types=el("div",undefined,"segments");types.setAttribute("role","group");types.setAttribute("aria-label","Condition type");
+    for(const [type,label] of [["state","State"],["numeric","Numeric state"]]){
+      const selected=(type==="numeric")===numeric;
+      const button=this.button(label,()=>{
+        if(selected||isBusy())return;
+        const {entity_id,attribute}=step.condition;
+        step.condition={entity_id,...(attribute?{attribute}:{}),...(type==="numeric"?{operator:"range",above:{value:null,inclusive:false}}:{operator:"eq",value:""})};
+        changed();render();
+      });
+      button.setAttribute("aria-pressed",String(selected));types.append(button);
+    }
+    details.append(el("span","Condition type","field"),types);
+    const attributeChoices=()=>{
+      const active=step.condition,attrs=this._hass?.states?.[active.entity_id]?.attributes||{};
+      const names=Object.keys(attrs).filter(k=>["string","number","boolean"].includes(typeof attrs[k])).sort();
+      if(active.attribute&&!names.includes(active.attribute))names.push(active.attribute);
+      return [["","Entity state"],...names.map(a=>[a,a])];
+    };
+    const attributeControl=this.selectControl(attributeChoices(),c.attribute||"",value=>{
+      if(value)step.condition.attribute=value;else delete step.condition.attribute;
+      changed();this.updateConditionHints();
+    });
+    details.append(this.rotationConditionEntity(c.entity_id,value=>{
+      step.condition.entity_id=value;delete step.condition.attribute;
+      attributeControl.replaceChildren(...attributeChoices().map(([v,label])=>{const option=el("option",label);option.value=v;return option;}));
+      attributeControl.value="";changed();this.updateConditionHints();
+    },isBusy));
+    this.field(details,"Attribute (optional)",attributeControl);
+    if(numeric){
+      const limits=el("div",undefined,"condition-limits");
+      for(const [key,title,label] of [["above","Lower limit","Above"],["below","Upper limit","Below"]]){
+        const bound=conditionRange(step.condition)[key],box=el("fieldset",undefined,"condition-limit");
+        box.append(el("legend",title));
+        const source=!bound?"none":Object.hasOwn(bound,"entity_id")?"entity":"number";
+        const setBound=(next,rerender=false)=>{
+          const range=conditionRange(step.condition);
+          if(next)range[key]=next;else delete range[key];
+          step.condition=range;changed();
+          if(rerender)render();else this.updateConditionHints();
+        };
+        for(const [type,label] of [["none","Not set"],["number","Fixed number"],["entity","Entity value"]]){
+          const choice=el("label",undefined,"check-row condition-bound-choice"),radio=el("input");
+          radio.type="radio";radio.name="step-"+index+"-"+key;radio.value=type;radio.checked=source===type;
+          radio.addEventListener("change",()=>{
+            if(!radio.checked||source===type||isBusy())return;
+            const inclusive=conditionRange(step.condition)[key]?.inclusive||false;
+            setBound(type==="none"?null:type==="entity"?{entity_id:"",inclusive}:{value:null,inclusive},true);
+          });
+          choice.append(radio,el("span",label));box.append(choice);
+        }
+        if(source==="number")this.field(box,label,this.input(bound.value,value=>{
+          setBound({...conditionRange(step.condition)[key],value:Number.isFinite(value)?value:null});
+        },"number",{step:"any",placeholder:"e.g. 1000"}));
+        if(source==="entity")box.append(this.rotationConditionEntity(bound.entity_id,value=>{
+          setBound({...conditionRange(step.condition)[key],entity_id:value});
+        },isBusy,title+" entity"));
+        if(bound){
+          const inclusive=el("label",undefined,"check-row");inclusive.append(this.input(bound.inclusive,value=>{
+            setBound({...conditionRange(step.condition)[key],inclusive:value});
+          },"checkbox"),el("span","Include equality"));box.append(inclusive);
+        }
+        limits.append(box);
+      }
+      details.append(limits);
+    }else{
+      this.field(details,"Comparison",this.selectControl(STATE_OPERATORS,c.operator,v=>update({operator:v})));
+      this.field(details,"State",this.input(c.value,v=>update({value:v}),"text",{maxLength:255,placeholder:"e.g. on"}));
+    }
+    const actions=el("div",undefined,"condition-actions");
+    const remove=this.button("Remove condition",()=>{if(isBusy())return;expanded.delete(step);delete step.condition;changed();render();});
+    remove.setAttribute("aria-label","Remove condition from step "+(index+1));
+    actions.append(remove,this.button("Done",()=>{expanded.delete(step);render();}));
+    details.append(hint,actions);fields.append(details);
+    return fields;
+  }
   async openRotationView(){
     const body=el("div",undefined,"rotation-page");this.content.append(body);
     let data=null,id=null,name="",steps=[],dirty=false,busy=false,feedback=null,footer=null,summary=null;
-    let moveButtons=[];
+    let moveButtons=[],editing=false;const expanded=new Set();
     const setMessage=(value,error=false)=>{feedback={text:value,error};this.status(value,error);this.renderFeedback(footer?.notice,feedback);};
     const choose=key=>{
       const item=data?.rotations.find(r=>r.id===key);
-      id=item?.id??null;name=item?.name??"";steps=clone(item?.steps||[]);dirty=false;feedback=null;
+      id=item?.id??null;this.rotationSelectedId=id;editing=!!item;name=item?.name??"";steps=clone(item?.steps||[]);expanded.clear();dirty=false;feedback=null;
     };
     const discard=()=>!dirty||window.confirm("Discard unsaved rotation changes?");
     this.rotationLeave=()=>!busy&&discard();
@@ -1337,13 +1507,16 @@ class OrbDeckEditor extends HTMLElement {
       try{
         const result=await this.ws("rotation/load");
         if(!body.isConnected)return;
-        data=result;choose(preferred&&data.rotations.some(r=>r.id===preferred)?preferred:data.rotations[0]?.id);
+        data=result;choose(preferred);
         this.status("Create reusable scene playlists. Assign and start rotations in Devices or on the companion device page.");
       }catch(e){setMessage(e.message||"Unable to load rotations.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
     const usage=()=>data?.devices.filter(d=>id!==null&&d.rotation_id===id)||[];
-    const summaryText=()=>steps.length+" steps · "+steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0)+" s total";
+    const summaryText=()=>{
+      const count=steps.filter(s=>s.condition).length,total=steps.reduce((n,s)=>n+(Number.isFinite(s.duration)?s.duration:0),0);
+      return steps.length+" steps · "+(count?"up to ":"")+total+(count?" s per pass · "+count+" conditional":" s total");
+    };
     const changed=()=>{
       dirty=true;feedback=null;this.renderFeedback(footer?.notice,null);this.status("Unsaved rotation changes.");
       if(footer)footer.saveButton.disabled=busy;
@@ -1355,13 +1528,15 @@ class OrbDeckEditor extends HTMLElement {
       if(steps.some(s=>!Number.isInteger(s.duration)||s.duration<data.min_duration||s.duration>data.max_duration)){
         setMessage("Enter a whole-number duration within the allowed range.",true);return;
       }
+      const invalidCondition=steps.findIndex(s=>Object.hasOwn(s,"condition")&&!conditionValid(s.condition));
+      if(invalidCondition>=0){setMessage("Step "+(invalidCondition+1)+": choose a valid entity, state or numeric limit (lower limit must not exceed upper limit).",true);return;}
       const previous=data.rotations.find(r=>r.id===id);
       if(previous&&usage().length&&JSON.stringify(previous.steps)!==JSON.stringify(steps)&&
-         !window.confirm("Save changed playlist? Affected running rotations will stop. Enable their switches again to start."))return;
+         !window.confirm("Save changed playlist? Previously enabled affected rotations restart with the new steps (if at least two remain). Disabled rotations stay off."))return;
       busy=true;feedback=null;render();setMessage("Saving rotation…");
       try{
         data=await this.ws("rotation/save",{rotation_id:id,revision:data.revision,name,steps});
-        choose(data.rotation_id);setMessage("Rotation saved. Select it on the OrbDeck device page, then enable Scene rotation.");
+        choose(data.rotation_id);setMessage("Rotation saved. Previously enabled devices restart with the new playlist when valid and available.");
       }catch(e){setMessage(e.message||"Save failed.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
@@ -1370,39 +1545,48 @@ class OrbDeckEditor extends HTMLElement {
       busy=true;feedback=null;render();
       try{
         data=await this.ws("rotation/delete",{rotation_id:id,revision:data.revision});
-        choose(data.rotations[0]?.id);setMessage("Rotation deleted.");
+        choose(null);setMessage("Rotation deleted.");
       }catch(e){setMessage(e.message||"Delete failed.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
     const render=()=>{
-      this.cancelReorder();body.replaceChildren();footer=null;summary=null;moveButtons=[];
+      this.cancelReorder();body.replaceChildren();footer=null;summary=null;moveButtons=[];this.rotationConditionHints=[];
+      body.inert=busy;body.setAttribute("aria-busy",String(busy));
       const selection=this.editorPanel("Rotation");body.append(selection.panel);
       if(data){
-        const add=this.button("New rotation",()=>{if(!discard())return;choose(null);changed();render();});
+        const add=this.button("New rotation",()=>{if(!discard())return;const prior=this.rotationSelectedId;choose(null);this.rotationSelectedId=prior;editing=true;changed();render();});
         add.disabled=busy||data.rotations.length>=100;
         const copy=this.button("Duplicate rotation",()=>{
           const used=new Set(data.rotations.map(r=>r.name.toLowerCase()));
           const base=name.trim()||"Rotation";let n=1,next;
           do{const suffix=n===1?" copy":" copy "+n;next=base.slice(0,40-suffix.length)+suffix;n++;}while(used.has(next.toLowerCase()));
-          name=next;id=null;steps=clone(steps);changed();render();
+          name=next;id=null;editing=true;steps=clone(steps);expanded.clear();changed();render();
         });
         copy.disabled=busy||id===null||data.rotations.length>=100;
         const del=this.button("Delete rotation",remove);del.classList.add("danger");del.disabled=busy||id===null||usage().length>0;
         if(usage().length)del.title="Unassign or reassign all devices on their HA device pages before deleting.";
         selection.actions.append(add,copy,del);
         const fields=el("div",undefined,"scene-fields");selection.panel.append(fields);
-        const selector=this.selectControl([...data.rotations.map(r=>[r.id,r.name]),...(id===null?[["","New rotation"]]:[])],id??"",v=>{
+        const selector=this.selectControl([["",editing&&id===null?"New rotation":"Select a rotation…"],...data.rotations.map(r=>[r.id,r.name])],id??"",v=>{
           if(!discard()){selector.value=id??"";return;}
           choose(v||null);this.status("Create reusable scene playlists. Assign and start rotations in Devices or on the companion device page.");render();
         });
         this.field(fields,"Rotation",selector);
+        if(!editing){
+          selection.panel.append(el("p","Select a saved rotation or create a new one.","helper"));
+          footer=this.editorActions("Save rotation",save,()=>refresh(this.rotationSelectedId));
+          footer.saveButton.disabled=true;footer.reloadButton.disabled=busy;
+          body.append(footer.element);this.renderFeedback(footer.notice,feedback);
+          if(busy)for(const control of body.querySelectorAll("input,select,button"))control.disabled=true;
+          return;
+        }
         this.field(fields,"Rotation name",this.input(name,v=>{name=v;changed();},"text",{maxLength:40,placeholder:"e.g. Office"}),"Shared playlist name.");
         selection.panel.append(el("p",id===null?"New draft — save before assigning.":usage().length?"Assigned to "+usage().map(d=>d.title).join(", "):"Not assigned to any device.","helper"));
         const playlist=this.editorPanel("Scene playlist");
         const choices=[[data.clock_step,"Clock (base face)"],...data.scenes.map(s=>[s.id,s.name])];
         const addStep=this.button("Add step",()=>{steps.push({scene_id:data.clock_step,duration:30});changed();render();});
         addStep.disabled=busy||steps.length>=data.max_steps;playlist.actions.append(addStep);
-        playlist.panel.append(el("p","Add at least two steps to start a rotation. Drag a grip to move a step to another position, or use the arrows.","helper"));
+        playlist.panel.append(el("p","Add at least two steps to start a rotation. Drag a grip or use the arrows to reorder. Optional conditions are checked before each step.","helper"));
         const targets=[],handles=[];
         steps.forEach((step,index)=>{
           const row=el("div",undefined,"rotation-row"),marker=el("div",undefined,"step-marker");
@@ -1424,9 +1608,18 @@ class OrbDeckEditor extends HTMLElement {
             b.setAttribute("aria-label","Move step "+(index+1)+(delta<0?" up":" down"));
             b.disabled=busy||index+delta<0||index+delta>=steps.length;controls.append(b);buttons.push(b);
           }
+          if(!step.condition){
+            const addCondition=this.button("Add condition",()=>{
+              if(busy)return;
+              step.condition={entity_id:"",operator:"eq",value:""};expanded.add(step);changed();render();
+            });
+            addCondition.setAttribute("aria-label","Add condition to step "+(index+1));controls.append(addCondition);
+          }
           const removeStep=this.button("Remove",()=>{steps.splice(index,1);changed();render();});
           removeStep.setAttribute("aria-label","Remove step "+(index+1));controls.append(removeStep);
-          row.append(controls);playlist.panel.append(row);
+          row.append(controls);
+          if(step.condition)row.append(this.rotationConditionEditor(step,index,expanded,changed,render,()=>busy));
+          playlist.panel.append(row);
         });
         if(handles.length){
           this.reorderGesture=new PointerReorder(targets,()=>!busy&&body.isConnected,(from,to)=>{
@@ -1434,8 +1627,10 @@ class OrbDeckEditor extends HTMLElement {
           },this);
           handles.forEach((handle,index)=>this.reorderGesture.bind(handle,index));
         }
+        this.updateConditionHints();
+        if(steps.some(s=>s.condition))playlist.panel.append(el("p","Non-matching or unavailable entities are skipped. The current step finishes its duration; if no step matches, the clock is shown and the playlist retries every 5 seconds.","helper"));
         summary=el("p",summaryText(),"helper");playlist.panel.append(summary);body.append(playlist.panel);
-        footer=this.editorActions("Save rotation",save,()=>{if(discard())refresh(id);});
+        footer=this.editorActions("Save rotation",save,()=>{if(discard())refresh(this.rotationSelectedId);});
       }else{
         selection.panel.append(el("p",busy?"Loading rotations…":"Unable to load rotations. Reload to try again.","helper"));
         footer=this.editorActions("Save rotation",save,()=>refresh(id));
@@ -1444,7 +1639,7 @@ class OrbDeckEditor extends HTMLElement {
       body.append(footer.element);this.renderFeedback(footer.notice,feedback);
       if(busy)for(const control of body.querySelectorAll("input,select,button"))control.disabled=true;
     };
-    await refresh();
+    await refresh(this.rotationSelectedId);
   }
   async openSourcesView(){
     const body=el("div",undefined,"sources-page");this.content.append(body);
@@ -1456,12 +1651,12 @@ class OrbDeckEditor extends HTMLElement {
     const freshField=()=>({name:"",type:"number",path:"",unit:""});
     const newDraft=()=>({name:"",url:"",format:"json",interval:300,headers_mode:"keep",fields:[{...freshField(),name:"Value"}]});
     const choose=id=>{
-      selected=id;
       const item=data?.sources.find(s=>s.id===id);
+      selected=item?.id??null;this.sourceSelectedId=selected;
       draft=item?{name:item.name,url:item.url,format:item.format,interval:item.interval,headers_mode:"keep",
-        fields:item.fields.map(({id,name,type,path,unit})=>({id,name,type,path,unit}))}:newDraft();
+        fields:item.fields.map(({id,name,type,path,unit})=>({id,name,type,path,unit}))}:null;
       result=null;discovered=[];headerText="";headersExpanded=false;dirty=false;feedback=null;
-      expanded=new Set(item?[]:draft.fields);
+      expanded=new Set();
     };
     const discard=()=>!dirty||window.confirm("Discard unsaved API source changes?");
     this.sourcesLeave=()=>!busy&&discard();
@@ -1487,7 +1682,7 @@ class OrbDeckEditor extends HTMLElement {
       try{
         const snapshot=await this.ws("sources/load");
         if(!body.isConnected)return;
-        data=snapshot;choose(preferred&&data.sources.some(s=>s.id===preferred)?preferred:data.sources[0]?.id??null);
+        data=snapshot;choose(preferred);
         this.status("Create a source, test its response, then save. Use the resulting sensors in any compatible widget.");
       }catch(e){setMessage(e.message||"Unable to load sources.",true);}
       finally{busy=false;if(body.isConnected)render();}
@@ -1522,7 +1717,7 @@ class OrbDeckEditor extends HTMLElement {
       busy=true;feedback=null;render();setMessage("Deleting API source…");
       try{
         data=await this.ws("sources/delete",{source_id:selected,revision:data.revision});
-        choose(data.sources[0]?.id??null);setMessage("Source deleted.");
+        choose(null);setMessage("Source deleted.");
       }catch(e){setMessage(e.message||"Delete failed.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
@@ -1534,22 +1729,35 @@ class OrbDeckEditor extends HTMLElement {
     };
     const render=()=>{
       body.replaceChildren();footer=null;previewPanel=null;discoveryControls=[];
+      body.inert=busy;body.setAttribute("aria-busy",String(busy));
+      const renderFooter=()=>{
+        footer=this.editorActions("Save source",save,()=>{if(discard())load(this.sourceSelectedId);});
+        footer.saveButton.disabled=busy||!dirty||!draft;footer.reloadButton.disabled=busy;
+        const testButton=this.button("Test API",test);testButton.disabled=busy||!draft;footer.extra.append(testButton);
+        body.append(footer.element);this.renderFeedback(footer.notice,feedback);
+        if(busy)for(const control of body.querySelectorAll("input,select,textarea,button"))control.disabled=true;
+      };
       const library=this.editorPanel("Data source");body.append(library.panel);
-      if(data&&draft){
+      if(data){
         const addSource=this.button("New source",()=>{
           if(busy||!discard())return;
-          choose(null);changed();render();
+          const prior=this.sourceSelectedId;choose(null);this.sourceSelectedId=prior;
+          draft=newDraft();expanded=new Set(draft.fields);changed();render();
         });
         addSource.disabled=busy||data.sources.length>=16;
         const copySource=this.button("Duplicate source",duplicate);copySource.disabled=busy||!selected||data.sources.length>=16;
         const deleteSource=this.button("Delete source",remove);deleteSource.disabled=busy||!selected;deleteSource.classList.add("danger");
         library.actions.append(addSource,copySource,deleteSource);
         const bar=el("div",undefined,"scene-fields");library.panel.append(bar);
-        const selector=this.selectControl([...data.sources.map(s=>[s.id,s.name]),...(selected===null?[["","New source"]]:[])],selected??"",v=>{
+        const selector=this.selectControl([["",draft&&selected===null?"New source":"Select a data source…"],...data.sources.map(s=>[s.id,s.name])],selected??"",v=>{
           if(!discard()){selector.value=selected??"";return;}
           choose(v||null);this.status("Edit source settings and test before saving.");render();
         });
         this.field(bar,"Data source",selector);
+        if(!draft){
+          library.panel.append(el("p","Select a saved data source or create a new one.","helper"));
+          renderFooter();return;
+        }
         this.field(bar,"Source name",this.input(draft.name,v=>{draft.name=v;changed();},"text",{maxLength:60}),"Name used as the sensor prefix.");
         const saved=data.sources.find(s=>s.id===selected);
         const connection=this.editorPanel("Connection settings");
@@ -1628,13 +1836,9 @@ class OrbDeckEditor extends HTMLElement {
           body.append(preview.panel);
         }
       }else library.panel.append(el("p",busy?"Loading sources…":"Unable to load sources. Reload to try again.","helper"));
-      footer=this.editorActions("Save source",save,()=>{if(discard())load(selected);});
-      footer.saveButton.disabled=busy||!dirty||!draft;footer.reloadButton.disabled=busy;
-      const testButton=this.button("Test API",test);testButton.disabled=busy||!draft;footer.extra.append(testButton);
-      body.append(footer.element);this.renderFeedback(footer.notice,feedback);
-      if(busy)for(const control of body.querySelectorAll("input,select,textarea,button"))control.disabled=true;
+      renderFooter();
     };
-    await load(null);
+    await load(this.sourceSelectedId);
   }
   async openDevicesView(){
     const body=el("div");this.content.replaceChildren(body);
@@ -1692,7 +1896,7 @@ class OrbDeckEditor extends HTMLElement {
         fact("Effective presentation",device.presentation?(device.presentation+(device.presentation_layer?" · "+device.presentation_layer:"")):"Not reported");
         fact("Selected widget scene",data.scenes.find(s=>s.id===device.scene_id)?.name??"—");
         fact("Assigned rotation",data.rotations.find(r=>r.id===device.rotation_id)?.name??"No rotation");
-        const rotationState=device.rotation_pending?"Pending restore":device.rotation_active?"Running":device.rotation_enabled?"Enabled":"Off";
+        const rotationState=device.rotation_pending?"Pending restore":device.rotation_waiting?"Waiting for conditions":device.rotation_active?"Running":device.rotation_enabled?"Enabled":"Off";
         fact("Rotation",rotationState+(device.rotation_active&&device.step_number!=null?" · "+device.step_number+"/"+device.total_steps:""));
         if(device.rotation_step)fact("Current step",device.rotation_step);
         if(!device.can_display)panel.append(el("p",device.can_assign===false?"Multiple native or companion devices share this OrbDeck link. Resolve the conflict before controlling it.":"Display controls are unavailable. You can still change its saved rotation assignment.","helper"));
@@ -1717,7 +1921,7 @@ class OrbDeckEditor extends HTMLElement {
           rotationDrafts.set(device.id,v);assign.disabled=busy||stale||device.can_assign===false||v===(device.rotation_id??"");
         });
         rotations.disabled=busy||stale||device.can_assign===false;
-        this.field(rotationControls,"Rotation",rotations,"Changing the assigned playlist stops it if its effective steps change.");
+        this.field(rotationControls,"Rotation",rotations,"An enabled rotation restarts if the assigned steps change and at least two remain. Disabled rotations stay off.");
         const rotationActions=el("div",undefined,"scene-actions");
         const assign=this.button("Assign rotation",()=>act(device,"assign_rotation",{rotation_id:rotations.value||null,revision:data.revision}));
         assign.disabled=busy||stale||device.can_assign===false||selectedRotation===(device.rotation_id??"");
@@ -1772,7 +1976,7 @@ class OrbDeckEditor extends HTMLElement {
     const apply=()=>run(async()=>{
       if(!ready||!preview)return;
       if(this.dirty&&!this.allowDiscard())return;
-      if(!window.confirm("Import this reviewed configuration? Existing conflicting items will be kept as separate copies. Selected device assignments may change and affected rotations will stop."))return;
+      if(!window.confirm("Import this reviewed configuration? Existing conflicting items will be kept as separate copies. Selected device assignments may change. Previously enabled affected rotations restart if at least two steps remain."))return;
       ready=false;
       const result=await this.ws("configuration/apply",{document:raw,entities,devices,token:preview.token,confirm:true});
       raw=null;preview=null;filename="";this.draft=null;this.dirty=false;this.scenes=[];this.revision=null;

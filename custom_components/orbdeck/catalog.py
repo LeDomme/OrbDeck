@@ -6,7 +6,7 @@ import logging
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN
+from .const import DOMAIN, CONF_ROTATION_ENABLED, CONF_ROTATION_EPOCH
 from .editor_data import options_revision
 from .scenes import merge_legacy_entries, map_legacy_scene
 from .rotation_library import (NO_ROTATION, migrate_rotations, effective_rotation,
@@ -82,14 +82,21 @@ class SceneCatalog:
                 # skip rotation invalidation if sensor registration fails.
                 _LOGGER.exception("OrbDeck API sensor refresh failed after configuration import")
                 refresh_failed = True
-        # Disabled/unloaded entries must also lose enabled intent if their
-        # effective playlist changes. Loaded entries cancel under their lock.
+        # Rebind valid, previously enabled intent only after the durable
+        # playlist write. A stale epoch or undersized playlist cannot restart.
+        # Loaded dispatchers make this decision under their own runtime lock.
         loaded = {e.entry_id for e in self.hass.config_entries.async_loaded_entries(DOMAIN)
                   if getattr(e, "runtime_data", None) is not None}
         for entry in changed:
-            if entry.entry_id not in loaded:
-                if entry.options.get("rotation_enabled") is True:
-                    self.hass.config_entries.async_update_entry(entry, options={**entry.options, "rotation_enabled": False})
+            if entry.entry_id not in loaded and entry.options.get(CONF_ROTATION_ENABLED) is True:
+                keep = (entry.options.get(CONF_ROTATION_EPOCH, 0) ==
+                        previous.get("rotation_epochs", {}).get(entry.entry_id, 0)
+                        and len(effective_rotation(previous, entry.entry_id)) >= 2
+                        and len(effective_rotation(data, entry.entry_id)) >= 2)
+                options = {**entry.options, CONF_ROTATION_ENABLED: keep}
+                if keep:
+                    options[CONF_ROTATION_EPOCH] = self.rotation_epoch(entry)
+                self.hass.config_entries.async_update_entry(entry, options=options)
         await self._notify_devices()
         return refresh_failed
 

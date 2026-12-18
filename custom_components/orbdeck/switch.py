@@ -29,6 +29,7 @@ class OrbDeckRotationSwitch(SwitchEntity):
                             if self._dispatcher.rotation_index is not None else None),
             "total_steps": len(self._dispatcher.rotation),
             "rotation_pending": self._dispatcher.rotation_pending,
+            "rotation_waiting": self._dispatcher.rotation_waiting,
         }
 
     async def async_added_to_hass(self):

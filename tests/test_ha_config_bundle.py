@@ -130,10 +130,96 @@ class BundleTest(unittest.TestCase):
         result, _ = plan(doc, empty(), occupied=("sensor.orbdeck_api_" + F,))
         self.assertNotEqual(result["api_sources"][S]["fields"][0]["id"], F)
 
+    def test_v2_condition_roundtrip_and_external_and_automatic_api_remapping(self):
+        current = fixture()
+        self.assertEqual(portable(current)["version"], 1)
+        # Entity references may exist solely in a rotation, not in any widget.
+        del current["scenes"]["default"]["slots"]["1"]
+        steps = current["rotations"]["rotation"]["steps"]
+        steps[0]["condition"] = {"entity_id": "binary_sensor.printing", "operator": "eq", "value": "on"}
+        steps[1]["condition"] = {"entity_id": API_ENTITY, "operator": "gte", "value": 20.5}
+        original = deepcopy(current)
+        doc = portable(current)
+        self.assertEqual(doc["version"], 2)
+        parsed = bundles.parse_bundle(json.dumps(doc))
+        self.assertEqual(parsed, doc)
+        merged, preview = plan(parsed, current, devices=DEVICES, entity_ids={F: API_ENTITY},
+                               occupied=(API_ENTITY, "binary_sensor.printing", "calendar.office"))
+        self.assertEqual(current, original)
+        self.assertEqual(merged, original)
+        self.assertEqual(preview["rotations"][0]["action"], "reuse")
+        rows = {r["from"]: r for r in preview["entities"]}
+        self.assertFalse(rows["binary_sensor.printing"]["automatic"])
+        self.assertTrue(rows[API_ENTITY]["automatic"])
+        merged, preview = plan(parsed, empty(), devices={"new": "New HA"},
+                               assignments={"one": "new", "two": None},
+                               entities={"binary_sensor.printing": "binary_sensor.other"},
+                               occupied=("binary_sensor.other", "calendar.office"))
+        steps = merged["rotations"]["rotation"]["steps"]
+        self.assertEqual(steps[0]["condition"], {"entity_id": "binary_sensor.other", "operator": "eq", "value": "on"})
+        self.assertEqual(steps[1]["condition"], {"entity_id": merged["api_entity_ids"][F], "operator": "gte", "value": 20.5})
+        self.assertNotEqual(steps[1]["scene_id"], "default")
+        self.assertEqual(merged["rotation_assignments"]["new"], "rotation")
+        exported = bundles.export_bundle(merged, {"new": "New HA"}, merged["api_entity_ids"])
+        self.assertEqual(bundles.parse_bundle(json.dumps(exported)), exported)
+        with self.assertRaisesRegex(ValueError, "Unknown or automatic"):
+            plan(parsed, empty(), entities={API_ENTITY: "sensor.other"})
+
+    def test_v3_range_attributes_and_threshold_entity_remapping(self):
+        current = fixture()
+        del current["scenes"]["default"]["slots"]["1"]
+        c = {"entity_id": "climate.office", "operator": "range", "attribute": "current_temperature",
+             "above": {"entity_id": API_ENTITY, "inclusive": True},
+             "below": {"entity_id": "input_number.limit", "inclusive": False}}
+        current["rotations"]["rotation"]["steps"][0]["condition"] = c
+        doc = portable(current)
+        self.assertEqual(doc["version"], 3)
+        parsed = bundles.parse_bundle(json.dumps(doc))
+        results, preview = plan(parsed, current, devices=DEVICES, entity_ids={F: API_ENTITY},
+                                occupied=(API_ENTITY, "climate.office", "input_number.limit"))
+        self.assertEqual(results, current)
+        self.assertEqual(preview["rotations"][0]["action"], "reuse")
+        rows = {r["from"]: r for r in preview["entities"]}
+        self.assertTrue(rows[API_ENTITY]["automatic"])
+        self.assertIn("input_number.limit", rows)
+        merged, _ = plan(parsed, empty(), entities={"climate.office": "climate.new",
+                                                     "input_number.limit": "input_number.new_limit"})
+        mapped = merged["rotations"]["rotation"]["steps"][0]["condition"]
+        self.assertEqual(mapped, {**c, "entity_id": "climate.new",
+                                  "above": {"entity_id": merged["api_entity_ids"][F], "inclusive": True},
+                                  "below": {"entity_id": "input_number.new_limit", "inclusive": False}})
+        exported = bundles.export_bundle(merged, {"new": "New HA"}, merged["api_entity_ids"])
+        self.assertEqual(bundles.parse_bundle(json.dumps(exported)), exported)
+        for version in (1, 2):
+            with self.assertRaises(ValueError):
+                bundles.parse_bundle(json.dumps({**doc, "version": version}))
+        # An attribute-only state condition also needs version 3.
+        current["rotations"]["rotation"]["steps"][0]["condition"] = {
+            "entity_id": "climate.office", "operator": "eq", "value": "eco", "attribute": "preset_mode"}
+        self.assertEqual(portable(current)["version"], 3)
+
+    def test_version_1_rejects_conditions_and_v2_rejects_invalid_fields(self):
+        doc = portable()
+        legacy = deepcopy(doc)
+        condition = {"entity_id": "sensor.power", "operator": "gt", "value": 20}
+        doc["rotations"]["rotation"]["steps"][0]["condition"] = condition
+        with self.assertRaisesRegex(ValueError, "Invalid rotation steps"):
+            bundles.parse_bundle(json.dumps(doc))
+        doc["version"] = 2
+        self.assertEqual(bundles.parse_bundle(json.dumps(doc)), doc)
+        for bad in (None, {}, {**condition, "extra": "x"}, {**condition, "operator": "template"},
+                    {**condition, "value": "20"}, {**condition, "value": True},
+                    {**condition, "entity_id": "not-an-entity"}):
+            edited = deepcopy(doc)
+            edited["rotations"]["rotation"]["steps"][0]["condition"] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                bundles.parse_bundle(json.dumps(edited))
+        self.assertEqual(bundles.parse_bundle(json.dumps(legacy)), legacy)
+
     def test_strict_validation_rejects_malformed_documents(self):
         good = portable()
         for raw in ("{", "[]", " " * (bundles.MAX_BYTES + 1), '{"version":1,"version":1}',
-                    json.dumps({**good, "version": True}), json.dumps({**good, "version": 2}),
+                    json.dumps({**good, "version": True}), json.dumps({**good, "version": 4}),
                     json.dumps({**good, "unexpected": True})):
             with self.subTest(raw=raw[:30]), self.assertRaises(ValueError):
                 bundles.parse_bundle(raw)

@@ -140,12 +140,25 @@ Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work t
 - [x] [Manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50190481449) and CodeQL passed on the exact beta.2 commit `c6d24301cfae381893518941a09ffa2631da24a4`. Secret scan and ESPHome config validation passed; full compilation intentionally skipped because firmware is unchanged.
 - [x] Owner accepted the beta.2 checklist on 2026-12-18, explicitly confirming independent scene/rotation control and offline detection along with the two-device dashboard. PR #46 merged; #20 closed. No firmware changes.
 
-### Feature #21 implementation (v1.0.0-beta.3 candidate)
+### Feature #21 implementation (v1.0.0-beta.3, accepted)
 
 - [x] Swap complete independent scene-slot configurations and editor selection/preferences; move complete rotation steps with grip-based mouse/touch interactions, highlighted targets, edge scrolling for long playlists and accessible arrow controls. Guard Multi-Orb layouts, same-position/identical drops, cancelled gestures, stale views and save locks.
 - [x] Host regression includes simulated mouse/touch pointers, outside and cancelled drops, selection/focus, no implicit writes, preview raster parity, revision failures, save/reload and preserved rotation fields. No backend/storage or firmware changes.
-- [ ] Manual validation and CodeQL on the beta.3 candidate; full firmware compilation deferred.
-- [ ] Owner practical acceptance: swap distinct orb widgets (including settings and preview), move rotation steps across several positions without changing durations, use arrow buttons, cancel an outside drop, save/reload and check the physical presentation. Check Multi-Orb exclusion and touch where available. Keep #21 open until accepted.
+- [x] [Manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50195139930) and CodeQL passed on the exact beta.3 commit `c89e3c0dea8ee3dd67c5fc531d01852549c7af3f`. Full firmware compilation skipped.
+- [x] Owner confirmed the practical beta.3 checklist on 2026-12-18: swapping widgets, preview/settings, playlist step moves, arrows, cancellation, Multi-Orb exclusion and save/reload. Separate physical touchscreen use was not reported (simulated host coverage). PR #47 merged; #21 closed.
+
+### Feature #22 implementation (v1.0.0-beta.4 to beta.6 follow-up)
+
+- [x] One optional bounded exact state or numeric comparison per step. Missing/unknown/unavailable always fail closed. Evaluate at step entry, complete a displayed step, skip false steps in one bounded scan; all-false waiting returns to base clock and retries every five seconds without repeated clear calls. Preserve per-device rotation intent, generation and epoch recovery, notification overlays and legacy unconditional behavior.
+- [x] Designer entity picker, raw state hint, condition editing and waiting dashboard status; maintain condition objects through reorder, save, copy and catalog persistence. Conditional backup format v2 with condition-only entity references and API remapping; legacy unconditional v1 remains supported. Document downgrade limitation.
+- [x] Host validation: 162 Python tests (ten additional regressions), three JS frontend programs and ten C++ host programs; tests cover condition bounds, cursor/wait retry, changed states, unavailable, restart/epoch, stop cancellation, multi-device/notification isolation, import/restore and editor. No firmware changes.
+- [x] [Manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50200301977) and CodeQL passed on beta.4 commit `86d3afc57bc463c9a14fa56cc57033a993b5844c`; owner reported the conditional feature otherwise works, with four usability/behavior changes requested. Full compilation deferred.
+- [x] Owner approved the follow-up mockup: initial empty rotation selection with session retention, optional HEX hash, collapsible HA-style condition controls (state, scalar attribute, numeric range with static/dynamic limits and equality), and restart of previously enabled changed playlists with safe epochs; disabled rotations remain off. Preserve v1/v2 backup import, add v3 only for extended conditions. No templates or firmware changes.
+- [x] Beta.5 host regression: 170 Python tests, three JavaScript frontend programs, ten C++ host programs, Python compilation and diff whitespace checks. Native HA browser/physical validation and the CI secret scan remain pending.
+- [x] [Beta.5 exact-commit manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50342319455), Gitleaks and CodeQL passed on `c9c7b1ffd53a2c9a4b66ac6384c3f2cf17634346`. Owner confirmed improved editor appearance; requested matching selection behavior in Data Sources. Full compilation deferred.
+- [x] Beta.6: initial blank Data Sources selection, session retention, explicit new/duplicate draft, clear on delete/missing source, discard protection. Host regressions extended; no backend or firmware changes.
+- [ ] Beta.6 exact-commit manual validation, secret scan and CodeQL; confirm Data Sources behavior in HA.
+- [ ] Remaining owner HA acceptance of the beta.5 changes, including tab changes, color paste/cancel, both kinds of condition, static/dynamic limits and attributes, legacy comparisons, active/offline and disabled rotations, unrelated device, notifications, and backup/import. Keep #22 open until accepted.
 
 ### Final release acceptance
 

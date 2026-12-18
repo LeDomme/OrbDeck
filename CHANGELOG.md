@@ -1,10 +1,30 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.3 — Drag-and-drop editing (candidate)
+## 1.0.0-beta.6 — Consistent Data Sources selection (candidate)
+
+- Match the Rotation tab: start Data Sources with no selection, retain the last saved source across Designer tab changes, and clear the selection when the source is deleted or no longer exists. New/duplicate drafts still require explicit save or discard; no automatic API requests or changes.
+- No backend or firmware changes. Local regression passed; manual validation and practical HA acceptance pending.
+
+## 1.0.0-beta.5 — Rotation usability follow-up
+
+- Start the Designer Rotation tab with no selection; retain the last saved selection across internal tab changes, preserving unsaved-change guards. Accept six-digit HEX input with or without a leading hash in the shared color dialog.
+- Add a collapsible HA-style condition editor with State / Numeric state, optional scalar attributes, independent lower and upper limits sourced from fixed numbers or other entities, and optional equality. Legacy comparisons retain their exact semantics.
+- Restart previously enabled affected rotations on successful changes to effective steps (including assignment/import); offline or initial-delivery failures stay pending when the new playlist is valid. Disabled rotations stay off and playlists below two steps stop. Preserve atomic epoch protection against interrupted saves and stale enable intent.
+- Export v3 configuration bundles only for extended conditions; import v1, v2 and v3, including threshold entity remapping. Stop affected rotations and remove incompatible conditions or restore a matching backup before downgrading.
+- Host regression passed: 170 Python tests, three frontend JavaScript programs and ten C++ host programs. [Manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50342319455), Gitleaks and CodeQL passed. Owner confirmed the improved editor appearance and requested the matching Data Sources selector; detailed remaining practical checks were not individually reported. No firmware changes.
+
+## 1.0.0-beta.4 — Conditional rotation steps
+
+- Add one optional bounded HA entity condition to any rotation step: exact state equality/inequality or finite numeric threshold comparisons (#22). Missing, unknown and unavailable states never match; check at entry, allow a displayed step to finish.
+- Skip false steps immediately within one bounded scan. If none match, show the base clock, keep rotation enabled, report waiting status and retry after five seconds without repeating the display clear. Retain the existing notification, device isolation, disconnect and activation-epoch semantics.
+- Add native entity selection, raw state hint and comparison editing; preserve conditions through reordering, duplication, save/restart, portable configuration export/import and entity remapping. Conditional bundles use version 2; unconditional exports remain version 1. Older companions ignore conditional fields; remove conditions or restore a pre-beta.4 backup before downgrade.
+- Host regression, [manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50200301977) and CodeQL passed. Owner reported functionality working and requested the follow-up refinements. No firmware changes.
+
+## 1.0.0-beta.3 — Drag-and-drop editing
 
 - Swap complete independent widget configurations in the five-orb preview and move complete rotation steps to a target position (#21). Mouse/touch grips, drop-target feedback, long-playlist edge scrolling and keyboard-accessible arrow buttons.
 - Keep selection and editor preferences attached to the moved widget. Disable swapping for Multi-Orb layouts. Reordering edits only the draft; the existing save, catalog revision and activation paths are unchanged.
-- Companion-only update; no firmware or storage changes. Host regression passed; manual CI and real-browser/HA acceptance pending.
+- Companion-only update; no firmware or storage changes. Host regression, [manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50195139930) and CodeQL passed. Owner confirmed the practical checklist on 2026-12-18; separate touchscreen use was not explicitly reported. PR #47 merged.
 
 ## 1.0.0-beta.2 — Devices tab
 

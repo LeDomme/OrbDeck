@@ -151,7 +151,8 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         await c.save_rotation(key, "Renamed", playlist(duration=45), c.rotation_revision)
         self.assertEqual(c.rotation(self.a), playlist(duration=45))
         self.assertEqual(c.rotation(self.b), playlist(duration=45))
-        self.assertFalse(self.b.options["rotation_enabled"])
+        self.assertTrue(self.b.options["rotation_enabled"])
+        self.assertEqual(self.b.options["rotation_epoch"], 1)
         self.assertEqual(c.rotation(self.c), playlist(duration=30))
         self.assertEqual(c.rotation_epoch(self.a), 1)
         self.assertEqual(c.rotation_epoch(self.b), 1)
@@ -165,6 +166,32 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(restarted.data, c.data)
         self.assertIsNone(restarted.assigned_rotation("a"))
         self.assertEqual(self.a.options["rotation"], playlist())  # archived data retained
+
+    async def test_condition_edit_invalidates_only_effective_assigned_playlists(self):
+        c = self.catalog
+        await c.initialize()
+        key = c.assigned_rotation("a")
+        revision = c.rotation_revision
+        steps = playlist()
+        steps[1]["condition"] = {"entity_id": "binary_sensor.printing", "operator": "eq", "value": "on"}
+        await c.save_rotation(key, "Conditional", steps, revision)
+        self.assertEqual(c.rotation(self.a), steps)
+        self.assertEqual(c.rotation(self.b), steps)
+        self.assertEqual(c.rotation(self.c), playlist(duration=30))
+        self.assertEqual([c.rotation_epoch(e) for e in self.entries], [1, 1, 0])
+        self.assertTrue(self.b.options["rotation_enabled"])
+        self.assertEqual(self.b.options["rotation_epoch"], 1)
+        self.a.runtime_data.async_replace_catalog.assert_awaited_with(c.scenes, steps, 1)
+        restarted = self.mod.SceneCatalog(self.hass)
+        await restarted.initialize()
+        self.assertEqual(restarted.rotation(self.a), steps)
+        with self.assertRaises(ValueError):
+            await restarted.save_rotation(key, "Stale", playlist(), revision)
+        await restarted.save_rotation(key, "Rename only", steps, restarted.rotation_revision)
+        self.assertEqual(restarted.rotation_epoch(self.a), 1)
+        # Reverting the condition must increment the epoch too.
+        await restarted.save_rotation(key, "Rename only", playlist(), restarted.rotation_revision)
+        self.assertEqual([restarted.rotation_epoch(e) for e in self.entries], [2, 2, 0])
 
     async def test_interrupted_playlist_save_persists_invalidation_before_options(self):
         c = self.catalog
@@ -191,6 +218,16 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         await restarted.save_rotation(key, "Office", playlist(), restarted.rotation_revision)
         self.assertEqual(restarted.rotation_epoch(self.a), 2)
         self.assertEqual(restarted.rotation_epoch(self.b), 2)
+        self.assertFalse(self.b.options["rotation_enabled"])
+
+    async def test_unloaded_disabled_entry_stays_disabled_on_edit(self):
+        c = self.catalog
+        await c.initialize()
+        self.b.options["rotation_enabled"] = False
+        await c.save_rotation(c.assigned_rotation("b"), "Changed", playlist(duration=45), c.rotation_revision)
+        self.assertFalse(self.b.options["rotation_enabled"])
+        self.assertEqual(c.rotation_epoch(self.b), 1)
+        self.assertNotIn("rotation_epoch", self.b.options)
 
     async def test_failed_playlist_write_does_not_invalidate_intent(self):
         c = self.catalog

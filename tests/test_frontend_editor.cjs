@@ -38,8 +38,8 @@ async function checkEditorViews(source){
     async input(value){this.value=value;await this.events.input?.();}
   }
   const doc={...eventTarget(),defaultView:eventTarget(),createElement:tag=>new Node(tag)};
-  let confirm=true;
-  const {OrbDeckEditor,duplicateApiSource,fresh}=new Function("HTMLElement","customElements","document","window",source+"\nreturn {OrbDeckEditor,duplicateApiSource,fresh};")(class {},{get:()=>true},doc,{confirm:()=>confirm});
+  let confirm=true,selectorAvailable=true;
+  const {OrbDeckEditor,duplicateApiSource,fresh}=new Function("HTMLElement","customElements","document","window",source+"\nreturn {OrbDeckEditor,duplicateApiSource,fresh};")(class {},{get:name=>name==="ha-selector"?selectorAvailable:true},doc,{confirm:()=>confirm});
   const editor=Object.create(OrbDeckEditor.prototype);
   editor.content=new Node("root");editor.status=(text,error)=>{editor.lastStatus={text,error};};
   const find=(tag,label)=>editor.content.all().find(n=>n.tag===tag&&n.textContent===label);
@@ -130,10 +130,26 @@ async function checkEditorViews(source){
       const item={...existing,...data.source,id:"new-id",has_headers:false,fields:data.source.fields.map(f=>({...f,id:"new-field-id"}))};
       snapshot={revision:"r2",sources:[existing,item]};return snapshot;
     }
+    if(type==="sources/delete"){
+      snapshot={revision:"r3",sources:snapshot.sources.filter(source=>source.id!==data.source_id)};return snapshot;
+    }
     throw Error("Unexpected request "+type);
   };
   await editor.openSourcesView();
+  assert(headings()==="Data source"&&field("Data source","select").value==="","Initial data source must be unselected");
+  assert(buttons("Save source").disabled&&buttons("Test API").disabled&&buttons("Duplicate source").disabled&&buttons("Delete source").disabled,"Unselected source exposes editing actions");
+  await field("Data source","select").change("source-id");
   assert(headings()==="Data source|Connection settings|Sensor fields","Source cards differ");
+  editor.content.replaceChildren();await editor.openSourcesView();
+  assert(field("Data source","select").value==="source-id","Source selection not retained after returning");
+  await buttons("New source").click();
+  assert(field("Data source","select").value===""&&field("Source name").value==="","New source draft not blank");
+  confirm=false;
+  assert(!editor.sourcesLeave(),"Dirty new source did not guard view switch");
+  confirm=true;
+  assert(editor.sourcesLeave(),"Discard confirmation failed");
+  editor.content.replaceChildren();await editor.openSourcesView();
+  assert(field("Data source","select").value==="source-id","Discarded new source lost saved selection");
   assert(buttons("Save source").disabled,"Clean draft can be saved");
   assert(editor.content.all().find(n=>n.className==="source-field-body").hidden,"Saved fields should be collapsed");
   assert(editor.content.all().some(n=>n.tag==="details"&&!n.open),"Header settings should be collapsed");
@@ -161,6 +177,19 @@ async function checkEditorViews(source){
   assert(saved.source_id===null&&saved.source.fields[0].id===undefined&&saved.source.headers_mode==="clear","Duplicate reuses stored identity or credentials");
   assert(notice().textContent.startsWith("Source saved"),"Save feedback missing");
   assert(buttons("Save source").disabled,"Saved draft still dirty");
+  assert(field("Data source","select").value==="new-id","New saved source not selected");
+  editor.content.replaceChildren();await editor.openSourcesView();
+  assert(field("Data source","select").value==="new-id","New saved source not retained across tabs");
+  await buttons("Delete source").click();
+  assert(headings()==="Data source"&&field("Data source","select").value===""&&buttons("Test API").disabled,"Delete selected another source instead of clearing");
+  await field("Data source","select").change("source-id");
+  const savedSources=snapshot;
+  snapshot={...snapshot,sources:[]};
+  editor.content.replaceChildren();await editor.openSourcesView();
+  assert(headings()==="Data source"&&field("Data source","select").value===""&&!buttons("New source").disabled,"Missing or empty source library not handled");
+  snapshot=savedSources;
+  await buttons("Reload / discard").click();
+  assert(field("Data source","select").value==="","Reload resurrected deleted selection");
   const dup=duplicateApiSource({...existing,headers:{Authorization:"SECRET"},fields:existing.fields},["API copy","api copy 2"]);
   assert(dup.name==="API copy 3"&&!JSON.stringify(dup).includes("SECRET")&&!dup.fields[0].id,"Unsafe duplicate");
   editor.content.replaceChildren();
@@ -180,8 +209,21 @@ async function checkEditorViews(source){
     }
     throw Error("Unexpected request "+type);
   };
+  editor.view="rotation";
   await editor.openRotationView();
+  assert(headings()==="Rotation"&&field("Rotation","select").value===""&&!grips().length,"Initial rotation must be unselected");
+  await field("Rotation","select").change("rotation");
   assert(headings()==="Rotation|Scene playlist","Rotation cards differ");
+  editor.content.replaceChildren();await editor.openRotationView();
+  assert(field("Rotation","select").value==="rotation"&&headings()==="Rotation|Scene playlist","Selection not retained after returning");
+  await buttons("New rotation").click();
+  assert(field("Rotation","select").value===""&&field("Rotation name").value==="","New draft not blank");
+  confirm=false;
+  assert(!editor.rotationLeave(),"Dirty new rotation did not guard view switch");
+  confirm=true;
+  assert(editor.rotationLeave(),"Discard confirmation failed");
+  editor.content.replaceChildren();await editor.openRotationView();
+  assert(field("Rotation","select").value==="rotation","Discarded new draft lost saved selection");
   assert(buttons("Save rotation").disabled,"Clean rotation can be saved");
   assert(buttons("Delete rotation").disabled,"Assigned rotation deletable");
   assert(grips().length===3,"Rotation grips missing");
@@ -198,7 +240,7 @@ async function checkEditorViews(source){
   edgeGrip.pointer("pointercancel");
   assert(frame===null&&edgeGrip.captured==null&&buttons("Save rotation").disabled,"Cancelled edge scroll changed draft or leaked frame");
   delete doc.defaultView.requestAnimationFrame;delete doc.defaultView.cancelAnimationFrame;
-  const durations=()=>editor.content.all().filter(n=>n.tag==="input"&&n.type==="number").map(n=>Number(n.value));
+  const durations=()=>editor.content.all().filter(n=>n.tag==="label"&&n._text==="Seconds").map(n=>Number(n.children.find(c=>c.tag==="input").value));
   gesture(0,null,{pointerType:"touch"});gesture(0,byClass("rotation-row")[0]);gesture(0,byClass("rotation-row")[2],{cancel:"escape"});
   assert(buttons("Save rotation").disabled&&durations().join(",")==="5,10,15","Cancelled rotation reorder changed draft");
   gesture(0,byClass("rotation-row")[2],{pointerType:"touch"});
@@ -214,17 +256,74 @@ async function checkEditorViews(source){
   await buttons("Save rotation").click();
   assert(notice().className.includes("error")&&rotationSaved===null,"Invalid duration accepted");
   await field("Seconds").input("20");
+  await editor.content.all().find(n=>n.attrs["aria-label"]==="Add condition to step 1").click();
+  await buttons("Save rotation").click();
+  assert(notice().textContent.startsWith("Step 1:")&&rotationSaved===null,"Incomplete condition was saved");
+  let picker=editor.content.all().find(n=>n.tag==="ha-selector");
+  assert(picker&&picker.label==="Condition entity","Native entity selector missing");
+  editor._hass.states["input_number.power"]={state:"42"};
+  picker.events["value-changed"]({detail:{value:"input_number.power"},stopPropagation(){}});
+  assert(byClass("condition-state")[0].textContent==="Current state: 42","Condition state hint not updated");
+  await field("State").input("on");
+  await buttons("Numeric state").click();
+  assert(field("Above").value===""||field("Above").value===null,"Switching to numeric reused state value");
+  await buttons("Save rotation").click();
+  assert(notice().textContent.startsWith("Step 1:")&&rotationSaved===null,"Missing numeric threshold accepted");
+  await field("Above").input("25");
+  const inclusive=()=>byClass("check-row").find(n=>n.textContent.includes("Include equality")).children[0];
+  inclusive().checked=true;await inclusive().events.input();
+  // Set a dynamic upper limit and scalar source attribute.
+  editor._hass.states["input_number.power"].attributes={level:42};
+  picker=editor.content.all().find(n=>n.tag==="ha-selector");
+  // Attributes are populated from the entity as the condition is rendered.
+  const upperEntity=byClass("condition-limit")[1].all().find(n=>n.tag==="input"&&n.type==="radio"&&n.value==="entity");
+  upperEntity.checked=true;await upperEntity.events.change();
+  await field("Attribute (optional)","select").change("level");
+  const limitPicker=editor.content.all().find(n=>n.tag==="ha-selector"&&n.label==="Upper limit entity");
+  assert(limitPicker,"Dynamic bound picker missing");
+  limitPicker.events["value-changed"]({detail:{value:"sensor.limit"},stopPropagation(){}});
+  assert(byClass("condition-state")[0].textContent==="Current attribute: 42","Attribute hint not updated");
+  gesture(0,byClass("rotation-row")[2]);
+  assert(byClass("rotation-condition")[0].parent===byClass("rotation-row")[2]&&Number(field("Above").value)===25,"Condition did not travel with step");
+  gesture(2,byClass("rotation-row")[0]);
+  assert(Number(field("Above").value)===25&&byClass("rotation-condition")[0].parent===byClass("rotation-row")[0],"Condition lost after reverse reorder");
   await buttons("Save rotation").click();
   assert(rotationSaved.steps.map(s=>s.duration).join(",")==="20,15,5"&&rotationSaved.steps[0].scene_id==="scene"&&rotationSaved.rotation_id==="rotation"&&rotationSaved.revision==="r1","Reordered rotation save payload changed");
+  const expectedCondition={entity_id:"input_number.power",operator:"range",above:{value:25,inclusive:true},below:{entity_id:"sensor.limit",inclusive:false},attribute:"level"};
+  assert(JSON.stringify(rotationSaved.steps[0].condition)===JSON.stringify(expectedCondition),"Conditional step not saved");
+  assert(byClass("condition-summary")[0].attrs["aria-expanded"]==="false","Saved condition not collapsed");
+  await byClass("condition-summary")[0].click();
+  assert(Number(field("Above").value)===25&&buttons("Save rotation").disabled,"Condition reload changed draft");
   assert(durations().join(",")==="20,15,5","Reordered rotation not restored after save");
   assert(notice().textContent.startsWith("Rotation saved")&&buttons("Save rotation").disabled,"Rotation save feedback missing");
   await buttons("Duplicate rotation").click();
-  assert(field("Rotation name").value==="Office copy","Copy name incorrect");
+  await byClass("condition-summary")[0].click();
+  assert(field("Rotation name").value==="Office copy"&&Number(field("Above").value)===25,"Conditional duplicate incorrect");
+  await buttons("Remove condition").click();
+  assert(!byClass("rotation-condition").length,"Remove condition left controls");
+  // Exercise native picker unavailable fallback with a new condition.
+  selectorAvailable=false;
+  await editor.content.all().find(n=>n.attrs["aria-label"]==="Add condition to step 2").click();
+  for(let i=0;i<6;i++)await Promise.resolve();
+  await field("Condition entity ID").input("binary_sensor.printing");
+  await field("State").input("on");
+  assert(byClass("condition-state")[0].textContent==="Current state: Not available","Missing condition source hint incorrect");
+  selectorAvailable=true;
   await buttons("Save rotation").click();
-  assert(rotationSaved.rotation_id===null&&rotationSaved.name==="Office copy","Copy overwrote original");
+  assert(rotationSaved.rotation_id===null&&rotationSaved.name==="Office copy"&&rotationSaved.steps[1].condition.entity_id==="binary_sensor.printing"&&!rotationSaved.steps[0].condition,"Copy condition edit failed");
+  assert(rotationSnapshot.rotations.find(r=>r.id==="rotation").steps[0].condition.above.value===25,"Copy changed original condition");
   assert(!buttons("Delete rotation").disabled,"Unassigned copy not deletable");
   await buttons("Delete rotation").click();
   assert(rotationSnapshot.rotations.length===1&&rotationSnapshot.rotations[0].id==="rotation","Wrong rotation deleted");
+  assert(field("Rotation","select").value===""&&!grips().length,"Delete did not clear selection");
+  const savedRange=rotationSnapshot.rotations[0].steps[0].condition;
+  rotationSnapshot.rotations[0].steps[0].condition={entity_id:"sensor.power",operator:"lte",value:55};
+  await field("Rotation","select").change("rotation");
+  await byClass("condition-summary")[0].click();
+  assert(Number(field("Below").value)===55&&inclusive().checked&&buttons("Save rotation").disabled,"Legacy inclusive threshold not rendered losslessly");
+  await buttons("Done").click();
+  assert(buttons("Save rotation").disabled,"Condition expand/collapse marked dirty");
+  rotationSnapshot.rotations[0].steps[0].condition=savedRange;
   editor.cancelReorder();editor.content.replaceChildren();editor.dirty=false;
   let backupApply=null,reviewCount=0;
   editor.ws=async(type,data)=>{
@@ -258,7 +357,7 @@ async function checkEditorViews(source){
   assert(buttons("Import configuration").disabled&&notice().textContent.startsWith("Configuration imported"),"Import feedback missing");
   editor.content.replaceChildren();
   let actionPayload=null;
-  const firstDevice={id:"one",title:"First Orb",status:"online",presentation:"Widgets",presentation_layer:"Override",scene_id:"office",companion_device_id:"comp-one",native_device_id:"hw-one",rotation_id:"loop",rotation_enabled:true,rotation_active:true,rotation_pending:false,rotation_step:"Office",step_number:1,total_steps:2,can_display:true,can_assign:true,loaded:true};
+  const firstDevice={id:"one",title:"First Orb",status:"online",presentation:"Widgets",presentation_layer:"Override",scene_id:"office",companion_device_id:"comp-one",native_device_id:"hw-one",rotation_id:"loop",rotation_enabled:true,rotation_active:true,rotation_pending:false,rotation_waiting:true,rotation_step:null,step_number:null,total_steps:2,can_display:true,can_assign:true,loaded:true};
   const secondDevice={id:"two",title:"Second Orb",status:"offline",presentation:null,scene_id:"default",companion_device_id:"comp-two",native_device_id:"hw-two",rotation_id:null,rotation_enabled:true,rotation_active:false,rotation_pending:true,step_number:null,total_steps:0,can_display:false,can_assign:true,loaded:true};
   let deviceSnapshot={revision:"rot-r1",scenes:[{id:"office",name:"Office"},{id:"default",name:"Default"}],rotations:[{id:"loop",name:"Loop",steps:2}],devices:[firstDevice,secondDevice]},loadFails=false, delayedLoad=null;
   editor.ws=async(type,data)=>{
@@ -277,6 +376,7 @@ async function checkEditorViews(source){
     const select=(name,label)=>card(name).all().find(n=>n.tag==="label"&&n._text===label).children.find(n=>n.tag==="select");
     assert(card("First Orb").textContent.includes("Widgets · Override"),"Actual presentation missing");
     assert(card("Second Orb").textContent.includes("Pending restore"),"Pending status missing");
+    assert(card("First Orb").textContent.includes("Waiting for conditions")&&control("First Orb","Start rotation").disabled&&!control("First Orb","Stop rotation").disabled,"Conditional waiting not shown or stoppable");
     assert(control("Second Orb","Activate scene").disabled&&control("Second Orb","Start rotation").disabled,"Offline display actionable");
     assert(!control("Second Orb","Stop rotation").disabled,"Pending stop must remain available");
     await select("First Orb","Widget scene").change("default");

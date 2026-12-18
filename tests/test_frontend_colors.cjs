@@ -14,4 +14,6 @@ const result=vm.runInContext(`
 for(const [expected,actual] of JSON.parse(result))assert.equal(actual,expected);
 assert.equal(vm.runInContext("rgbHex(hsvToRgb([0,1,128]))",context),"#800000");
 assert.equal(vm.runInContext("rgbHex(hsvToRgb([360,1,255]))",context),"#FF0000");
-console.log("Color conversion tests passed.");
+for(const raw of ["67e878","#67E878","  #67e878 "])assert.equal(vm.runInContext("normalizeColorInput("+JSON.stringify(raw)+")",context),"#67E878");
+for(const raw of ["#123","12345","1234567","##67e878","xyzxyz"])assert.equal(vm.runInContext("normalizeColorInput("+JSON.stringify(raw)+")",context),null);
+console.log("Color conversion and HEX input tests passed.");
