@@ -107,7 +107,7 @@ Unlike Calendar's event countdown, Countdown does not require a calendar.
 2. Choose a countdown source:
    - **Home Assistant timer:** select a `timer.*` helper. Start, pause, resume or cancel it using HA's normal timer controls. Active timers count down, paused timers freeze with PAUSED below the value, and idle timers show IDLE.
    - **Timestamp entity:** select an entity whose state is an ISO date/time.
-   - **Fixed target date/time:** enter, for example, `2027-01-01T00:00:00` (HA local time) or `2027-01-01T00:00:00+01:00` (explicit offset). A value without an offset uses the HA time zone, not the browser's. Use an explicit offset to disambiguate times during the daylight-saving transition; nonexistent or ambiguous local times are rejected by the Designer or show NO DATA if already stored.
+   - **Fixed target date/time:** enter, for example, `2027-01-01T00:00:00` (HA local time) or `2027-01-01T00:00:00+01:00` (explicit offset). A value without an offset uses the HA time zone, not the browser's. Use hours 00–23 (write midnight at the beginning of the next date, not 24:00). Use an explicit offset to disambiguate times during the daylight-saving transition; nonexistent or ambiguous local times are rejected by the Designer or show NO DATA if already stored.
    - **Remaining duration entity:** select a numeric entity and explicitly select seconds, minutes, hours or days. Its reported value is used directly, not estimated between updates.
 3. Optionally enter a label (up to 10 glyphs), select a color, save and activate the scene.
 

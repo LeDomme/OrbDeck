@@ -164,7 +164,8 @@ Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work t
 
 - [x] Standalone Countdown supports HA timers (active, paused, idle), timestamp entities, fixed target dates and explicit-unit remaining duration entities. Reuse sensor renderer and atomic transport; no firmware changes. One-second time-derived normal slot refresh with deduplication; notification scenes use the existing heartbeat.
 - [x] Designer live preview, native configuration, portable scene v2 and configuration v4 with old formats retained, entity remapping and fixed-target timezone semantics. Host regression covers state transitions, timezone/DST, invalid values, display width, subscriptions, import/export and editor controls.
-- [ ] Exact-commit manual CI (including Gitleaks, ESPHome configuration validation) and CodeQL. Full compilation deferred until firmware changes/final stabilization.
+- [x] [Initial manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50353608238) on `a5fd69cc07142ad40665695e16746495791da501`: Gitleaks passed, but one Python regression failed because the container's datetime parser accepts ISO 24:00 while the Designer rejects it. Enforce hour, minute, second and offset bounds before parsing; test rejection independently of the Python version. No firmware changes.
+- [ ] Repeat exact-commit manual CI (including Gitleaks, ESPHome configuration validation) and CodeQL. Full compilation deferred until firmware changes/final stabilization.
 - [ ] Owner HA acceptance: active/pause/resume/cancel timer; fixed timestamp and numeric duration; elapsed/unavailable; preview/device parity; scene rotation and round-trip backup. Check update load/redraw on both devices.
 
 ### Final release acceptance

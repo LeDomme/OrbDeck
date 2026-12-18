@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import types
 import unittest
+from unittest.mock import patch
 
 PACKAGE = "orbdeck_countdown_test"
 pkg = types.ModuleType(PACKAGE)
@@ -48,10 +49,24 @@ class CountdownTest(unittest.TestCase):
             self.assertEqual(fields("timestamp", state(value))["value"], "00:02:30")
         for invalid in ("2026-02-30T00:00:00", "2026-03-29T02:30:00", "2026-10-25T02:30:00",
                         "2026-12-18T24:00", "2026-12-18T00:00:00+00:99", "2026-12-18", "not a date"):
-            self.assertIsNone(fields("timestamp", state(invalid)))
+            with self.subTest(invalid=invalid):
+                self.assertIsNone(fields("timestamp", state(invalid)))
         self.assertIsNotNone(widget.target_epoch("2026-10-25T02:30:00+02:00", "Europe/Berlin"))
         self.assertIsNotNone(widget.target_epoch("2026-10-25T02:30:00+01:00", "Europe/Berlin"))
         self.assertEqual(fields("target", countdown_target="2026-12-18T11:00:00Z")["value"], "DONE")
+
+    def test_timestamp_ranges_checked_before_python_parser(self):
+        # Newer Python accepts and normalizes ISO 24:00. Neither that nor
+        # overflowing minutes/seconds/offsets should reach the parser.
+        with patch.object(widget, "datetime", wraps=datetime) as parser:
+            for value in ("2026-12-18T24:00", "2026-12-18T24:00:00Z",
+                          "2026-12-18T00:60", "2026-12-18T00:00:60",
+                          "2026-12-18T00:00+24:00", "2026-12-18T00:00-00:60"):
+                with self.subTest(value=value):
+                    self.assertIsNone(widget.parse_target(value))
+            parser.fromisoformat.assert_not_called()
+        self.assertIsNotNone(widget.parse_target("2024-02-29T23:59:59.999999-05:30"))
+        self.assertIsNone(widget.parse_target("2026-02-29T23:59:59Z"))
 
     def test_duration_units_bounds_and_no_interpolation(self):
         for unit, raw, expected in (("seconds", "0.1", "00:00:01"), ("minutes", "1.5", "00:01:30"),

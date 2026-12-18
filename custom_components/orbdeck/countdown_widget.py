@@ -11,7 +11,12 @@ COUNTDOWN_SOURCES = ("timer", "timestamp", "target", "duration")
 COUNTDOWN_UNITS = {"seconds": 1, "minutes": 60, "hours": 3600, "days": 86400}
 COUNTDOWN_FIELDS = frozenset(("countdown_source", "countdown_target", "countdown_unit"))
 MAX_SECONDS = 999999 * 86400
-_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}(?::[0-9]{2}(?:\.[0-9]{1,6})?)?(?:Z|[+-][0-9]{2}:[0-9]{2})?")
+# Enforce the Designer's 00:00–23:59 range before datetime parsing.
+# Python versions differ in whether they normalize ISO 24:00 and offset overflow.
+_TIMESTAMP = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ](?:[01][0-9]|2[0-3]):[0-5][0-9]"
+    r"(?::[0-5][0-9](?:\.[0-9]{1,6})?)?(?:Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])?"
+)
 _REMAINING = re.compile(r"(?:(\d{1,6}) days?, )?(\d{1,8}):([0-5]\d):([0-5]\d)(?:\.(\d{1,6}))?")
 _DECIMAL = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 
@@ -21,10 +26,6 @@ def parse_target(value):
     if not isinstance(value, str) or not _TIMESTAMP.fullmatch(value):
         return None
     try:
-        # fromisoformat accepts normalized out-of-range offset minutes; reject them.
-        offset = value[-6:]
-        if offset[0] in "+-" and (int(offset[1:3]) > 23 or int(offset[4:]) > 59):
-            return None
         return datetime.fromisoformat(value)
     except (ValueError, OverflowError):
         return None

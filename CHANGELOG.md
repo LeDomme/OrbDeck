@@ -5,7 +5,7 @@
 - Add four countdown sources: HA timer, timestamp entity, fixed ISO date/time and numeric remaining duration with explicit units (#23). Handle paused, idle, elapsed, invalid and unavailable states; use HA timezone for naive dates and reject ambiguous times.
 - Reuse the sensor renderer and existing scene transport; update time-derived regular slots about once per second with deduplication. Notification scenes retain the existing heartbeat. No firmware changes.
 - Add native configuration, Designer live preview, scene file v2 and full configuration v4 only when countdown widgets are present. Older files remain supported. Remove countdown widgets or restore a matching backup before downgrade.
-- Host regression passed; manual validation and owner acceptance pending.
+- Reject ISO 24:00 and overflowing time components explicitly, consistent with the Designer across Python versions. The initial CI exposed a datetime parsing difference; repeat validation and owner acceptance pending.
 
 ## 1.0.0-beta.6 — Consistent Data Sources selection
 
