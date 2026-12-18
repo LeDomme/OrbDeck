@@ -130,10 +130,26 @@ async function checkEditorViews(source){
       const item={...existing,...data.source,id:"new-id",has_headers:false,fields:data.source.fields.map(f=>({...f,id:"new-field-id"}))};
       snapshot={revision:"r2",sources:[existing,item]};return snapshot;
     }
+    if(type==="sources/delete"){
+      snapshot={revision:"r3",sources:snapshot.sources.filter(source=>source.id!==data.source_id)};return snapshot;
+    }
     throw Error("Unexpected request "+type);
   };
   await editor.openSourcesView();
+  assert(headings()==="Data source"&&field("Data source","select").value==="","Initial data source must be unselected");
+  assert(buttons("Save source").disabled&&buttons("Test API").disabled&&buttons("Duplicate source").disabled&&buttons("Delete source").disabled,"Unselected source exposes editing actions");
+  await field("Data source","select").change("source-id");
   assert(headings()==="Data source|Connection settings|Sensor fields","Source cards differ");
+  editor.content.replaceChildren();await editor.openSourcesView();
+  assert(field("Data source","select").value==="source-id","Source selection not retained after returning");
+  await buttons("New source").click();
+  assert(field("Data source","select").value===""&&field("Source name").value==="","New source draft not blank");
+  confirm=false;
+  assert(!editor.sourcesLeave(),"Dirty new source did not guard view switch");
+  confirm=true;
+  assert(editor.sourcesLeave(),"Discard confirmation failed");
+  editor.content.replaceChildren();await editor.openSourcesView();
+  assert(field("Data source","select").value==="source-id","Discarded new source lost saved selection");
   assert(buttons("Save source").disabled,"Clean draft can be saved");
   assert(editor.content.all().find(n=>n.className==="source-field-body").hidden,"Saved fields should be collapsed");
   assert(editor.content.all().some(n=>n.tag==="details"&&!n.open),"Header settings should be collapsed");
@@ -161,6 +177,19 @@ async function checkEditorViews(source){
   assert(saved.source_id===null&&saved.source.fields[0].id===undefined&&saved.source.headers_mode==="clear","Duplicate reuses stored identity or credentials");
   assert(notice().textContent.startsWith("Source saved"),"Save feedback missing");
   assert(buttons("Save source").disabled,"Saved draft still dirty");
+  assert(field("Data source","select").value==="new-id","New saved source not selected");
+  editor.content.replaceChildren();await editor.openSourcesView();
+  assert(field("Data source","select").value==="new-id","New saved source not retained across tabs");
+  await buttons("Delete source").click();
+  assert(headings()==="Data source"&&field("Data source","select").value===""&&buttons("Test API").disabled,"Delete selected another source instead of clearing");
+  await field("Data source","select").change("source-id");
+  const savedSources=snapshot;
+  snapshot={...snapshot,sources:[]};
+  editor.content.replaceChildren();await editor.openSourcesView();
+  assert(headings()==="Data source"&&field("Data source","select").value===""&&!buttons("New source").disabled,"Missing or empty source library not handled");
+  snapshot=savedSources;
+  await buttons("Reload / discard").click();
+  assert(field("Data source","select").value==="","Reload resurrected deleted selection");
   const dup=duplicateApiSource({...existing,headers:{Authorization:"SECRET"},fields:existing.fields},["API copy","api copy 2"]);
   assert(dup.name==="API copy 3"&&!JSON.stringify(dup).includes("SECRET")&&!dup.fields[0].id,"Unsafe duplicate");
   editor.content.replaceChildren();

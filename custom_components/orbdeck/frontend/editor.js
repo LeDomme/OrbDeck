@@ -795,7 +795,7 @@ function duplicateApiSource(draft,names){
     fields:draft.fields.map(({name,type,path,unit})=>({name,type,path,unit}))};
 }
 class OrbDeckEditor extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.calendarPreview=new CalendarPreview();this.unitModes=new Map();this.numericOnly=new Map();this.rotationSelectedId=null;}
+  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.calendarPreview=new CalendarPreview();this.unitModes=new Map();this.numericOnly=new Map();this.rotationSelectedId=null;this.sourceSelectedId=null;}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
     if(this.entitySelector)this.entitySelector.hass=value;
     for(const picker of this.shadowRoot.querySelectorAll("ha-selector"))picker.hass=value;
@@ -937,7 +937,7 @@ class OrbDeckEditor extends HTMLElement {
     this.shadowRoot.append(style);
     const header=el("header");const menu=el("ha-menu-button");this.menuButton=menu;menu.hass=this._hass;menu.narrow=this._narrow;header.append(menu,el("h1","OrbDeck Designer"));this.shadowRoot.append(header);
     this.main=el("main");this.shadowRoot.append(this.main);
-    this.view="scenes";this.rotationSelectedId=null;this.rotationLeave=null;this.sourcesLeave=null;
+    this.view="scenes";this.rotationSelectedId=null;this.sourceSelectedId=null;this.rotationLeave=null;this.sourcesLeave=null;
     const nav=el("nav",undefined,"navigation");nav.setAttribute("aria-label","OrbDeck navigation");
     this.sceneTab=this.button("Scenes",()=>this.switchView("scenes"));
     this.rotationTab=this.button("Rotation",()=>this.switchView("rotation"));
@@ -1651,12 +1651,12 @@ class OrbDeckEditor extends HTMLElement {
     const freshField=()=>({name:"",type:"number",path:"",unit:""});
     const newDraft=()=>({name:"",url:"",format:"json",interval:300,headers_mode:"keep",fields:[{...freshField(),name:"Value"}]});
     const choose=id=>{
-      selected=id;
       const item=data?.sources.find(s=>s.id===id);
+      selected=item?.id??null;this.sourceSelectedId=selected;
       draft=item?{name:item.name,url:item.url,format:item.format,interval:item.interval,headers_mode:"keep",
-        fields:item.fields.map(({id,name,type,path,unit})=>({id,name,type,path,unit}))}:newDraft();
+        fields:item.fields.map(({id,name,type,path,unit})=>({id,name,type,path,unit}))}:null;
       result=null;discovered=[];headerText="";headersExpanded=false;dirty=false;feedback=null;
-      expanded=new Set(item?[]:draft.fields);
+      expanded=new Set();
     };
     const discard=()=>!dirty||window.confirm("Discard unsaved API source changes?");
     this.sourcesLeave=()=>!busy&&discard();
@@ -1682,7 +1682,7 @@ class OrbDeckEditor extends HTMLElement {
       try{
         const snapshot=await this.ws("sources/load");
         if(!body.isConnected)return;
-        data=snapshot;choose(preferred&&data.sources.some(s=>s.id===preferred)?preferred:data.sources[0]?.id??null);
+        data=snapshot;choose(preferred);
         this.status("Create a source, test its response, then save. Use the resulting sensors in any compatible widget.");
       }catch(e){setMessage(e.message||"Unable to load sources.",true);}
       finally{busy=false;if(body.isConnected)render();}
@@ -1717,7 +1717,7 @@ class OrbDeckEditor extends HTMLElement {
       busy=true;feedback=null;render();setMessage("Deleting API source…");
       try{
         data=await this.ws("sources/delete",{source_id:selected,revision:data.revision});
-        choose(data.sources[0]?.id??null);setMessage("Source deleted.");
+        choose(null);setMessage("Source deleted.");
       }catch(e){setMessage(e.message||"Delete failed.",true);}
       finally{busy=false;if(body.isConnected)render();}
     };
@@ -1729,22 +1729,35 @@ class OrbDeckEditor extends HTMLElement {
     };
     const render=()=>{
       body.replaceChildren();footer=null;previewPanel=null;discoveryControls=[];
+      body.inert=busy;body.setAttribute("aria-busy",String(busy));
+      const renderFooter=()=>{
+        footer=this.editorActions("Save source",save,()=>{if(discard())load(this.sourceSelectedId);});
+        footer.saveButton.disabled=busy||!dirty||!draft;footer.reloadButton.disabled=busy;
+        const testButton=this.button("Test API",test);testButton.disabled=busy||!draft;footer.extra.append(testButton);
+        body.append(footer.element);this.renderFeedback(footer.notice,feedback);
+        if(busy)for(const control of body.querySelectorAll("input,select,textarea,button"))control.disabled=true;
+      };
       const library=this.editorPanel("Data source");body.append(library.panel);
-      if(data&&draft){
+      if(data){
         const addSource=this.button("New source",()=>{
           if(busy||!discard())return;
-          choose(null);changed();render();
+          const prior=this.sourceSelectedId;choose(null);this.sourceSelectedId=prior;
+          draft=newDraft();expanded=new Set(draft.fields);changed();render();
         });
         addSource.disabled=busy||data.sources.length>=16;
         const copySource=this.button("Duplicate source",duplicate);copySource.disabled=busy||!selected||data.sources.length>=16;
         const deleteSource=this.button("Delete source",remove);deleteSource.disabled=busy||!selected;deleteSource.classList.add("danger");
         library.actions.append(addSource,copySource,deleteSource);
         const bar=el("div",undefined,"scene-fields");library.panel.append(bar);
-        const selector=this.selectControl([...data.sources.map(s=>[s.id,s.name]),...(selected===null?[["","New source"]]:[])],selected??"",v=>{
+        const selector=this.selectControl([["",draft&&selected===null?"New source":"Select a data source…"],...data.sources.map(s=>[s.id,s.name])],selected??"",v=>{
           if(!discard()){selector.value=selected??"";return;}
           choose(v||null);this.status("Edit source settings and test before saving.");render();
         });
         this.field(bar,"Data source",selector);
+        if(!draft){
+          library.panel.append(el("p","Select a saved data source or create a new one.","helper"));
+          renderFooter();return;
+        }
         this.field(bar,"Source name",this.input(draft.name,v=>{draft.name=v;changed();},"text",{maxLength:60}),"Name used as the sensor prefix.");
         const saved=data.sources.find(s=>s.id===selected);
         const connection=this.editorPanel("Connection settings");
@@ -1823,13 +1836,9 @@ class OrbDeckEditor extends HTMLElement {
           body.append(preview.panel);
         }
       }else library.panel.append(el("p",busy?"Loading sources…":"Unable to load sources. Reload to try again.","helper"));
-      footer=this.editorActions("Save source",save,()=>{if(discard())load(selected);});
-      footer.saveButton.disabled=busy||!dirty||!draft;footer.reloadButton.disabled=busy;
-      const testButton=this.button("Test API",test);testButton.disabled=busy||!draft;footer.extra.append(testButton);
-      body.append(footer.element);this.renderFeedback(footer.notice,feedback);
-      if(busy)for(const control of body.querySelectorAll("input,select,textarea,button"))control.disabled=true;
+      renderFooter();
     };
-    await load(null);
+    await load(this.sourceSelectedId);
   }
   async openDevicesView(){
     const body=el("div");this.content.replaceChildren(body);

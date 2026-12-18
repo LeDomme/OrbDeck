@@ -1,12 +1,17 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.5 — Rotation usability follow-up (candidate)
+## 1.0.0-beta.6 — Consistent Data Sources selection (candidate)
+
+- Match the Rotation tab: start Data Sources with no selection, retain the last saved source across Designer tab changes, and clear the selection when the source is deleted or no longer exists. New/duplicate drafts still require explicit save or discard; no automatic API requests or changes.
+- No backend or firmware changes. Local regression passed; manual validation and practical HA acceptance pending.
+
+## 1.0.0-beta.5 — Rotation usability follow-up
 
 - Start the Designer Rotation tab with no selection; retain the last saved selection across internal tab changes, preserving unsaved-change guards. Accept six-digit HEX input with or without a leading hash in the shared color dialog.
 - Add a collapsible HA-style condition editor with State / Numeric state, optional scalar attributes, independent lower and upper limits sourced from fixed numbers or other entities, and optional equality. Legacy comparisons retain their exact semantics.
 - Restart previously enabled affected rotations on successful changes to effective steps (including assignment/import); offline or initial-delivery failures stay pending when the new playlist is valid. Disabled rotations stay off and playlists below two steps stop. Preserve atomic epoch protection against interrupted saves and stale enable intent.
 - Export v3 configuration bundles only for extended conditions; import v1, v2 and v3, including threshold entity remapping. Stop affected rotations and remove incompatible conditions or restore a matching backup before downgrading.
-- Host regression passed: 170 Python tests, three frontend JavaScript programs and ten C++ host programs. No firmware changes. Manual validation CI and practical HA acceptance pending.
+- Host regression passed: 170 Python tests, three frontend JavaScript programs and ten C++ host programs. [Manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50342319455), Gitleaks and CodeQL passed. Owner confirmed the improved editor appearance and requested the matching Data Sources selector; detailed remaining practical checks were not individually reported. No firmware changes.
 
 ## 1.0.0-beta.4 — Conditional rotation steps
 

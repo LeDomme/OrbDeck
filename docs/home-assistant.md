@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-beta.5, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
+This guide covers v1.0.0-beta.6, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -237,7 +237,7 @@ The native firmware actions are for advanced control. Use the companion actions 
 
 ## Reusable API data sources
 
-A web API is an address that returns data in a machine-readable format. Use a Data Source when the information is not already a Home Assistant entity. Each field creates a sensor that you can use in widgets and automations. Prefer existing HA integrations for local devices.
+A web API is an address that returns data in a machine-readable format. Use a Data Source when the information is not already a Home Assistant entity. Each field creates a sensor that you can use in widgets and automations. Prefer existing HA integrations for local devices. The Data Sources selector starts empty, just like Rotation. Select a saved source or click **New source**; the chosen source remains selected when you switch Designer tabs during the session. Unsaved edits still require confirmation before they are discarded.
 
 ### Example: display a repository's star count
 

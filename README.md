@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v1.0.0-beta.5, a companion-only prerelease candidate for testing conditional rotation steps, drag-and-drop editing, the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
+> **Version:** This guide covers v1.0.0-beta.6, a companion-only prerelease candidate for testing conditional rotation steps, drag-and-drop editing, the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
 
 ## Features
 
@@ -167,7 +167,7 @@ You can also show a saved scene, set notification priorities, dismiss messages o
 
 ## Optional: web API data sources
 
-If the data you want is not already available in Home Assistant, open **OrbDeck Designer → Data Sources**. Create a source, enter a public web API URL, select the returned value and test it before saving. The new sensor can then be selected like any other Home Assistant sensor.
+If the data you want is not already available in Home Assistant, open **OrbDeck Designer → Data Sources**. Choose a saved source from the initially empty selector or click **New source**. The selected saved source is remembered when switching Designer tabs during the session. Enter a public web API URL, select the returned value and test it before saving. The new sensor can then be selected like any other Home Assistant sensor.
 
 See [data sources](docs/home-assistant.md#reusable-api-data-sources) for a worked example and credential precautions. Prefer existing HA integrations for devices and services you already use.
 
