@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v1.0.0-beta.8, a companion-only prerelease candidate for testing the standalone Countdown widget, conditional rotation steps, drag-and-drop editing, the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
+> **Version:** This guide covers v1.0.0-beta.9, a companion-only prerelease candidate for testing the standalone Countdown widget, conditional rotation steps, drag-and-drop editing, the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
 
 ## Features
 
@@ -91,12 +91,14 @@ You should now have two device entries: the ESPHome device for clock and hardwar
 
 A scene is a saved layout for all five displays.
 
-1. Open **OrbDeck Designer → Scenes** and select Default or choose **New scene**.
+1. Open **OrbDeck Designer → Scenes**. On a fresh installation, the empty Default scene opens automatically. Otherwise, choose a saved scene or **New scene**.
 2. Give the scene a name, such as Office.
 3. Click the first round preview. Choose **Sensor**, select a temperature sensor from Home Assistant and pick a color.
 4. Repeat for the other displays, or set unused displays to **Disabled**.
 5. Click **Save scene**.
 6. From beta.2, open **OrbDeck Designer → Devices**, select Office on the appropriate device and press **Activate scene**. The existing controls in **Settings → Devices & services → OrbDeck companion** also work.
+
+The Designer remembers your selected scene and orb while switching tabs in the same session. Leaving an unsaved draft asks you to discard the changes. Selecting or clearing a scene in the Designer never changes which scene is active on a device.
 
 The preview does not change the physical displays until you activate a saved layout. Use **Return to clock** to go back to the clock and stop any rotation.
 

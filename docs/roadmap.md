@@ -160,14 +160,16 @@ Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work t
 - [x] [Beta.6 exact-commit manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50348655830), Gitleaks and CodeQL passed on `b68b1f0a22ee522f6da753dabbfa4101e662a2bc`. Owner confirmed Data Sources behavior on 2026-12-18 and accepted #22; PR #48 merged, feature branch deleted.
 - [x] Owner accepted the overall beta.5/beta.6 follow-up; individual edge cases were not separately reported. #22 closed. Continue with #23.
 
-### Feature #23 implementation (v1.0.0-beta.7 to beta.8 follow-up)
+### Feature #23 implementation (v1.0.0-beta.7 to beta.9 follow-up)
 
 - [x] Standalone Countdown supports HA timers (active, paused, idle), timestamp entities, fixed target dates and explicit-unit remaining duration entities. Reuse sensor renderer and atomic transport; no firmware changes. One-second time-derived normal slot refresh with deduplication; notification scenes use the existing heartbeat.
 - [x] Designer live preview, native configuration, portable scene v2 and configuration v4 with old formats retained, entity remapping and fixed-target timezone semantics. Host regression covers state transitions, timezone/DST, invalid values, display width, subscriptions, import/export and editor controls.
 - [x] [Initial manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50353608238) on `a5fd69cc07142ad40665695e16746495791da501`: Gitleaks passed, but one Python regression failed because the container's datetime parser accepts ISO 24:00 while the Designer rejects it. Enforce hour, minute, second and offset bounds before parsing; test rejection independently of the Python version. No firmware changes.
 - [x] [Beta.7 repeat manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50354409516) passed on `28f5e758a1a2057da456438d1c785724093b4068`; prerelease created. Owner reported functionality working on 2026-12-18 and requested a native date picker and alphabetical widget type choices. Individual practical edge cases were not separately reported.
 - [x] Beta.8: native HA date and time selectors in the Designer; preserve existing ISO values and offsets, permit manual input/fallback; alphabetize displayed widget names within categories with Disabled first. No backend/storage or firmware changes other than frontend cache version.
-- [ ] Repeat exact-commit manual validation and CodeQL; owner acceptance of date/time picker and widget ordering. Full firmware compilation deferred until final stabilization.
+- [x] [Beta.8 manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50361698935) passed on `bdcfbd7e57121f548267fd0b9fb486c74f7b3d85`; prerelease created. Owner observed misaligned native date/time controls and requested Scenes selection consistent with Rotation and Data Sources, with immediate first-time editor access.
+- [x] Beta.9: aligned native picker wrappers, session-local scene/orb selection, empty selection for configured libraries and automatic opening of the untouched Default on first use; DOM-double tests for tab changes, explicit deselection, first-run, missing/deleted selections and draft discard. No storage or firmware changes.
+- [ ] Repeat exact-commit manual validation and CodeQL; visual owner acceptance of aligned date/time controls, scene selection and widget ordering. Full firmware compilation deferred until final stabilization.
 
 ### Final release acceptance
 

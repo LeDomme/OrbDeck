@@ -1,10 +1,16 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.8 — Countdown and widget selection usability (candidate)
+## 1.0.0-beta.9 — Countdown picker alignment and scene selection (candidate)
+
+- Align native fixed countdown date and time inputs under matching external labels; wrap on narrow screens.
+- Start the Scenes tab without selecting an existing configured scene, retain scene/orb selection when switching tabs, and open the untouched empty Default scene immediately for first-time setup. Confirm discard of unsaved drafts before leaving; do not activate or change any device scene.
+- Companion-only update. Manual validation and visual owner acceptance pending.
+
+## 1.0.0-beta.8 — Countdown and widget selection usability
 
 - Use Home Assistant's native date and time selectors for fixed countdown targets. Preserve explicit UTC offsets and existing saved values; retain manual ISO input for advanced use and unavailable native selectors.
 - Alphabetize widget type names within their categories, keeping Disabled first; physical orb ordering and stable kind IDs are unchanged.
-- Companion-only update. No storage/protocol/firmware changes; repeat manual validation and owner acceptance pending.
+- Companion-only update. No storage/protocol/firmware changes; manual validation passed. Owner requested picker alignment and consistent Scenes selection in the follow-up.
 
 ## 1.0.0-beta.7 — Standalone Countdown widget
 

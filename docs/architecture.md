@@ -216,3 +216,8 @@ Portable scene version 2 and configuration version 4 add three countdown fields 
 ### Countdown editor usability (v1.0.0-beta.8)
 
 Use HA's standard date and time selectors through the existing local selector loader. Keep wall-clock components as strings rather than converting through the browser's local zone. Opening a stored target does not change it; editing a picker preserves its explicit offset, while a changed time adopts the picker's second precision. Cleared components produce an incomplete draft rejected by normal save validation. Manual ISO entry remains available for offsets and fallback. Sort displayed widget names within each existing category; leave stable kind IDs, storage, transport and physical slot order unchanged. The frontend module URL changes to avoid reusing a cached older panel.
+
+
+### Countdown and scene selection follow-up (v1.0.0-beta.9)
+
+Use the same external label and flexible column layout for both native selectors to avoid different internal label placement. The Scenes editor stores the last saved scene ID and orb index in memory for the panel session, independently of device scene assignments. Re-entering the tab reloads the catalog and restores a still-existing selection; the initial selection is empty except for the single untouched Default scene with five disabled, no-data slots. An empty catalog opens a new draft. Switching tabs or changing scenes requires confirmation before discarding unsaved changes. Delete clears the editor selection even when the backend assigns a fallback scene to devices. No storage or firmware changes.

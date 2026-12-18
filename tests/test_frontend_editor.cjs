@@ -75,8 +75,12 @@ async function checkEditorViews(source){
   editor.calendarPreview={clear(){}};
   let savedScene=null,sceneWrites=0,sceneRevision="scene-r1",failSceneSave=false;
   let scene={id:"scene-a",name:"Test scene",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,{...fresh(),empty_mode:"custom",empty_text:"ORB "+i,color:i===1?"red":"teal",threshold_rules:[{threshold:i,color:"blue"}]}]))};
+  let extraScenes=[];
   editor.ws=async(type,data)=>{
-    if(type==="load")return {revision:sceneRevision,scenes:[scene]};
+    if(type==="load")return {revision:sceneRevision,scenes:[scene,...extraScenes]};
+    if(type==="delete"){
+      extraScenes=extraScenes.filter(s=>s.id!==data.scene_id);return {scene_id:scene.id};
+    }
     if(type==="save"){
       sceneWrites++;
       if(failSceneSave)throw Error("Configuration changed");
@@ -84,7 +88,36 @@ async function checkEditorViews(source){
     }
     throw Error("Unexpected scene request "+type);
   };
+  const configuredScene=scene;
+  scene={id:"default",name:"Default",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,fresh()]))};
   await editor.load();
+  assert(editor.draft?.id==="default"&&grips().length===5&&!editor.dirty&&!sceneWrites,"Untouched default must open directly");
+  await field("Scene","select").change("");
+  await editor.load();
+  assert(!editor.draft&&!grips().length,"Explicit empty selection must stay empty");
+  scene=configuredScene;editor.sceneSelectionInitialized=false;editor.sceneSelectedId=null;
+  await editor.load();
+  assert(headings()==="Scene"&&field("Scene","select").value===""&&!grips().length&&buttons("Save scene").disabled&&buttons("Duplicate scene").disabled&&buttons("Delete scene").disabled&&buttons("Export scene").disabled&&!buttons("New scene").disabled&&!buttons("Import scene").disabled,"Initial configured scenes must be unselected");
+  editor.shadowRoot={querySelector:()=>null};editor.updateNavigation=()=>{};editor.openDevicesView=()=>{};
+  editor.switchView("devices");await editor.switchView("scenes");
+  assert(!editor.draft,"Empty selection must survive tab changes");
+  await field("Scene","select").change("scene-a");
+  editor.selectedSlot=4;
+  editor.switchView("devices");await editor.switchView("scenes");
+  assert(editor.draft?.id==="scene-a"&&editor.selectedSlot===4,"Scene and orb selection must survive tab changes");
+  await buttons("New scene").click();
+  confirm=false;editor.switchView("devices");
+  assert(editor.view==="scenes"&&editor.draft?.id===null&&editor.dirty,"Unsaved scene discard must be confirmed");
+  confirm=true;editor.switchView("devices");await editor.switchView("scenes");
+  assert(editor.draft?.id==="scene-a"&&editor.selectedSlot===4&&!editor.dirty,"Discarded new scene must restore saved selection");
+  extraScenes=[{...configuredScene,id:"scene-b",name:"Second scene"}];
+  await editor.load("scene-b");
+  await buttons("Delete scene").click();
+  assert(!editor.draft&&!grips().length&&field("Scene","select").value==="","Delete must clear selection even if backend returns fallback");
+  await editor.load("missing",4);
+  assert(!editor.draft,"Missing saved selection must not select first scene");
+  delete editor.openDevicesView;
+  await field("Scene","select").change("scene-a");
   assert(grips().length===5&&buttons("Save scene").disabled,"Scene drag handles or clean draft incorrect");
   const savedBefore=JSON.stringify(scene),beforeRaster=editor.canvases[0].ctx.calls.slice();
   gesture(0,byClass("orb-slot")[0]);
@@ -135,6 +168,11 @@ async function checkEditorViews(source){
   const targetPicker=type=>editor.content.all().find(n=>n.tag==="ha-selector"&&Object.hasOwn(n.selector,type));
   const selectValue=(type,value)=>{const p=targetPicker(type);assert(p,"Missing "+type+" picker");p.events["value-changed"]({detail:{value},stopPropagation(){}});};
   assert(editor.draft.slots[1].entity_id===""&&!targetPicker("entity")&&targetPicker("date")&&targetPicker("time"),"Fixed target did not use native date/time selectors");
+  for(const [type,title] of [["date","Date"],["time","Time"]]){
+    const picker=targetPicker(type);
+    assert(picker.parent.className==="countdown-date-field"&&picker.parent.children[0].textContent===title&&picker.attrs["aria-label"]===title&&!picker.label,"Date/time controls must use matching external labels");
+  }
+  assert(targetPicker("date").parent.parent===targetPicker("time").parent.parent,"Date/time controls must share a responsive row");
   assert(targetPicker("date").value===undefined&&targetPicker("time").value==="00:00:00","New target must not fabricate a date");
   selectValue("date","2027-01-01");selectValue("time","08:15:30");
   assert(editor.draft.slots[1].countdown_target==="2027-01-01T08:15:30","Picker did not produce local ISO target");

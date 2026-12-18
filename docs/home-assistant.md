@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-beta.8, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
+This guide covers v1.0.0-beta.9, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -28,13 +28,13 @@ The companion reuses the native ESPHome connection. No MQTT broker, additional e
 A scene is a saved layout for all five displays. An entity is an item in Home Assistant, such as a temperature sensor, a switch or a weather forecast.
 
 1. Open **OrbDeck Designer → Scenes**.
-2. Select Default or click **New scene**. Enter a unique name.
+2. On a fresh installation the empty Default scene opens automatically. Otherwise, select a saved scene or click **New scene**. Enter a unique name.
 3. Click one of the five preview orbs. Choose the widget type and source entity (when required).
 4. Adjust its appearance and repeat for the other orbs.
 5. Click **Save scene**. The layout is saved in Home Assistant, not flashed to the ESP32.
 6. On the companion device page, select the layout under **Widget scene**. If it is already selected, press **Activate scene**.
 
-You can use the integration's Configure menu as an alternative to the designer. The preview is a draft until saved, and saving alone does not activate a new scene. Unsaved changes can be discarded. The selected scene is restored after HA restart, but it does not automatically replace the clock. **Return to clock** stops the normal scene override and rotation.
+You can use the integration's Configure menu as an alternative to the designer. The preview is a draft until saved, and saving alone does not activate a new scene. Unsaved changes can be discarded. The Designer remembers the saved scene and selected orb while switching tabs within the current session; leaving an unsaved draft requires confirmation. No selection is automatically made for an existing configured library when starting a new Designer session. The active device scene is independent of the Designer selection and is restored after HA restart, but it does not automatically replace the clock. **Return to clock** stops the normal scene override and rotation.
 
 ### Rearrange the five orbs (from beta.3)
 
