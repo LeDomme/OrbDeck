@@ -10,14 +10,14 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v1.0.0-beta.9, a companion-only prerelease candidate for testing the standalone Countdown widget, conditional rotation steps, drag-and-drop editing, the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
+> **Version:** This guide covers v1.0.0-beta.10, a companion-only prerelease candidate for testing the new scene templates, standalone Countdown widget, conditional rotation steps, drag-and-drop editing, the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
 
 ## Features
 
 - Six clock styles: Digital, Digital Glow, Nixie, Nixie HD, VFD and Retro LED.
 - Five individually configurable displays, or one large layout across all five.
 - Live Home Assistant values, graphs, weather, dates, calendars and analog clocks.
-- A visual designer with a live preview, entity picker and color controls. Drag-and-drop scene and playlist editing is available in beta.3, and the Devices tab (from beta.2) provides independent scene and rotation control.
+- A visual designer with a live preview, entity picker, color controls and reusable scene templates. Drag-and-drop scene and playlist editing is available in beta.3, and the Devices tab (from beta.2) provides independent scene and rotation control.
 - Saved scenes and repeating playlists, with temporary notifications from automations. Individual steps can have a Home Assistant entity condition from beta.4.
 - Reusable public web API data sources that appear as Home Assistant sensors.
 - Portable single-scene files; complete saved-configuration backup and merge are available from v1.0.0-beta.1.
@@ -101,6 +101,16 @@ A scene is a saved layout for all five displays.
 The Designer remembers your selected scene and orb while switching tabs in the same session. Leaving an unsaved draft asks you to discard the changes. Selecting or clearing a scene in the Designer never changes which scene is active on a device.
 
 The preview does not change the physical displays until you activate a saved layout. Use **Return to clock** to go back to the clock and stop any rotation.
+
+### Start from a scene template
+
+1. Open **Scenes → Scene templates** and choose Room climate, Weather, Energy or 3D printing.
+2. Select your own Home Assistant entities. A source used in multiple orbs, such as temperature and its history, only needs to be selected once. For 3D printing, choose the actual unit of the remaining-time sensor.
+3. If you do not have a source, leave it empty. Select **Disable orbs without selected sources** to leave those displays black, or configure them after creating the draft.
+4. Click **Create draft**. Adjust the suggested name, colors, widgets and sources in the normal editor.
+5. Click **Save scene** once all enabled orbs have valid sources. Then activate the saved scene on a device whenever you want.
+
+Templates never overwrite or automatically activate existing scenes. They produce ordinary layouts that can be exported, backed up and used in rotations. No particular sensor integration or vendor is required. See the [template guide](docs/home-assistant.md#start-from-a-scene-template).
 
 ### Rearrange your orbs (from v1.0.0-beta.3)
 

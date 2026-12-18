@@ -221,3 +221,10 @@ Use HA's standard date and time selectors through the existing local selector lo
 ### Countdown and scene selection follow-up (v1.0.0-beta.9)
 
 Use the same external label and flexible column layout for both native selectors to avoid different internal label placement. The Scenes editor stores the last saved scene ID and orb index in memory for the panel session, independently of device scene assignments. Re-entering the tab reloads the catalog and restores a still-existing selection; the initial selection is empty except for the single untouched Default scene with five disabled, no-data slots. An empty catalog opens a new draft. Switching tabs or changing scenes requires confirmation before discarding unsaved changes. Delete clears the editor selection even when the backend assigns a fallback scene to devices. No storage or firmware changes.
+
+
+### Reusable scene templates (v1.0.0-beta.10)
+
+The Designer owns a small local recipe catalog consisting of stable template IDs, descriptive titles, source roles, and five regular widget settings per layout. A source role may populate multiple slots (weather forecasts or a numeric value plus its graph). The chooser uses the current HA entity selector with manual entity-ID fallback. Selections are ephemeral while browsing; a new draft receives only explicitly supplied valid entity IDs. Missing roles are shown before creation; an explicit option replaces their dependent slots with disabled black displays. For the printing countdown, the selected remaining-duration unit is copied to its ordinary countdown configuration.
+
+Creating a draft confirms discarding any previous dirty scene, uses a collision-free suggested name within the currently loaded catalog, and creates independent slot objects with no saved ID or recipe linkage. Normal server-side revision, validation, name uniqueness and scene-count limits still apply. The normal scene editor, save/export/backup, preview and device activation paths are unchanged. No schema, backend, transport or firmware changes.
