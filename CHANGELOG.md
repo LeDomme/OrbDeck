@@ -1,11 +1,19 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.4 — Conditional rotation steps (candidate)
+## 1.0.0-beta.5 — Rotation usability follow-up (candidate)
+
+- Start the Designer Rotation tab with no selection; retain the last saved selection across internal tab changes, preserving unsaved-change guards. Accept six-digit HEX input with or without a leading hash in the shared color dialog.
+- Add a collapsible HA-style condition editor with State / Numeric state, optional scalar attributes, independent lower and upper limits sourced from fixed numbers or other entities, and optional equality. Legacy comparisons retain their exact semantics.
+- Restart previously enabled affected rotations on successful changes to effective steps (including assignment/import); offline or initial-delivery failures stay pending when the new playlist is valid. Disabled rotations stay off and playlists below two steps stop. Preserve atomic epoch protection against interrupted saves and stale enable intent.
+- Export v3 configuration bundles only for extended conditions; import v1, v2 and v3, including threshold entity remapping. Stop affected rotations and remove incompatible conditions or restore a matching backup before downgrading.
+- Host regression passed: 170 Python tests, three frontend JavaScript programs and ten C++ host programs. No firmware changes. Manual validation CI and practical HA acceptance pending.
+
+## 1.0.0-beta.4 — Conditional rotation steps
 
 - Add one optional bounded HA entity condition to any rotation step: exact state equality/inequality or finite numeric threshold comparisons (#22). Missing, unknown and unavailable states never match; check at entry, allow a displayed step to finish.
 - Skip false steps immediately within one bounded scan. If none match, show the base clock, keep rotation enabled, report waiting status and retry after five seconds without repeating the display clear. Retain the existing notification, device isolation, disconnect and activation-epoch semantics.
 - Add native entity selection, raw state hint and comparison editing; preserve conditions through reordering, duplication, save/restart, portable configuration export/import and entity remapping. Conditional bundles use version 2; unconditional exports remain version 1. Older companions ignore conditional fields; remove conditions or restore a pre-beta.4 backup before downgrade.
-- Host regression passed; manual CI and real HA acceptance pending. No firmware changes.
+- Host regression, [manual validation CI](https://github.com/LeDomme/OrbDeck/actions/runs/50200301977) and CodeQL passed. Owner reported functionality working and requested the follow-up refinements. No firmware changes.
 
 ## 1.0.0-beta.3 — Drag-and-drop editing
 

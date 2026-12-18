@@ -64,7 +64,7 @@ def validate_definition(rotations, rotation_id, name, steps, scenes):
         raise ValueError({"rotation_limit": "Too many rotation steps.",
                           "invalid_rotation_scene": "Choose a saved scene or the base clock.",
                           "invalid_rotation_duration": "Duration must be a whole number within the allowed range.",
-                          "invalid_rotation_condition": "Choose a valid condition entity, comparison and value for each conditional step."}.get(error, error))
+                          "invalid_rotation_condition": "Choose a valid entity, state or numeric limits for each conditional step."}.get(error, error))
     return rotation_id, {"name": name, "steps": normalized}
 
 

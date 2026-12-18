@@ -78,6 +78,61 @@ class RotationTest(unittest.TestCase):
         self.assertEqual(rotation.next_matching_step(steps + [{"scene_id": "__clock__", "duration": 5}], 1, states), 3)
         self.assertIsNone(rotation.next_matching_step([], 0, states))
 
+    def test_range_dynamic_bounds_and_attribute(self):
+        condition = {"entity_id": "climate.office", "operator": "range", "attribute": "current_temperature",
+                     "above": {"value": 20, "inclusive": True},
+                     "below": {"entity_id": "sensor.limit", "inclusive": False}}
+        primary = SimpleNamespace(state="heat", attributes={"current_temperature": 20})
+        limit = SimpleNamespace(state="25")
+        get_state = Mock(side_effect={"climate.office": primary, "sensor.limit": limit}.get)
+        step = {"scene_id": "__clock__", "duration": 5, "condition": condition}
+        self.assertEqual(rotation.normalize_rotation([step], {}), ([step], None))
+        self.assertEqual(set(rotation.condition_entity_ids(condition)), {"climate.office", "sensor.limit"})
+        self.assertEqual(rotation.next_matching_step([step, step], 0, get_state), 0)
+        primary.attributes["current_temperature"] = 25
+        get_state.reset_mock()
+        self.assertIsNone(rotation.next_matching_step([step, step], 0, get_state))
+        self.assertEqual(get_state.call_count, 2)
+        primary.attributes["current_temperature"] = "23.5"
+        self.assertTrue(rotation.condition_matches(condition, primary, get_state))
+        for bad in ("unknown", "unavailable", "NaN", "inf", "25°C"):
+            limit.state = bad
+            self.assertFalse(rotation.condition_matches(condition, primary, get_state))
+        limit.state = "25"
+        for bad in (None, {}, [], True, float("nan"), "unknown", "off"):
+            primary.attributes["current_temperature"] = bad
+            self.assertFalse(rotation.condition_matches(condition, primary, get_state))
+        primary.attributes["current_temperature"] = 23
+        primary.state = "unavailable"
+        self.assertFalse(rotation.condition_matches(condition, primary, get_state))
+
+    def test_state_attribute_scalar_exact_and_missing(self):
+        c = {"entity_id": "climate.office", "operator": "eq", "attribute": "preset_mode", "value": "eco"}
+        state = SimpleNamespace(state="heat", attributes={"preset_mode": "eco"})
+        self.assertTrue(rotation.condition_matches(c, state))
+        self.assertFalse(rotation.condition_matches({**c, "value": "Eco"}, state))
+        state.attributes = {}
+        self.assertFalse(rotation.condition_matches({**c, "operator": "ne"}, state))
+        state.attributes = {"preset_mode": ["eco"]}
+        self.assertFalse(rotation.condition_matches({**c, "operator": "ne"}, state))
+
+    def test_range_validation_rejects_empty_inconsistent_or_invalid_bounds(self):
+        base = {"entity_id": "sensor.test", "operator": "range"}
+        above = {"value": 10, "inclusive": False}
+        for bad in (base, {**base, "above": None}, {**base, "attribute": ""},
+                    {**base, "above": {"value": True, "inclusive": False}},
+                    {**base, "above": {"value": 10, "inclusive": 1}},
+                    {**base, "above": {"value": float("inf"), "inclusive": False}},
+                    {**base, "above": {"entity_id": "invalid", "inclusive": False}},
+                    {**base, "above": {**above, "entity_id": "sensor.other"}},
+                    {**base, "above": above, "below": {"value": 9, "inclusive": True}},
+                    {**base, "above": above, "below": {"value": 10, "inclusive": True}},
+                    {**base, "above": above, "template": "{{ arbitrary }}"}):
+            self.assertIsNone(rotation.normalize_condition(bad), str(bad))
+        c = {**base, "above": {"value": 10, "inclusive": True}, "below": {"value": 10, "inclusive": True}}
+        self.assertTrue(rotation.condition_matches(c, "10"))
+        self.assertFalse(rotation.condition_matches(c, "9.99"))
+
     def test_deleted_scene(self):
         options = {"rotation": [{"scene_id": "office", "duration": 30},
                                 {"scene_id": "__clock__", "duration": 60}]}

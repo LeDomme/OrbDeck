@@ -151,7 +151,8 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         await c.save_rotation(key, "Renamed", playlist(duration=45), c.rotation_revision)
         self.assertEqual(c.rotation(self.a), playlist(duration=45))
         self.assertEqual(c.rotation(self.b), playlist(duration=45))
-        self.assertFalse(self.b.options["rotation_enabled"])
+        self.assertTrue(self.b.options["rotation_enabled"])
+        self.assertEqual(self.b.options["rotation_epoch"], 1)
         self.assertEqual(c.rotation(self.c), playlist(duration=30))
         self.assertEqual(c.rotation_epoch(self.a), 1)
         self.assertEqual(c.rotation_epoch(self.b), 1)
@@ -178,7 +179,8 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(c.rotation(self.b), steps)
         self.assertEqual(c.rotation(self.c), playlist(duration=30))
         self.assertEqual([c.rotation_epoch(e) for e in self.entries], [1, 1, 0])
-        self.assertFalse(self.b.options["rotation_enabled"])
+        self.assertTrue(self.b.options["rotation_enabled"])
+        self.assertEqual(self.b.options["rotation_epoch"], 1)
         self.a.runtime_data.async_replace_catalog.assert_awaited_with(c.scenes, steps, 1)
         restarted = self.mod.SceneCatalog(self.hass)
         await restarted.initialize()
@@ -216,6 +218,16 @@ class CatalogTest(unittest.IsolatedAsyncioTestCase):
         await restarted.save_rotation(key, "Office", playlist(), restarted.rotation_revision)
         self.assertEqual(restarted.rotation_epoch(self.a), 2)
         self.assertEqual(restarted.rotation_epoch(self.b), 2)
+        self.assertFalse(self.b.options["rotation_enabled"])
+
+    async def test_unloaded_disabled_entry_stays_disabled_on_edit(self):
+        c = self.catalog
+        await c.initialize()
+        self.b.options["rotation_enabled"] = False
+        await c.save_rotation(c.assigned_rotation("b"), "Changed", playlist(duration=45), c.rotation_revision)
+        self.assertFalse(self.b.options["rotation_enabled"])
+        self.assertEqual(c.rotation_epoch(self.b), 1)
+        self.assertNotIn("rotation_epoch", self.b.options)
 
     async def test_failed_playlist_write_does_not_invalidate_intent(self):
         c = self.catalog

@@ -200,12 +200,18 @@ class OrbDeckDispatcher:
                 return
             selected = self.scene_id if self.scene_id in scenes else next(iter(scenes))
             changed = selected != self.scene_id or self.scenes.get(selected) != scenes[selected]
+            restart = False
             if rotation != self.rotation or rotation_epoch != self._rotation_epoch:
                 was_running = self.rotation_active
-                self._stop_rotation()
+                restart = (rotation != self.rotation and rotation_epoch == self._rotation_epoch + 1
+                           and self.rotation_enabled
+                           and len(self.rotation) >= 2 and len(rotation) >= 2)
+                self._stop_rotation(preserve_enabled=restart)
                 self.rotation = rotation
                 self._rotation_epoch = rotation_epoch
-                if was_running and self.available():
+                if restart:
+                    self._set_rotation_enabled(True)
+                elif was_running and self.available():
                     try:
                         await self._call("clear_scene_override", {})
                     except HomeAssistantError as err:
@@ -217,6 +223,12 @@ class OrbDeckDispatcher:
                 self._pending_slots.update(range(1, 6))
                 if self._unsubscribe is not None:
                     self._schedule_batch()
+            if restart and self.available():
+                try:
+                    await self._start_rotation_locked(restoring=True)
+                except Exception as err:
+                    # Keep valid enable intent pending for the normal heartbeat.
+                    self._report_error(err)
             self._notify_state()
             if self._notifications.items or self._notification_sent:
                 try:

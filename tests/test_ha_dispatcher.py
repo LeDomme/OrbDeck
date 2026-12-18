@@ -549,6 +549,71 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(d.rotation_enabled)
         self.assertFalse(d.rotation_active)
 
+    async def test_edited_running_rotation_restarts_and_cancels_old_timer(self):
+        d = self.dispatcher
+        d.rotation = [{"scene_id": "__clock__", "duration": 10},
+                      {"scene_id": d.scene_id, "duration": 20}]
+        await d.start_rotation()
+        old_generation = d._rotation_generation
+        new = [{"scene_id": d.scene_id, "duration": 35},
+               {"scene_id": "__clock__", "duration": 15}]
+        d._call.reset_mock()
+        await d.async_replace_catalog(d.scenes, new, 1)
+        self.assertEqual(d.rotation, new)
+        self.assertTrue(d.rotation_active)
+        self.assertTrue(d.rotation_enabled)
+        self.assertEqual(d.rotation_index, 0)
+        self.assertEqual(self.entry.options["rotation_epoch"], 1)
+        self.assertEqual(d._call.await_args.args[0], "set_widget_scene")
+        count = d._call.await_count
+        await d._advance_rotation(old_generation)
+        self.assertEqual(d._call.await_count, count)
+        await d.async_replace_catalog(d.scenes, new, 1)
+        self.assertEqual(d._rotation_generation, old_generation+2)
+        self.assertEqual(d._call.await_count, count)
+        await d.stop_rotation()
+        d._call.reset_mock()
+        await d.async_replace_catalog(d.scenes, list(reversed(new)), 2)
+        self.assertFalse(d.rotation_enabled)
+        self.assertFalse(d.rotation_active)
+        d._call.assert_not_awaited()
+
+    async def test_edit_enabled_offline_and_failed_restart_remain_pending(self):
+        d = self.dispatcher
+        d.rotation = [{"scene_id": "__clock__", "duration": 10},
+                      {"scene_id": d.scene_id, "duration": 20}]
+        await d.start_rotation()
+        new = [{"scene_id": "__clock__", "duration": 15},
+               {"scene_id": d.scene_id, "duration": 25}]
+        d.available = lambda: False
+        d._call.reset_mock()
+        await d.async_replace_catalog(d.scenes, new, 1)
+        self.assertTrue(d.rotation_pending)
+        self.assertEqual(self.entry.options["rotation_epoch"], 1)
+        d._call.assert_not_awaited()
+        d.available = lambda: True
+        d._call.side_effect = self.mod.HomeAssistantError("Not ready")
+        await d._tick(None)
+        self.assertTrue(d.rotation_pending)
+        d._call.side_effect = None
+        await d._tick(None)
+        self.assertTrue(d.rotation_active)
+        self.assertFalse(d.rotation_pending)
+        d._call.side_effect = self.mod.HomeAssistantError("Not ready")
+        await d.async_replace_catalog(d.scenes, list(reversed(new)), 2)
+        self.assertTrue(d.rotation_pending)
+        self.assertTrue(d.rotation_enabled)
+        self.assertEqual(self.entry.options["rotation_epoch"], 2)
+
+    async def test_epoch_gap_never_rebinds_stale_runtime_enable(self):
+        d = self.dispatcher
+        d.rotation = [{"scene_id": "__clock__", "duration": 10},
+                      {"scene_id": d.scene_id, "duration": 20}]
+        await d.start_rotation()
+        await d.async_replace_catalog(d.scenes, list(reversed(d.rotation)), 2)
+        self.assertFalse(d.rotation_enabled)
+        self.assertFalse(d.rotation_active)
+
     async def test_rotation_restore_rejects_insufficient_steps(self):
         self.entry.options.update(rotation_enabled=True, rotation=[
             {"scene_id": "__clock__", "duration": 10},

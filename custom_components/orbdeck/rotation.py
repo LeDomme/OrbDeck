@@ -21,14 +21,58 @@ def _finite(value):
     return number if math.isfinite(number) else None
 
 
+def _entity_id(value):
+    return isinstance(value, str) and len(value) <= 255 and _ENTITY_ID.fullmatch(value)
+
+
+def _normalize_bound(bound):
+    if not isinstance(bound, dict) or type(bound.get("inclusive")) is not bool:
+        return None
+    if set(bound) == {"value", "inclusive"} and type(bound["value"]) in (int, float):
+        value = _finite(bound["value"])
+        if value is not None:
+            return {"value": value, "inclusive": bound["inclusive"]}
+    elif set(bound) == {"entity_id", "inclusive"} and _entity_id(bound["entity_id"]):
+        return {"entity_id": bound["entity_id"], "inclusive": bound["inclusive"]}
+    return None
+
+
 def normalize_condition(condition):
-    """One bounded comparison; no templates, attributes or executable code."""
-    if not isinstance(condition, dict) or set(condition) != {"entity_id", "operator", "value"}:
+    """One bounded state or numeric condition; no templates or executable code."""
+    if not isinstance(condition, dict):
         return None
-    entity, operator, value = (condition[key] for key in ("entity_id", "operator", "value"))
-    if (not isinstance(entity, str) or len(entity) > 255 or
-            not _ENTITY_ID.fullmatch(entity) or not isinstance(operator, str)):
+    entity, operator = condition.get("entity_id"), condition.get("operator")
+    if not _entity_id(entity) or not isinstance(operator, str):
         return None
+    result = {"entity_id": entity, "operator": operator}
+    optional = set()
+    if "attribute" in condition:
+        attribute = condition["attribute"]
+        if not isinstance(attribute, str) or not 1 <= len(attribute) <= 255:
+            return None
+        result["attribute"] = attribute
+        optional.add("attribute")
+    keys = set(condition) - optional
+    if operator == "range":
+        bounds = keys - {"entity_id", "operator"}
+        if not bounds or not bounds <= {"above", "below"}:
+            return None
+        for key in ("above", "below"):
+            if key in bounds:
+                bound = _normalize_bound(condition[key])
+                if bound is None:
+                    return None
+                result[key] = bound
+        above, below = result.get("above", {}), result.get("below", {})
+        if "value" in above and "value" in below:
+            if above["value"] > below["value"] or (
+                above["value"] == below["value"] and not (above["inclusive"] and below["inclusive"])
+            ):
+                return None
+        return result
+    if keys != {"entity_id", "operator", "value"}:
+        return None
+    value = condition["value"]
     if operator in STATE_OPERATORS:
         if not isinstance(value, str) or not 1 <= len(value) <= 255:
             return None
@@ -40,24 +84,68 @@ def normalize_condition(condition):
             return None
     else:
         return None
-    return {"entity_id": entity, "operator": operator, "value": value}
+    result["value"] = value
+    return result
 
 
-def condition_matches(condition, state):
-    """Unavailable, unknown, missing and nonnumeric state fail closed."""
-    if not isinstance(state, str) or state in ("unknown", "unavailable"):
-        return False
+def condition_entity_ids(condition):
+    """All entity references, including dynamic numeric limits."""
+    yield condition["entity_id"]
+    for key in ("above", "below"):
+        if "entity_id" in condition.get(key, {}):
+            yield condition[key]["entity_id"]
+
+
+def _state_value(state, attribute=None):
+    if isinstance(state, str):
+        raw = state
+    else:
+        raw = getattr(state, "state", None)
+    if not isinstance(raw, str) or raw in ("unknown", "unavailable"):
+        return None
+    if attribute is None:
+        return raw
+    value = getattr(state, "attributes", {}).get(attribute)
+    if type(value) not in (str, int, float, bool) or (
+        isinstance(value, str) and value in ("unknown", "unavailable")
+    ) or (type(value) in (int, float) and _finite(value) is None):
+        return None
+    return value
+
+
+def condition_matches(condition, state, get_state=None):
+    """Unavailable, unknown, missing and nonnumeric values fail closed."""
     checked = normalize_condition(condition)
     if checked is None:
         return False
-    operator, value = checked["operator"], checked["value"]
-    if operator == "eq":
-        return state == value
-    if operator == "ne":
-        return state != value
-    number = _finite(state)
+    current = _state_value(state, checked.get("attribute"))
+    if current is None:
+        return False
+    operator = checked["operator"]
+    if operator in STATE_OPERATORS:
+        equal = str(current) == checked["value"]
+        return equal if operator == "eq" else not equal
+    number = None if isinstance(current, bool) else _finite(current)
     if number is None:
         return False
+    if operator == "range":
+        for key in ("above", "below"):
+            if key not in checked:
+                continue
+            bound = checked[key]
+            if "entity_id" in bound:
+                threshold = _finite(_state_value(get_state(bound["entity_id"]))) if get_state else None
+            else:
+                threshold = bound["value"]
+            if threshold is None:
+                return False
+            if key == "above":
+                if number < threshold or (number == threshold and not bound["inclusive"]):
+                    return False
+            elif number > threshold or (number == threshold and not bound["inclusive"]):
+                return False
+        return True
+    value = checked["value"]
     if operator == "gt":
         return number > value
     if operator == "gte":
@@ -70,18 +158,21 @@ def condition_matches(condition, state):
 def next_matching_step(steps, start, get_state):
     """Inspect at most one full cycle, reading each condition entity once."""
     states = {}
+
+    def cached_state(entity):
+        if entity not in states:
+            states[entity] = get_state(entity)
+        return states[entity]
+
     for offset in range(len(steps)):
         index = (start + offset) % len(steps)
         step = steps[index]
         if "condition" not in step:
             return index
-        condition = step["condition"]
-        if normalize_condition(condition) is None:
-            continue
-        entity = condition["entity_id"]
-        if entity not in states:
-            states[entity] = getattr(get_state(entity), "state", None)
-        if condition_matches(condition, states[entity]):
+        condition = normalize_condition(step["condition"])
+        if condition is not None and condition_matches(
+            condition, cached_state(condition["entity_id"]), cached_state
+        ):
             return index
     return None
 

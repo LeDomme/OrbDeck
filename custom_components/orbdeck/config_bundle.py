@@ -10,13 +10,14 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 
 from .editor_data import _reject_json_constant, _unique_json_object, save_layout
 from .options import slot_form_values
-from .rotation import CLOCK_STEP, normalize_rotation
+from .rotation import CLOCK_STEP, condition_entity_ids, normalize_rotation
 from .rotation_library import MAX_ROTATIONS, NO_ROTATION, unique_name
 from .scenes import MAX_SCENES
 from .source_data import MAX_SOURCES, normalize_source
 
 FORMAT = "orbdeck.configuration"
-VERSION = 2
+VERSION = 3
+CONDITION_VERSION = 2
 LEGACY_VERSION = 1
 MAX_BYTES = 2 * 1024 * 1024
 MAX_DEVICES = 100
@@ -148,7 +149,9 @@ def export_bundle(data, devices, entity_ids):
     """Export saved configuration only; never include private store internals."""
     rotations = data.get("rotations", {})
     # Retain version-1 portability when no conditional steps are present.
-    version = VERSION if any("condition" in step for r in rotations.values() for step in r["steps"]) else LEGACY_VERSION
+    conditions = [step["condition"] for r in rotations.values() for step in r["steps"] if "condition" in step]
+    version = (VERSION if any(isinstance(c, dict) and (c.get("operator") == "range" or "attribute" in c) for c in conditions)
+               else CONDITION_VERSION if conditions else LEGACY_VERSION)
     result = {
         "format": FORMAT, "version": version,
         "scenes": {key: {"name": scene["name"], "slots": {
@@ -177,7 +180,7 @@ def parse_bundle(raw):
         _object(bundle, {"format", "version", "scenes", "rotations", "sources", "devices"},
                 "Invalid OrbDeck configuration file.")
         _require(bundle["format"] == FORMAT and type(bundle["version"]) is int
-                 and bundle["version"] in (LEGACY_VERSION, VERSION), "Unsupported configuration format or version.")
+                 and bundle["version"] in (LEGACY_VERSION, CONDITION_VERSION, VERSION), "Unsupported configuration format or version.")
         scenes = bundle["scenes"]
         _require(isinstance(scenes, dict) and 1 <= len(scenes) <= MAX_SCENES, "Invalid scene count.")
         names = set()
@@ -197,7 +200,13 @@ def parse_bundle(raw):
             names.add(name.casefold())
             _, error = normalize_rotation(rotation["steps"], scenes)
             _require(not error and all(type(step["duration"]) is int
-                     and (bundle["version"] == VERSION or "condition" not in step)
+                     and ("condition" not in step or (
+                         bundle["version"] >= CONDITION_VERSION and (
+                             bundle["version"] == VERSION or (
+                                 step["condition"]["operator"] != "range" and "attribute" not in step["condition"]
+                             )
+                         )
+                     ))
                      for step in rotation["steps"]), "Invalid rotation steps.")
         sources = bundle["sources"]
         _require(isinstance(sources, list) and len(sources) <= MAX_SOURCES, "Invalid API source count.")
@@ -315,8 +324,8 @@ def plan_import(bundle, current, devices, entity_ids, occupied_entities, lookup_
 
     references = sorted({slot["entity_id"] for scene in bundle["scenes"].values()
                          for slot in scene["slots"].values() if slot["entity_id"]} |
-                        {step["condition"]["entity_id"] for r in bundle["rotations"].values()
-                         for step in r["steps"] if "condition" in step})
+                        {entity for r in bundle["rotations"].values() for step in r["steps"]
+                         if "condition" in step for entity in condition_entity_ids(step["condition"])})
     external = set(references) - set(ref_map)
     _require(set(entity_map) <= external, "Unknown or automatic API entity mapping.")
     entity_rows = []
@@ -358,6 +367,9 @@ def plan_import(bundle, current, devices, entity_ids, occupied_entities, lookup_
             if "condition" in step:
                 condition = step["condition"]
                 condition["entity_id"] = ref_map[condition["entity_id"]]
+                for bound in ("above", "below"):
+                    if "entity_id" in condition.get(bound, {}):
+                        condition[bound]["entity_id"] = ref_map[condition[bound]["entity_id"]]
         normalized, error = normalize_rotation(steps, scenes)
         _require(not error, "Invalid mapped rotation steps.")
         mapped = {"name": rotation["name"], "steps": normalized}

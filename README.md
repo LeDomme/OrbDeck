@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v1.0.0-beta.4, a companion-only prerelease candidate for testing conditional rotation steps, drag-and-drop editing, the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
+> **Version:** This guide covers v1.0.0-beta.5, a companion-only prerelease candidate for testing conditional rotation steps, drag-and-drop editing, the Devices tab and configuration backup/import with the existing v0.6.0 stable firmware. No reflash is required. The published stable companion remains v0.6.1; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
 
 ## Features
 
@@ -27,7 +27,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 In v1.0.0 beta versions, open **OrbDeck Designer → Backup → Download configuration** to save all scenes, named rotations, API source definitions and device rotation assignments in one JSON file. To restore, choose the file, review the entity and device mappings, and confirm **Import configuration**. Existing conflicting items are kept as copies; protected API sources require their HTTP headers to be entered again if not already present on the destination.
 
-This is not a full Home Assistant or ESPHome backup. It does not contain HTTP headers, Wi-Fi/API/OTA credentials, active rotation settings, current device presentation or live values. Keep a separate HA backup, and review private entity IDs, condition values, API URLs and scene text before sharing. Conditional playlists require beta.4 or newer for import; older unconditional files remain compatible. See the [configuration backup guide](docs/home-assistant.md#back-up-and-import-the-complete-configuration-development-preview). This feature is not in published v0.6.1.
+This is not a full Home Assistant or ESPHome backup. It does not contain HTTP headers, Wi-Fi/API/OTA credentials, active rotation settings, current device presentation or live values. Keep a separate HA backup, and review private entity IDs, condition values, API URLs and scene text before sharing. Unconditional backups (v1), original simple conditions (v2), and extended range/attribute conditions (v3, beta.5) can be imported. See the [configuration backup guide](docs/home-assistant.md#back-up-and-import-the-complete-configuration-development-preview). This feature is not in published v0.6.1.
 
 ## What you need
 
@@ -119,7 +119,7 @@ In the live preview, drag a grip below an orb onto another orb to swap their com
 | Multi-Orb Text / Value / Progress / Graph | A single layout stretching across all five displays |
 | Disabled | Black screen or a short placeholder |
 
-Colors, labels, units and numeric precision can be customized. Use color thresholds for numeric warnings, and status mappings for states such as on/off. A unit override changes the displayed text, not the underlying measurement. For examples and all available settings, see the [widget and designer guide](docs/home-assistant.md#create-widget-scenes).
+Colors, labels, units and numeric precision can be customized. The HEX color picker accepts six digits with or without a leading # (for example `67E878` or `#67E878`). Use color thresholds for numeric warnings, and status mappings for states such as on/off. A unit override changes the displayed text, not the underlying measurement. For examples and all available settings, see the [widget and designer guide](docs/home-assistant.md#create-widget-scenes).
 
 ## Clock and physical buttons
 
@@ -141,16 +141,18 @@ Use **ESPHome controls / diagnostics** for native hardware settings such as brig
 
 A rotation is a playlist of saved scenes and clock views.
 
-1. Open **OrbDeck Designer → Rotation**.
+1. Open **OrbDeck Designer → Rotation**. Choose a saved playlist from the initially empty selector, or create one. The selection is retained when switching Designer tabs during the session.
 2. Create a rotation and add at least two steps, for example Clock for 120 seconds and Office for 30 seconds.
 3. Drag a step's grip to move it to another position (from beta.3), or use the up/down arrows. Save the rotation.
 4. Open **OrbDeck Designer → Devices** (from beta.2), choose the playlist on the desired device, press **Assign rotation**, then **Start rotation**. Alternatively use the existing Rotation and Scene rotation controls on its companion device page.
 
-The playlist repeats automatically. Turn the switch off to return to the clock. When changing a playlist, enable its rotation again; the previous activation is not reused after a restart. Temporary notifications do not stop the rotation.
+The playlist repeats automatically. Turn the switch off to return to the clock. Saving or assigning changed steps restarts previously enabled affected rotations from the beginning, or waits until an offline device is available. Disabled rotations stay off, and fewer than two steps disable rotation. Interrupted saves cannot reactivate stale enable intent. Temporary notifications do not stop the rotation.
 
 ### Conditional rotation steps (from v1.0.0-beta.4)
 
-Select **Add condition** beside a rotation step, choose a Home Assistant entity, comparison and value, then save. For example, show a printer scene only when a printing binary sensor Equals `on`, or show an air-quality scene when a CO₂ sensor is Greater than `1000`. Use the actual raw HA state and unit. Conditions are checked before entering a step; a displayed step finishes its configured duration. Missing, unknown and unavailable entities do not match, even with Does not equal. If all steps are skipped, the base clock is shown and the playlist retries every five seconds; the Devices tab shows **Waiting for conditions**. Existing unconditional steps and notification behavior do not change. See [the condition guide](docs/home-assistant.md#conditional-rotation-steps-from-beta4).
+Select **Add condition** beside a rotation step, choose **State** or **Numeric state**, and select a Home Assistant entity. Optionally select a scalar attribute. State conditions compare exact text (for example, a printer's binary sensor **Is** `on`). Numeric conditions let you set a lower limit (**Above**), upper limit (**Below**), or both, using fixed numbers or other entities' numeric states. Enable **Include equality** when equality should match. Click **Done** to collapse the condition, then save the playlist.
+
+Conditions are checked before entering a step; a displayed step finishes its configured duration. Missing, unknown and unavailable entities or attributes do not match, including **Is not**. Numeric values use their actual units without conversion. If all steps are skipped, the base clock is shown and the playlist retries every five seconds; the Devices tab shows **Waiting for conditions**. Existing simple comparisons and unconditional steps remain supported. See [the condition guide](docs/home-assistant.md#conditional-rotation-steps-from-beta4).
 
 ## Home Assistant automations
 
@@ -173,7 +175,7 @@ See [data sources](docs/home-assistant.md#reusable-api-data-sources) for a worke
 
 ### Update the companion
 
-Install the matching newer published release through Marketplace and restart Home Assistant. Companion-only fixes do not necessarily require a firmware update. Before downgrading below beta.4, remove all conditional steps' conditions and stop affected rotations, or restore a Home Assistant backup from before beta.4. Older companion releases do not enforce rotation conditions.
+Install the matching newer published release through Marketplace and restart Home Assistant. Companion-only fixes do not necessarily require a firmware update. Before downgrading, stop affected rotations and restore a backup from the target version or remove incompatible conditions. Beta.4 supports only simple state and numeric comparisons, not range/attribute conditions added in beta.5; older companions do not enforce rotation conditions.
 
 ### Update the firmware
 

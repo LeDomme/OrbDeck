@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-beta.4, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
+This guide covers v1.0.0-beta.5, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -78,7 +78,7 @@ For a CO₂ warning, choose a numeric widget, set its base color to green and ad
 
 For a switch, choose Status and create mappings for `on` → ONLINE (green) and `off` → OFFLINE (red). Unmatched states use the normal display text and color. Unknown or unavailable is not automatically treated as off.
 
-The color picker offers presets, a color wheel, brightness and a precise HEX input. Apply keeps the draft color; Cancel restores it.
+The color picker offers presets, a color wheel, brightness and a precise HEX input. Paste or type six hexadecimal digits with or without a leading #; both `67E878` and `#67E878` become `#67E878`. Apply keeps the draft color; Cancel restores it.
 
 ### Graphs
 
@@ -116,9 +116,9 @@ This feature is available from v1.0.0-beta.1, not in published v0.6.1. It is an 
 4. Review the preview. Conflicting definitions are added under unique names; identical definitions with matching IDs are reused. Existing scenes, playlists and sources are not deleted or overwritten. Check entity IDs used by widgets and rotation conditions, and select the target OrbDeck for each device assignment, or choose **Skip assignment**. Newly imported API fields are linked to their new sensor IDs automatically. Missing external entities may be kept but display no data or fail a rotation condition until available.
 5. If you change any mapping, select **Review preview** again. Select **Import configuration** and confirm only after checking the preview. A changed destination configuration requires a fresh preview.
 6. In **Data Sources**, re-enter the HTTP headers for each imported protected API source marked as requiring them. Choose **Replace / add headers** and save; if the source genuinely needs no headers, explicitly choose **Clear headers**. Protected imported sources do not poll until then. Check public API URLs before confirming import: new public sources may start polling automatically.
-7. Check the imported scenes and rotations. Device assignments can change only for the selected targets; an affected running rotation stops and must be started again manually. Imports do not activate a scene or start a previously disabled rotation.
+7. Check the imported scenes and rotations. Device assignments can change only for the selected targets; an affected previously enabled rotation restarts with a valid changed playlist, or waits for the device to reconnect. Imports do not activate a scene or start a previously disabled rotation.
 
-The file intentionally excludes stored HTTP headers, live API values, ESPHome Wi-Fi/API/OTA secrets, clock and hardware preferences, device connections, current scene/rotation activation, and notifications. Use a standard Home Assistant backup and the ESPHome device configuration to restore those other persistent settings. The portable file is not encrypted and may include private entity IDs, URLs, source names, scene text and expected condition values. Never put credentials into an API URL or a condition; review files before sharing. Unconditional configuration files use version 1; files with conditional steps use version 2 and require beta.4 or later. Both versions can be imported in beta.4. For a single scene, keep using **Export scene / Import scene** in Scenes.
+The file intentionally excludes stored HTTP headers, live API values, ESPHome Wi-Fi/API/OTA secrets, clock and hardware preferences, device connections, current scene/rotation activation, and notifications. Use a standard Home Assistant backup and the ESPHome device configuration to restore those other persistent settings. The portable file is not encrypted and may include private entity IDs, URLs, source names, scene text and expected condition values. Never put credentials into an API URL or a condition; review files before sharing. Unconditional configuration files use version 1, original simple conditions use version 2 (beta.4 or later), and extended range or attribute conditions use version 3 (beta.5 or later). All three versions can be imported in beta.5; the export chooses the oldest compatible format. Dynamic thresholds are included in entity remapping. For a single scene, keep using **Export scene / Import scene** in Scenes.
 
 **Before upgrading the companion:** create a Home Assistant backup. Existing API source definitions are migrated to the private shared catalog; the old API store is retained as a recovery snapshot but will no longer be updated. Do not downgrade to an older companion expecting it to see later changes. If an import reports an unverified storage write, restart HA and inspect the saved configuration before retrying.
 
@@ -153,7 +153,7 @@ Effective Scene and Scene Layer report the actual display. WiFi Signal, Uptime, 
 1. Open **OrbDeck Designer → Devices**. Every configured OrbDeck companion has its own card. The view refreshes from Home Assistant every five seconds when open, except while using a selector or waiting for an action.
 2. Review **Online**, **Unavailable**, **Connection unknown** or **Companion not loaded**. The actual firmware presentation (and scene layer) are shown only when the linked ESPHome diagnostics report them. A selected scene is not necessarily the scene currently visible: clock steps and notifications can overlay it.
 3. Choose a saved **Widget scene**, then press **Activate scene**. Only this device is controlled. Press **Return to clock** to cancel normal scene rotation and return to the base clock without dismissing notifications.
-4. Choose a saved rotation and click **Assign rotation**. This changes only the selected device. A changed effective playlist stops the old rotation; click **Start rotation** to run a saved playlist with at least two steps. **Stop rotation** also cancels a pending enable intent after a restart.
+4. Choose a saved rotation and click **Assign rotation**. This changes only the selected device. If its effective steps change, a previously enabled rotation restarts when at least two steps remain. A disabled device still needs **Start rotation**. **Stop rotation** also cancels a pending enable intent after a restart.
 5. An offline device can have its rotation assignment changed, but display actions are unavailable. A missing/ambiguous native link does not guess another device; ambiguous matches disable all controls until the conflict is resolved. If status cannot be refreshed, controls are disabled until the next successful refresh. The existing HA entity controls remain available.
 6. Use **ESPHome controls / diagnostics** to open the linked native device for brightness, clock face and diagnostic sensors, or **Companion settings** for the separate companion device. No native settings are duplicated here.
 
@@ -163,12 +163,12 @@ This tab uses the existing local Home Assistant connection, requires an administ
 
 A rotation is a reusable playlist, independent of the selected device.
 
-1. Open **OrbDeck Designer → Rotation** and choose New rotation.
+1. Open **OrbDeck Designer → Rotation** and choose a saved playlist or **New rotation**. The selector starts empty and remembers the last saved selection while switching Designer tabs during the session. Unsaved changes retain the discard confirmation.
 2. Name the playlist. Add Clock (base face) for 120 seconds, then a saved layout for 30 seconds.
 3. Add more steps if desired. From beta.3, drag the grip beside a step number onto another row to move that complete step to its new position, keeping its scene and duration; neighboring steps shift accordingly. Holding the grip near a page edge scrolls longer lists. The up/down buttons also work with the keyboard. Click **Save rotation** when ready.
 4. In **OrbDeck Designer → Devices** (from beta.2), choose the playlist on the desired card, click **Assign rotation**, then **Start rotation**. Alternatively choose it under **Rotation** and enable **Scene rotation** on the companion device page.
 
-At least two steps are required. Up to 40 steps are supported, each lasting 5–3600 seconds. A rotation repeats; each device can select its own playlist. Editing an assigned playlist stops affected rotations; enable their switches again when ready. An interrupted save does not reactivate the changed playlist using its previous activation state. Rename does not change scene references. Manual scene activation or Return to clock stops rotation. A temporary notification does not stop it.
+At least two steps are required. Up to 40 steps are supported, each lasting 5–3600 seconds. A rotation repeats; each device can select its own playlist. Editing or assigning different effective steps restarts affected previously enabled rotations from the first matching step after the save. Disabled rotations stay disabled. If the device is unavailable or the initial delivery fails, the new valid intent is pending until the next successful heartbeat. A playlist with fewer than two steps disables rotation. An interrupted save does not reactivate the changed playlist using stale activation state; if an interruption prevents rebinding the new epoch, manually start it again. Rename does not change scene references. Manual scene activation or Return to clock stops rotation. A temporary notification does not stop it.
 
 Rotation enable state is retained across HA restart. Once the device is available, the playlist checks steps starting from the first; it does not resume a saved elapsed time. If the device remains disconnected, the switch may show a pending state. A playlist with fewer than two valid steps cannot start.
 
@@ -177,21 +177,16 @@ Rotation enable state is retained across HA restart. Once the device is availabl
 Use a condition to skip a scene when its information is not useful, without editing the playlist or creating an automation.
 
 1. In **OrbDeck Designer → Rotation**, choose a saved playlist and click **Add condition** beside the desired step (clock steps are supported too).
-2. Choose a **Condition entity**. The raw current state is shown beneath the condition. Select **Comparison** and enter the expected state or numeric threshold. State comparisons are exact and case-sensitive, for example `on` or `printing`; numeric comparisons use the entity's actual unit (no conversion).
-3. To show a printer scene only while printing, choose your printer's printing binary sensor, **Equals**, and `on`. For a CO₂ scene, choose a CO₂ sensor, **Greater than**, and `1000` (if the sensor reports ppm).
-4. Save the rotation and start it on the desired device again. Dragging, duplicating or exporting a step keeps its condition. **Remove condition** makes that step unconditional again after saving.
+2. Choose **State** or **Numeric state**, select a **Condition entity**, and optionally choose a scalar **Attribute**. The current state or attribute is shown below the settings.
+3. For **State**, choose **Is** or **Is not** and type the expected text, for example `on` or `printing`. Comparisons are exact and case-sensitive. Boolean attributes use `True` or `False`; for numeric attributes prefer Numeric state.
+4. For **Numeric state**, choose one or both limits. Each limit can be unset, a fixed number, or another entity's current numeric state. **Above** and **Below** are strict by default; enable **Include equality** to preserve greater/less-than-or-equal comparisons. Enter values in the actual units; there is no unit conversion. For example, show an air-quality scene above 1000 ppm, or between two configurable HA helper values.
+5. Click **Done** to collapse the condition, or click its summary to edit it. Save the playlist. Previously enabled devices restart with the new valid steps. Dragging, duplicating or exporting a step keeps its condition. **Remove condition** makes that step unconditional again after saving.
 
-| Comparison | Meaning |
-| --- | --- |
-| Equals / Does not equal | Compare the raw HA state as text |
-| Greater than / Greater than or equal | Compare a finite numeric state to a threshold |
-| Less than / Less than or equal | Compare a finite numeric state to a threshold |
-
-There is one optional condition per step. If several checks must be combined, use a Home Assistant helper or template binary sensor and select its state here. Missing, unknown and unavailable entities never match, including Does not equal; numeric comparisons also skip nonnumeric states. Existing steps without a condition always match. Each new step is checked before it starts, including after a restart. A step that is already displayed finishes its configured duration even if its condition changes. Skipped steps consume no duration.
+There is one optional condition per step. If several checks must be combined, use a Home Assistant helper or template binary sensor and select its state here. Missing, unknown and unavailable entities or attributes never match, including Is not. Numeric comparisons also skip nonnumeric states and unavailable dynamic limits. Only scalar attributes are supported; there is no template evaluation. Existing steps without a condition always match. Each new step is checked before it starts, including after a restart. A step that is already displayed finishes its configured duration even if its condition changes. Skipped steps consume no duration.
 
 If no step matches, the normal presentation returns to the base clock without dismissing notifications. The rotation remains enabled; **Devices** shows **Waiting for conditions** and the native rotation switch has the `rotation_waiting` attribute. HA checks the playlist again after five seconds, starting from the next candidate in its original order, and resumes automatically once a step matches. **Stop rotation** still cancels it. Existing behavior on ESPHome delivery failures or unavailable actions is unchanged. At least two saved steps are required, even if only one matches. If all steps are unconditional, the behavior is unchanged.
 
-**Downgrading:** older companions ignore conditional fields. Stop affected rotations and remove all conditions (or restore a pre-beta.4 Home Assistant backup) before downgrading. Keep a backup of conditional configurations for later reimport into beta.4 or newer.
+**Downgrading:** beta.4 understands only the original simple comparisons; earlier companions may ignore conditions. Stop affected rotations and remove incompatible conditions or restore a Home Assistant backup from the target version. Keep a version-3 backup of extended conditions for later reimport into beta.5 or newer.
 
 ## Home Assistant automations
 
