@@ -146,7 +146,15 @@ class RegistryTest(unittest.IsolatedAsyncioTestCase):
         self.mod = importlib.import_module(PACKAGE+".source_registry")
         self.addCleanup(sys.modules.pop, PACKAGE+".source_registry", None)
         self.hass = types.SimpleNamespace(bus=types.SimpleNamespace(async_listen_once=Mock()))
-        self.manager = self.mod.SourceRegistry(self.hass)
+        class Catalog:
+            def __init__(_self):
+                _self.data = {}
+                _self.lock = asyncio.Lock()
+            async def _persist(_self, value):
+                self.persisted = deepcopy(value)
+                _self.data = value
+        self.catalog = Catalog()
+        self.manager = self.mod.SourceRegistry(self.hass, self.catalog)
         self.http = fake_http.fetch_document
 
     async def test_one_fetch_many_fields_and_failure(self):
@@ -179,7 +187,7 @@ class RegistryTest(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("secret-value", str(snapshot))
         with self.assertRaises(ValueError):
             await m.save(None, example(), initial)
-        restarted = self.mod.SourceRegistry(self.hass)
+        restarted = self.mod.SourceRegistry(self.hass, self.catalog)
         await restarted.initialize()
         self.assertEqual(restarted.sources, m.sources)
         edited = {**source, "name": "Renamed", "headers_mode": "keep"}
@@ -187,7 +195,7 @@ class RegistryTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["sources"][0]["fields"][0]["id"], source["fields"][0]["id"])
         await m.delete(source["id"], m.revision)
         self.assertEqual(m.sources, {})
-        self.assertEqual(self.persisted, {"sources": {}})
+        self.assertEqual(self.persisted, {"api_sources": {}, "api_entity_ids": {}})
 
     async def test_poll_cannot_publish_deleted_source(self):
         m = self.manager

@@ -19,28 +19,41 @@ SOURCES_KEY = "orbdeck.api_sources"
 
 
 class SourceRegistry:
-    def __init__(self, hass):
+    def __init__(self, hass, catalog):
         self.hass = hass
-        self.store = Store(hass, 1, SOURCES_KEY, private=True, atomic_writes=True)
-        self.sources = {}
+        self.catalog = catalog
         self.revision = uuid4().hex
         self.values = {}
         self.status = {}
         self.due = {}
         self.entities = {}
         self.add_entities = None
-        self.lock = asyncio.Lock()
+        self.lock = catalog.lock
         self.poll_lock = asyncio.Lock()
         self.network = asyncio.Semaphore(4)
         self.last_test = float("-inf")
         self.cancel_tick = None
         self.stopped = False
 
+    @property
+    def sources(self):
+        return self.catalog.data.get("api_sources", {})
+
+    @property
+    def entity_hints(self):
+        return self.catalog.data.get("api_entity_ids", {})
+
     async def initialize(self):
-        stored = await self.store.async_load()
-        if stored is not None:
+        # The shared private catalog is the single source of truth after
+        # migration. Keep the legacy store untouched for recovery, never
+        # re-import it after the migration marker (even if now empty).
+        async with self.lock:
+            migrated = "api_sources" in self.catalog.data
+            stored = None if migrated else await Store(
+                self.hass, 1, SOURCES_KEY, private=True, atomic_writes=True).async_load()
             try:
-                sources = stored["sources"]
+                sources = self.sources if migrated else (
+                    stored["sources"] if stored is not None else {})
                 if not isinstance(sources, dict) or len(sources) > MAX_SOURCES:
                     raise ValueError()
                 all_fields = set()
@@ -49,17 +62,24 @@ class SourceRegistry:
                         raise ValueError()
                     if source["id"] != key:
                         raise ValueError()
-                    normalized = normalize_source({**source, "headers_mode": "replace"}, source)
-                    if normalized != source:
+                    mode = "keep" if source.get("needs_headers") else "replace"
+                    normalized = normalize_source({**source, "headers_mode": mode}, source)
+                    if normalized != source or (source.get("needs_headers") and source["headers"]):
                         raise ValueError()
                     for field in source["fields"]:
                         identity = field["id"]
                         if len(identity) != 32 or UUID(identity).hex != identity or identity in all_fields:
                             raise ValueError()
                         all_fields.add(identity)
-                self.sources = sources
+                hints = self.entity_hints
+                if (not isinstance(hints, dict) or not set(hints) <= all_fields
+                        or any(value != "sensor.orbdeck_api_" + key for key, value in hints.items())):
+                    raise ValueError()
             except (TypeError, ValueError, KeyError, AttributeError):
                 raise HomeAssistantError("Invalid OrbDeck API source store; restore a backup.") from None
+            if not migrated:
+                await self.catalog._persist({**self.catalog.data, "api_sources": sources,
+                                             "api_entity_ids": {}})
         self.hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self.stop)
 
     async def stop(self, _event):
@@ -74,11 +94,13 @@ class SourceRegistry:
         for source in self.sources.values():
             item = public_source(source)
             item["fields"] = [
-                {**field, "entity_id": registry.async_get_entity_id("sensor", DOMAIN, "api_" + field["id"]),
+                {**field, "entity_id": registry.async_get_entity_id("sensor", DOMAIN, "api_" + field["id"]) or self.entity_hints.get(field["id"]),
                  "value": self.values.get(field["id"])}
                 for field in source["fields"]
             ]
-            item["status"] = self.status.get(source["id"], "Waiting for first update")
+            item["status"] = ("HTTP headers required; edit this source to configure them."
+                              if source.get("needs_headers") else
+                              self.status.get(source["id"], "Waiting for first update"))
             sources.append(item)
         return {"revision": self.revision, "sources": sources}
 
@@ -100,6 +122,12 @@ class SourceRegistry:
                 identity = field["id"]
                 if identity not in self.entities:
                     entity = ApiSourceSensor(self, source, field)
+                    # Portable imports use a reserved, field-ID-based entity
+                    # name. Existing entity registry IDs always take priority.
+                    if identity in self.entity_hints:
+                        registry = er.async_get(self.hass)
+                        entity.entity_id = (registry.async_get_entity_id(
+                            "sensor", DOMAIN, "api_" + identity) or self.entity_hints[identity])
                     self.entities[identity] = entity
                     new.append(entity)
                 else:
@@ -126,14 +154,16 @@ class SourceRegistry:
         return self.sources[source_id]
 
     async def _persist(self, sources):
-        data = {"sources": sources}
-        await self.store.async_save(data)
-        verified = await Store(self.hass, 1, SOURCES_KEY, private=True,
-                               atomic_writes=True).async_load()
-        if verified != data:
-            raise HomeAssistantError("Could not save OrbDeck API sources.")
-        self.sources = sources
+        remaining = {f["id"] for source in sources.values() for f in source["fields"]}
+        hints = {key: value for key, value in self.entity_hints.items() if key in remaining}
+        await self.catalog._persist({**self.catalog.data, "api_sources": sources,
+                                     "api_entity_ids": hints})
         self.revision = uuid4().hex
+
+    def publish_import(self):
+        """Refresh sensors only after the combined catalog is committed."""
+        self.revision = uuid4().hex
+        self._sync_entities()
 
     async def save(self, source_id, data, revision):
         async with self.lock:
@@ -180,6 +210,8 @@ class SourceRegistry:
     async def test(self, source_id, data):
         previous = self._previous(source_id)
         source = normalize_source(data, previous)
+        if source.get("needs_headers"):
+            raise ValueError("Configure or explicitly clear the required HTTP headers first.")
         now = time.monotonic()
         if now - self.last_test < 2:
             raise ValueError("Wait two seconds before another test.")
@@ -198,7 +230,7 @@ class SourceRegistry:
         async with self.poll_lock:
             now = time.monotonic()
             due = [source for key, source in self.sources.items()
-                   if now >= self.due.get(key, 0)]
+                   if not source.get("needs_headers") and now >= self.due.get(key, 0)]
             await asyncio.gather(*(self._poll(source) for source in due))
 
     async def _poll(self, source):

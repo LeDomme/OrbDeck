@@ -641,6 +641,7 @@ function moveRotationStep(steps,index,delta){
 }
 
 const MAX_SCENE_FILE_BYTES=65536;
+const MAX_CONFIGURATION_FILE_BYTES=2*1024*1024;
 function sceneFile(scene){
   return JSON.stringify({format:"orbdeck.scene",version:1,scene:{name:scene.name,slots:scene.slots}},null,2)+"\n";
 }
@@ -774,7 +775,8 @@ class OrbDeckEditor extends HTMLElement {
     this.sceneTab=this.button("Scenes",()=>this.switchView("scenes"));
     this.rotationTab=this.button("Rotation",()=>this.switchView("rotation"));
     this.sourcesTab=this.button("Data Sources",()=>this.switchView("sources"));
-    nav.append(this.sceneTab,this.rotationTab,this.sourcesTab);this.main.append(nav);this.updateNavigation();
+    this.backupTab=this.button("Backup",()=>this.switchView("backup"));
+    nav.append(this.sceneTab,this.rotationTab,this.sourcesTab,this.backupTab);this.main.append(nav);this.updateNavigation();
     this.message=el("div","","hint");this.main.append(this.message);
     this.content=el("div");this.main.append(this.content);
     this.status("Loading OrbDeck…");
@@ -783,6 +785,7 @@ class OrbDeckEditor extends HTMLElement {
     this.sceneTab.setAttribute("aria-current",this.view==="scenes"?"page":"false");
     this.rotationTab.setAttribute("aria-current",this.view==="rotation"?"page":"false");
     this.sourcesTab.setAttribute("aria-current",this.view==="sources"?"page":"false");
+    this.backupTab.setAttribute("aria-current",this.view==="backup"?"page":"false");
   }
   switchView(view){
     if(this.busy||view===this.view||this.shadowRoot.querySelector("dialog[open]"))return;
@@ -793,6 +796,7 @@ class OrbDeckEditor extends HTMLElement {
     this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();
     if(view==="rotation"){this.status("Create reusable scene playlists. Assign and start rotations on the OrbDeck device page.");this.openRotationView();}
     else if(view==="sources"){this.status("Reusable API values become Home Assistant sensors.");this.openSourcesView();}
+    else if(view==="backup"){this.status("Export or merge the saved OrbDeck configuration.");this.openBackupView();}
     else if(this.draft){this.status(this.dirty?"Unsaved scene changes retained.":"Edit a scene, then save. Changes in this preview are not sent to the orbs.");this.render();}
     else this.load();
   }
@@ -1380,10 +1384,10 @@ class OrbDeckEditor extends HTMLElement {
         input("interval","Refresh interval (seconds)","60–86400 seconds; one request for all fields.","number",{min:60,max:86400,step:1});
         const advanced=el("details",undefined,"source-advanced");
         advanced.open=headersExpanded||draft.headers_mode==="replace";
-        advanced.append(el("summary","HTTP headers · "+(draft.headers_mode==="replace"?"Replacement":draft.headers_mode==="clear"?"Clear on save":saved?.has_headers?"Saved headers":"None")));
+        advanced.append(el("summary","HTTP headers · "+(draft.headers_mode==="replace"?"Replacement":draft.headers_mode==="clear"?"Clear on save":saved?.needs_headers?"Headers required":saved?.has_headers?"Saved headers":"None")));
         advanced.addEventListener("toggle",()=>{if(advanced.isConnected)headersExpanded=advanced.open;});
         const headerFields=el("div",undefined,"fields");advanced.append(headerFields);connection.panel.append(advanced);
-        this.field(headerFields,"HTTP headers",this.selectControl([["keep",saved?.has_headers?"Keep saved headers":"No headers"],["replace","Replace / add headers"],["clear","Clear headers"]],draft.headers_mode,v=>{
+        this.field(headerFields,"HTTP headers",this.selectControl([["keep",saved?.needs_headers?"Keep waiting for headers":saved?.has_headers?"Keep saved headers":"No headers"],["replace","Replace / add headers"],["clear","Clear headers"]],draft.headers_mode,v=>{
           draft.headers_mode=v;headerText="";headersExpanded=true;changed(true);render();
         }),"HTTPS only. Header values are stored on the HA server and never loaded back into this editor.",true);
         if(draft.headers_mode==="replace"){
@@ -1450,6 +1454,101 @@ class OrbDeckEditor extends HTMLElement {
       if(busy)for(const control of body.querySelectorAll("input,select,textarea,button"))control.disabled=true;
     };
     await load(null);
+  }
+  openBackupView(){
+    const body=el("div");this.content.replaceChildren(body);
+    let raw=null,preview=null,entities=Object.create(null),devices=Object.create(null),busy=false,ready=false,feedback=null,filename="";
+    const invalidate=()=>{ready=false;feedback=null;applyButton.disabled=true;notice.textContent="Mappings changed. Review a new preview before importing.";notice.hidden=false;notice.className="save-notice";};
+    let applyButton,notice;
+    const run=async work=>{
+      if(busy)return;
+      busy=true;this.busy=true;render();
+      try{await work();}
+      catch(e){feedback={text:e.message||String(e),error:true};}
+      finally{busy=false;this.busy=false;if(body.isConnected)render();}
+    };
+    const download=()=>run(async()=>{
+      const bundle=await this.ws("configuration/export");
+      const url=URL.createObjectURL(new Blob([JSON.stringify(bundle)+"\n"],{type:"application/json"}));
+      const link=el("a");link.href=url;link.download="orbdeck-configuration-"+new Date().toISOString().slice(0,10)+".json";
+      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      feedback={text:"Saved configuration exported. Unsaved changes and HTTP headers are not included."};
+    });
+    const check=async()=>{
+      ready=false;
+      preview=await this.ws("configuration/preview",{document:raw,entities,devices});
+      ready=true;feedback={text:"Review the changes, entity IDs and device assignments below. Nothing has been saved yet."};
+    };
+    const pick=async file=>{
+      raw=null;preview=null;ready=false;entities=Object.create(null);devices=Object.create(null);filename=file.name;feedback=null;
+      await run(async()=>{
+        if(file.size>MAX_CONFIGURATION_FILE_BYTES)throw Error("Configuration file exceeds 2 MiB.");
+        raw=await file.text();await check();
+      });
+    };
+    const apply=()=>run(async()=>{
+      if(!ready||!preview)return;
+      if(this.dirty&&!this.allowDiscard())return;
+      if(!window.confirm("Import this reviewed configuration? Existing conflicting items will be kept as separate copies. Selected device assignments may change and affected rotations will stop."))return;
+      ready=false;
+      const result=await this.ws("configuration/apply",{document:raw,entities,devices,token:preview.token,confirm:true});
+      raw=null;preview=null;filename="";this.draft=null;this.dirty=false;this.scenes=[];this.revision=null;
+      feedback=result.warning?{text:result.warning,error:true}:{text:"Configuration imported. Check your scenes, rotations and data sources. Re-enter required HTTP headers before using protected sources."};
+      this.status(result.warning||"Configuration imported.",!!result.warning);
+    });
+    const render=()=>{
+      body.replaceChildren();
+      const backup=this.editorPanel("Export configuration");body.append(backup.panel);
+      backup.actions.append(this.button("Download configuration",download,true));
+      backup.panel.append(el("p","Download saved scenes, rotations, API source definitions and device rotation assignments. HTTP headers, Wi-Fi and ESPHome credentials, runtime values and notifications are not included.","helper"),el("p","Keep a separate Home Assistant backup. The file may contain private entity names, text and API URLs; review it before sharing.","helper"));
+      const restore=this.editorPanel("Import configuration");body.append(restore.panel);
+      const file=el("input");file.type="file";file.accept=".json,application/json";file.hidden=true;
+      file.addEventListener("change",()=>{const selected=file.files?.[0];file.value="";if(selected)return pick(selected);});
+      restore.actions.append(this.button("Choose file",()=>file.click()),file);
+      restore.panel.append(el("p",filename||"Select an OrbDeck configuration JSON file (up to 2 MiB). Import merges into your library without deleting existing items.","helper"));
+      if(preview){
+        const groups=[["Scenes",preview.scenes],["Rotations",preview.rotations],["API sources",preview.sources]];
+        for(const [title,rows] of groups){
+          const section=el("section",undefined,"source-field");
+          section.append(el("h3",title+" · "+rows.length));
+          if(!rows.length)section.append(el("p","None","helper"));
+          if(title==="API sources"&&rows.length)section.append(el("p","New public API sources start polling after import. Protected sources wait until HTTP headers are configured.","helper"));
+          for(const row of rows){
+            section.append(el("p",row.name+" — "+(row.action==="reuse"?"Keep existing":"Add")+(row.requires_headers?" · HTTP headers required":"")));
+            if(row.url)section.append(el("p",row.url+" · Fields: "+row.fields.join(", "),"source-value helper"));
+          }
+          restore.panel.append(section);
+        }
+        if(preview.entities.length){
+          const section=el("section",undefined,"source-field");
+          section.append(el("h3","Entity mappings"),el("p","Review each destination entity ID. Missing entities may be kept intentionally, but widgets show no data until they exist. API field links are mapped automatically.","helper"));
+          const fields=el("div",undefined,"fields");section.append(fields);
+          for(const row of preview.entities){
+            const target=this.input(entities[row.from]??row.to,v=>{entities[row.from]=v.trim();invalidate();},"text",{maxLength:255});
+            target.disabled=row.automatic;
+            this.field(fields,row.from,target,row.automatic?"Imported or existing API sensor":row.available?"Destination entity exists":"Destination entity missing",true);
+          }
+          restore.panel.append(section);
+        }
+        if(preview.devices.length){
+          const section=el("section",undefined,"source-field");
+          section.append(el("h3","Device assignments"),el("p","Choose which installed OrbDeck receives each rotation assignment, or skip it. Rotation activation state is not imported.","helper"));
+          const fields=el("div",undefined,"fields");section.append(fields);
+          for(const row of preview.devices){
+            const chosen=Object.hasOwn(devices,row.id)?devices[row.id]:row.target;
+            this.field(fields,row.title,this.selectControl([["","Skip assignment"],...preview.targets.map(t=>[t.id,t.title])],chosen??"",v=>{devices[row.id]=v||null;invalidate();}),row.rotation+(row.changes?" · changes current assignment":""),true);
+          }
+          restore.panel.append(section);
+        }
+      }
+      const actions=el("div",undefined,"actions");notice=el("div","","save-notice");
+      notice.setAttribute("role","status");notice.setAttribute("aria-live","polite");this.renderFeedback(notice,feedback);
+      const review=this.button("Review preview",()=>run(check));review.disabled=busy||!raw;
+      applyButton=this.button("Import configuration",apply,true);applyButton.disabled=busy||!ready;
+      actions.append(notice,review,applyButton);restore.panel.append(actions);
+      if(busy)for(const control of body.querySelectorAll("input,select,button"))control.disabled=true;
+    };
+    render();
   }
   exportScene(){
     if(this.busy)return;

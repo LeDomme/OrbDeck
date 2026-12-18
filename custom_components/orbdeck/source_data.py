@@ -219,7 +219,8 @@ def normalize_source(data, previous=None):
                     or any(ord(c) < 32 or ord(c) > 126 for c in value)):
                 raise ValueError("Invalid or restricted HTTP header.")
             headers[key] = value
-    if headers and urlsplit(url).scheme != "https":
+    needs_headers = bool(previous and previous.get("needs_headers") and mode == "keep")
+    if (headers or needs_headers) and urlsplit(url).scheme != "https":
         raise ValueError("HTTP headers require HTTPS.")
     # Never carry credentials to a different origin by an innocent URL edit.
     if headers and mode == "keep" and previous:
@@ -257,9 +258,10 @@ def normalize_source(data, previous=None):
         fields.append({"id": key, "name": field_name.strip(), "type": kind, "path": path, "unit": unit.strip()})
     return {"id": previous["id"] if previous else uuid4().hex,
             "name": name.strip(), "url": url, "format": fmt,
-            "interval": interval, "headers": headers, "fields": fields}
+            "interval": interval, "headers": headers, "fields": fields,
+            **({"needs_headers": True} if needs_headers else {})}
 
 
 def public_source(source):
     return {**{k: v for k, v in source.items() if k != "headers"},
-            "has_headers": bool(source["headers"])}
+            "has_headers": bool(source["headers"]) or source.get("needs_headers", False)}

@@ -23,6 +23,7 @@ class SceneCatalog:
         self.data = {"scenes": {}, "imports": {}}
         self.lock = asyncio.Lock()
         self.on_change = None
+        self._write_uncertain = False
 
     @property
     def scenes(self):
@@ -60,7 +61,7 @@ class SceneCatalog:
     def _entries(self):
         return self.hass.config_entries.async_entries(DOMAIN)
 
-    async def _publish_rotations(self, data):
+    async def _publish_rotations(self, data, after_persist=None):
         previous = self.data
         if data == previous:
             return
@@ -72,6 +73,15 @@ class SceneCatalog:
         for entry in changed:
             data.setdefault("rotation_epochs", {})[entry.entry_id] = self.rotation_epoch(entry) + 1
         await self._persist(data)
+        refresh_failed = False
+        if after_persist is not None:
+            try:
+                after_persist()
+            except Exception:
+                # The durable configuration is already committed. Do not
+                # skip rotation invalidation if sensor registration fails.
+                _LOGGER.exception("OrbDeck API sensor refresh failed after configuration import")
+                refresh_failed = True
         # Disabled/unloaded entries must also lose enabled intent if their
         # effective playlist changes. Loaded entries cancel under their lock.
         loaded = {e.entry_id for e in self.hass.config_entries.async_loaded_entries(DOMAIN)
@@ -81,6 +91,7 @@ class SceneCatalog:
                 if entry.options.get("rotation_enabled") is True:
                     self.hass.config_entries.async_update_entry(entry, options={**entry.options, "rotation_enabled": False})
         await self._notify_devices()
+        return refresh_failed
 
     async def save_rotation(self, rotation_id, name, steps, revision):
         async with self.lock:
@@ -121,17 +132,39 @@ class SceneCatalog:
 
 
     async def _persist(self, data):
-        await self.store.async_save(data)
+        if self._write_uncertain:
+            raise HomeAssistantError("OrbDeck storage must be reloaded after an unverified write. Restart Home Assistant.")
         # HA Store logs write failures rather than raising. Read back before
         # publishing a new catalog; never remove original entry data.
-        verified = await Store(self.hass, 1, CATALOG_KEY, private=True,
-                               atomic_writes=True).async_load()
+        try:
+            await self.store.async_save(data)
+            verified = await Store(self.hass, 1, CATALOG_KEY, private=True,
+                                   atomic_writes=True).async_load()
+        except asyncio.CancelledError:
+            self._write_uncertain = True
+            raise
+        except Exception as err:
+            self._write_uncertain = True
+            raise HomeAssistantError("OrbDeck scene catalog could not be saved") from err
         if verified != data:
+            # If disk still contains the previous snapshot, a retry is safe.
+            # Otherwise fail closed until HA reloads the durable snapshot.
+            self._write_uncertain = verified != self.data
             raise HomeAssistantError("OrbDeck scene catalog could not be saved")
+        # Keep equal source objects stable across unrelated scene/rotation
+        # commits so an in-flight API poll is not spuriously invalidated.
+        if "api_sources" in data:
+            previous_sources = self.data.get("api_sources", {})
+            data["api_sources"] = {key: previous_sources[key]
+                                   if key in previous_sources and previous_sources[key] == source
+                                   else source for key, source in data["api_sources"].items()}
         self.data = data
 
     async def initialize(self):
         stored = await self.store.async_load()
+        if self._write_uncertain and stored is None:
+            raise HomeAssistantError("OrbDeck storage could not be reloaded.")
+        self._write_uncertain = False
         if stored is not None:
             if not isinstance(stored, dict) or not isinstance(stored.get("scenes"), dict) or not isinstance(stored.get("imports"), dict):
                 raise HomeAssistantError("Invalid OrbDeck scene catalog; restore a backup")

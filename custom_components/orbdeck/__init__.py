@@ -10,6 +10,7 @@ from .catalog import CATALOG_KEY, SceneCatalog, get_catalog
 from .notification_services import async_setup_notification_services
 from .source_registry import SOURCES_KEY, SourceRegistry
 from .source_websocket import register_source_commands
+from .bundle_websocket import register_bundle_commands
 
 PLATFORMS = [Platform.BUTTON, Platform.SELECT, Platform.SWITCH]
 
@@ -18,12 +19,13 @@ async def async_setup(hass, config):
     catalog = SceneCatalog(hass)
     await catalog.initialize()
     hass.data[CATALOG_KEY] = catalog
-    sources = SourceRegistry(hass)
+    sources = SourceRegistry(hass, catalog)
     await sources.initialize()
     hass.data[SOURCES_KEY] = sources
     await async_setup_editor(hass)
     async_setup_notification_services(hass, catalog)
     register_source_commands(hass)
+    register_bundle_commands(hass)
     await async_load_platform(hass, Platform.SENSOR, "orbdeck", {"api_sources": True}, config)
     return True
 
