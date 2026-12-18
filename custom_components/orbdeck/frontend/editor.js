@@ -92,6 +92,92 @@ const WIDGET_ICON_CHOICES = [["none","None"],["temperature","Temperature"],["hum
 const WIDGET_ICONS = [[0,992,556,544,672,684,672,672,1004,2032,1712,3224,1712,1904,992,128],[0,0,0,4096,14434,14434,31748,31748,65032,65032,65040,31766,14374,0,0,0],[0,124,248,496,992,1984,3968,8184,4088,496,992,960,1920,1792,3584,0],[0,0,0,0,32764,16388,24564,24566,24566,24566,24564,16388,32764,0,0,0],[0,0,2016,14364,24582,32769,4080,14364,8196,960,1056,0,128,448,128,0],[0,0,32766,16386,16386,16386,16386,16386,16386,16386,16386,32766,384,384,4080,0],[0,32766,22770,22770,32766,0,32766,22770,22770,32766,0,32766,22770,22770,32766,0],[0,32766,16386,17346,17346,24570,17346,16770,16514,16706,16930,18418,24570,16386,32766,0],[0,32,112,248,7416,16120,32752,16320,8188,1022,2047,4030,3996,3968,1792,512],[0,128,2032,3960,3096,3096,6156,3096,3096,4088,2032,992,0,992,0,448],[0,0,0,256,896,896,1984,1984,4064,4064,4064,1984,896,0,0,0],[0,0,8,22,32740,0,8,22,32740,0,8,22,32740,0,0,0]];
 const fresh = () => ({kind:"disabled",icon:"none",weather_period:"current",date_language:"auto",date_view:"full",calendar_view:"next",calendar_period:"today",clock_timezone:"local",clock_seconds:true,empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
 const clone = x => JSON.parse(JSON.stringify(x));
+// Built-in recipes contain only portable widget settings and source roles.
+// A role can feed multiple slots; never derive real entity IDs from names.
+const SCENE_TEMPLATES=[
+  {
+    id:"climate",name:"Room climate",description:"Temperature, humidity, CO₂, temperature history and date.",
+    sources:[
+      {id:"temperature",name:"Room temperature",hint:"Numeric temperature sensor"},
+      {id:"humidity",name:"Humidity",hint:"Numeric humidity sensor"},
+      {id:"co2",name:"Carbon dioxide (CO₂)",hint:"Numeric CO₂ sensor"}
+    ],
+    slots:[
+      {name:"Temperature",source:"temperature",settings:{kind:"sensor",label:"TEMP",icon:"temperature",color:"blue"}},
+      {name:"Humidity",source:"humidity",settings:{kind:"sensor",label:"HUMIDITY",icon:"humidity",color:"teal"}},
+      {name:"CO₂",source:"co2",settings:{kind:"sensor",label:"CO2",icon:"air",color:"amber",decimals:0}},
+      {name:"Temperature history",source:"temperature",settings:{kind:"graph",label:"TEMP TREND",color:"blue"}},
+      {name:"Date",settings:{kind:"date",color:"white"}}
+    ]
+  },
+  {
+    id:"weather",name:"Weather",description:"Current conditions and three daily forecasts with the date.",
+    sources:[{id:"weather",name:"Weather entity",domain:"weather",hint:"Used for all four weather orbs; forecasts depend on the provider"}],
+    slots:[
+      {name:"Current conditions",source:"weather",settings:{kind:"weather",weather_period:"current",color:"teal"}},
+      {name:"Today",source:"weather",settings:{kind:"weather",weather_period:"today",color:"blue"}},
+      {name:"Tomorrow",source:"weather",settings:{kind:"weather",weather_period:"tomorrow",color:"blue"}},
+      {name:"Day after tomorrow",source:"weather",settings:{kind:"weather",weather_period:"day_after",color:"blue"}},
+      {name:"Date",settings:{kind:"date",color:"white"}}
+    ]
+  },
+  {
+    id:"energy",name:"Energy",description:"Power, energy, solar production, battery charge and power history.",
+    sources:[
+      {id:"power",name:"Current power",hint:"Numeric power sensor"},
+      {id:"energy",name:"Energy consumption",hint:"Numeric energy sensor"},
+      {id:"solar",name:"Solar production",hint:"Numeric solar power sensor"},
+      {id:"battery",name:"Battery charge",hint:"Numeric percentage (0–100)"}
+    ],
+    slots:[
+      {name:"Power",source:"power",settings:{kind:"sensor",label:"POWER",icon:"power",color:"teal"}},
+      {name:"Energy",source:"energy",settings:{kind:"sensor",label:"ENERGY",icon:"power",color:"green"}},
+      {name:"Solar production",source:"solar",settings:{kind:"sensor",label:"SOLAR",icon:"power",color:"amber"}},
+      {name:"Battery charge",source:"battery",settings:{kind:"progress",label:"BATTERY",color:"green",decimals:0,minimum:0,maximum:100}},
+      {name:"Power history",source:"power",settings:{kind:"graph",label:"PWR TREND",color:"teal"}}
+    ]
+  },
+  {
+    id:"printing",name:"3D printing",description:"Print progress, printer state, nozzle and bed temperatures, and time remaining.",
+    sources:[
+      {id:"progress",name:"Print progress",hint:"Numeric percentage (0–100)"},
+      {id:"status",name:"Printer status",hint:"An entity reporting the printer's state"},
+      {id:"nozzle",name:"Nozzle temperature",hint:"Numeric temperature sensor"},
+      {id:"bed",name:"Bed temperature",hint:"Numeric temperature sensor"},
+      {id:"remaining",name:"Remaining print time",hint:"Numeric remaining duration; select the source unit below"}
+    ],
+    slots:[
+      {name:"Print progress",source:"progress",settings:{kind:"progress",label:"PRINT",color:"teal",decimals:0,minimum:0,maximum:100}},
+      {name:"Printer status",source:"status",settings:{kind:"status",label:"STATUS",color:"white"}},
+      {name:"Nozzle temperature",source:"nozzle",settings:{kind:"sensor",label:"NOZZLE",icon:"temperature",color:"amber"}},
+      {name:"Bed temperature",source:"bed",settings:{kind:"sensor",label:"BED",icon:"temperature",color:"red"}},
+      {name:"Remaining print time",source:"remaining",settings:{kind:"countdown",label:"TIME LEFT",color:"blue",countdown_source:"duration",countdown_target:"",countdown_unit:"seconds"}}
+    ]
+  }
+];
+function templateSourceValue(source,value){
+  return validEntityId(value)&&(!source.domain||value.startsWith(source.domain+"."))?value:"";
+}
+function uniqueTemplateName(name,scenes){
+  const names=new Set(scenes.map(s=>s.name.trim().toLowerCase()));
+  if(!names.has(name.toLowerCase()))return name;
+  for(let n=2;n<=scenes.length+2;n++){
+    const suffix=" ("+n+")",candidate=name.slice(0,40-suffix.length)+suffix;
+    if(!names.has(candidate.toLowerCase()))return candidate;
+  }
+}
+function templateSceneDraft(template,scenes,setup){
+  const sources=new Map(template.sources.map(source=>[source.id,templateSourceValue(source,setup.entities[source.id])]));
+  const slots=Object.fromEntries(template.slots.map((spec,i)=>{
+    const entity=spec.source?sources.get(spec.source):"";
+    if(spec.source&&!entity&&setup.disableMissing)return [String(i+1),{...fresh(),empty_mode:"blank"}];
+    const slot={...fresh(),...clone(spec.settings),entity_id:entity||""};
+    if(slot.kind==="countdown"&&slot.countdown_source==="duration")slot.countdown_unit=setup.durationUnit;
+    return [String(i+1),slot];
+  }));
+  return {id:null,name:uniqueTemplateName(template.name,scenes),slots};
+}
+const newTemplateSetup=(id=null)=>({id,entities:{},disableMissing:false,durationUnit:"seconds"});
 const el = (tag, text, cls) => {const e=document.createElement(tag); if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const pixel = (v, n) => [...String(v??"").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂]/gu,"?").slice(0,n).trim();
 // Calendar titles use one display cell for an ellipsis; other text is unchanged.
@@ -875,7 +961,7 @@ function duplicateApiSource(draft,names){
     fields:draft.fields.map(({name,type,path,unit})=>({name,type,path,unit}))};
 }
 class OrbDeckEditor extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.calendarPreview=new CalendarPreview();this.unitModes=new Map();this.numericOnly=new Map();this.sceneSelectedId=null;this.sceneSelectedSlot=1;this.sceneSelectionInitialized=false;this.rotationSelectedId=null;this.sourceSelectedId=null;}
+  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.calendarPreview=new CalendarPreview();this.unitModes=new Map();this.numericOnly=new Map();this.sceneSelectedId=null;this.sceneSelectedSlot=1;this.sceneSelectionInitialized=false;this.templateSetup=null;this.rotationSelectedId=null;this.sourceSelectedId=null;}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
     if(this.entitySelector)this.entitySelector.hass=value;
     for(const picker of this.shadowRoot.querySelectorAll("ha-selector"))picker.hass=value;
@@ -929,6 +1015,14 @@ class OrbDeckEditor extends HTMLElement {
       .full{grid-column:1/-1}
       .scene-actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
       .scene-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+      .template-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;margin-bottom:16px}
+      .template-choice{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;white-space:normal;min-width:0}
+      .template-choice[aria-pressed=true]{border-color:var(--primary-color);background:color-mix(in srgb,var(--primary-color) 8%,var(--card-background-color))}
+      .template-layout{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+      .template-slot{flex:1 1 124px;min-width:0;border:1px solid var(--divider-color);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:4px}
+      .template-setup{display:flex;flex-direction:column;gap:14px}
+      .template-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+      .template-actions .helper{flex:1 1 200px}
       .segments{display:flex;min-height:42px;border:1px solid var(--divider-color,#888);border-radius:8px;overflow:hidden}
       .segments button{flex:1;min-width:0;border:0;border-radius:0;padding:10px 4px;background:var(--secondary-background-color)}
       .segments button+button{border-left:1px solid var(--divider-color,#888)}
@@ -1021,7 +1115,7 @@ class OrbDeckEditor extends HTMLElement {
     this.shadowRoot.append(style);
     const header=el("header");const menu=el("ha-menu-button");this.menuButton=menu;menu.hass=this._hass;menu.narrow=this._narrow;header.append(menu,el("h1","OrbDeck Designer"));this.shadowRoot.append(header);
     this.main=el("main");this.shadowRoot.append(this.main);
-    this.view="scenes";this.sceneSelectedId=null;this.sceneSelectedSlot=1;this.sceneSelectionInitialized=false;this.draft=null;this.dirty=false;this.scenes=[];this.revision=null;this.rotationSelectedId=null;this.sourceSelectedId=null;this.rotationLeave=null;this.sourcesLeave=null;
+    this.view="scenes";this.sceneSelectedId=null;this.sceneSelectedSlot=1;this.sceneSelectionInitialized=false;this.templateSetup=null;this.draft=null;this.dirty=false;this.scenes=[];this.revision=null;this.rotationSelectedId=null;this.sourceSelectedId=null;this.rotationLeave=null;this.sourcesLeave=null;
     const nav=el("nav",undefined,"navigation");nav.setAttribute("aria-label","OrbDeck navigation");
     this.sceneTab=this.button("Scenes",()=>this.switchView("scenes"));
     this.rotationTab=this.button("Rotation",()=>this.switchView("rotation"));
@@ -1045,7 +1139,7 @@ class OrbDeckEditor extends HTMLElement {
     if(this.view==="scenes"){
       if(!this.allowDiscard())return;
       if(this.draft?.id&&this.draft.id===this.sceneSelectedId)this.sceneSelectedSlot=this.selectedSlot;
-      this.draft=null;this.dirty=false;this.saveFeedback=null;
+      this.draft=null;this.dirty=false;this.saveFeedback=null;this.templateSetup=null;
     }
     if(this.view==="rotation"&&this.rotationLeave&&!this.rotationLeave())return;
     if(this.view==="sources"&&this.sourcesLeave&&!this.sourcesLeave())return;
@@ -1089,7 +1183,7 @@ class OrbDeckEditor extends HTMLElement {
   }
   open(scene,selectedSlot=1){
     if(this.draft?.id&&this.draft.id===this.sceneSelectedId)this.sceneSelectedSlot=this.selectedSlot;
-    this.cancelReorder();this.marqueeText=null;this.lastMarqueeStep=-1;this.draft=scene?clone(scene):null;this.dirty=false;this.setSaveFeedback(null);
+    this.cancelReorder();this.templateSetup=null;this.marqueeText=null;this.lastMarqueeStep=-1;this.draft=scene?clone(scene):null;this.dirty=false;this.setSaveFeedback(null);
     this.selectedSlot=Number.isInteger(selectedSlot)&&selectedSlot>=1&&selectedSlot<=5?selectedSlot:1;
     // New/duplicate/import drafts do not replace the last saved selection.
     if(!scene||scene.id){this.sceneSelectedId=scene?.id??null;this.sceneSelectedSlot=this.selectedSlot;}
@@ -1369,6 +1463,87 @@ class OrbDeckEditor extends HTMLElement {
   }
   input(value,fn,type="text",attrs={}){const e=el("input");e.type=type;if(type==="checkbox")e.checked=!!value;else e.value=value??"";Object.assign(e,attrs);e.addEventListener("input",()=>fn(type==="checkbox"?e.checked:type==="number"?e.valueAsNumber:e.value));return e;}
   button(label,fn,primary=false){const b=el("button",label,primary?"primary":"");b.type="button";b.addEventListener("click",fn);return b;}
+  templateSourceField(parent,source,setup,onChange){
+    const wrap=el("div",undefined,"field"),host=el("div");wrap.append(host,el("span",source.hint,"helper"));parent.append(wrap);
+    const current=()=>host.isConnected&&this.templateSetup===setup&&!this.busy;
+    const update=value=>{
+      if(!current())return;
+      setup.entities[source.id]=typeof value==="string"?value.trim():"";onChange();
+    };
+    const mount=()=>{
+      if(!current())return;
+      host.replaceChildren();
+      const picker=el("ha-selector");picker.hass=this._hass;picker.label=source.name;
+      picker.value=setup.entities[source.id]||undefined;
+      picker.selector={entity:source.domain?{domain:source.domain}:{}};
+      picker.addEventListener("value-changed",e=>{
+        e.stopPropagation();
+        if(!picker.isConnected||!current())return;
+        update(e.detail?.value);
+        const value=setup.entities[source.id]||undefined;
+        if(picker.value!==value)picker.value=value;
+      });
+      host.append(picker);
+    };
+    host.textContent="Loading Home Assistant entity picker…";
+    if(customElements.get("ha-selector"))queueMicrotask(mount);
+    else ensureSelector().then(mount).catch(()=>{
+      if(!current())return;
+      host.replaceChildren();
+      this.field(host,source.name,this.input(setup.entities[source.id]||"",update,"text",{maxLength:255}),"Native picker unavailable. Enter the complete entity ID.");
+      host.append(this.button("Retry native picker",()=>this.render()));
+    });
+  }
+  renderTemplateLibrary(){
+    const setup=this.templateSetup;
+    const {panel,actions}=this.editorPanel("Scene templates");
+    actions.append(this.button("Close templates",()=>{this.templateSetup=null;this.render();}));
+    panel.append(el("p","Choose a layout, map your own entities and create an editable draft. Nothing is saved or activated yet.","helper"));
+    const choices=el("div",undefined,"template-choices");panel.append(choices);
+    for(const template of SCENE_TEMPLATES){
+      const choice=this.button("",()=>{
+        if(this.busy||this.templateSetup!==setup||setup.id===template.id)return;
+        this.templateSetup=newTemplateSetup(template.id);this.render();
+      });
+      choice.className="template-choice";choice.setAttribute("aria-label",template.name);
+      choice.setAttribute("aria-pressed",String(template.id===setup.id));
+      choice.append(el("strong",template.name),el("span",template.description,"helper"));choices.append(choice);
+    }
+    const template=SCENE_TEMPLATES.find(t=>t.id===setup.id);
+    if(!template)return panel;
+    const layout=el("div",undefined,"template-layout");
+    template.slots.forEach(spec=>{
+      const slot=el("div",undefined,"template-slot");
+      slot.append(el("strong",spec.name),el("span",KIND_NAMES[spec.settings.kind],"helper"));layout.append(slot);
+    });
+    panel.append(layout);
+    const form=el("div",undefined,"template-setup"),fields=el("div",undefined,"fields");
+    const summary=el("span","","helper");summary.setAttribute("role","status");summary.setAttribute("aria-live","polite");
+    const updateSummary=()=>{
+      const missing=template.sources.filter(source=>!templateSourceValue(source,setup.entities[source.id]));
+      const count=template.slots.filter(spec=>missing.some(source=>source.id===spec.source)).length;
+      summary.textContent=missing.length
+        ?missing.length+" of "+template.sources.length+" sources missing ("+count+" orbs). "+(setup.disableMissing?"Unmapped orbs will be disabled.":"Choose missing sources in the draft or disable those orbs before saving.")
+        :"All template sources selected. You can adjust every widget in the draft.";
+    };
+    for(const source of template.sources)this.templateSourceField(fields,source,setup,updateSummary);
+    if(template.id==="printing")this.field(fields,"Remaining time source unit",this.selectControl(COUNTDOWN_UNITS,setup.durationUnit,v=>{setup.durationUnit=v;}),"Choose the unit supplied by the remaining-time entity; no conversion is assumed.");
+    form.append(fields);
+    const skip=el("label",undefined,"check-row");
+    skip.append(this.input(setup.disableMissing,v=>{setup.disableMissing=v;updateSummary();},"checkbox"),el("span","Disable orbs without selected sources"));
+    form.append(skip);
+    const footer=el("div",undefined,"template-actions"),create=this.button("Create draft",()=>{
+      if(this.busy||!this.revision||this.scenes.length>=100||this.templateSetup!==setup||!this.allowDiscard())return;
+      const draft=templateSceneDraft(template,this.scenes,setup);
+      this.open(draft);this.dirty=true;
+      this.status("Template opened as a new draft. Review settings and save to add it to your scenes.");
+      this.setSaveFeedback({text:"Template draft. Review missing sources and widget settings before saving.",error:false,slot:0});
+      this.render();
+    },true);
+    create.disabled=this.busy||!this.revision||this.scenes.length>=100;
+    updateSummary();footer.append(create,summary);form.append(footer);panel.append(form);
+    return panel;
+  }
   render(){
     if(this.view!=="scenes"||!this.content)return;
     this.cancelReorder();this.content.replaceChildren();this.entitySelector=null;this.autoUnitOption=null;this.canvases=null;
@@ -1391,7 +1566,13 @@ class OrbDeckEditor extends HTMLElement {
     newScene.disabled=this.busy||!this.revision||this.scenes.length>=100;
     const duplicate=this.button("Duplicate scene",()=>{if(this.busy||!this.draft)return;if(this.draft.id===this.sceneSelectedId)this.sceneSelectedSlot=this.selectedSlot;this.draft=clone(this.draft);this.draft.id=null;this.draft.name=(this.draft.name+" copy").slice(0,40);this.dirty=true;this.setSaveFeedback(null);this.status("Unsaved scene changes.");this.render();});
     duplicate.disabled=this.busy||!this.draft||this.scenes.length>=100;
-    sceneActions.append(newScene,duplicate);
+    const templates=this.button("Scene templates",()=>{
+      if(this.busy||!this.revision||this.scenes.length>=100)return;
+      this.templateSetup=this.templateSetup?null:newTemplateSetup();this.render();
+    });
+    templates.disabled=this.busy||!this.revision||this.scenes.length>=100;
+    templates.setAttribute("aria-expanded",String(!!this.templateSetup));
+    sceneActions.append(newScene,templates,duplicate);
     const remove=this.button("Delete scene",()=>this.deleteScene());remove.className="danger";
     remove.disabled=this.busy||!this.draft?.id||this.scenes.length<=1;
     if(this.scenes.length<=1)remove.title="At least one scene must remain.";
@@ -1405,6 +1586,7 @@ class OrbDeckEditor extends HTMLElement {
     importButton.disabled=this.busy||!this.revision||this.scenes.length>=100;
     importButton.title="Open a JSON scene as a new draft; nothing is saved automatically.";
     sceneActions.append(exportButton,importButton,remove,file);
+    if(this.templateSetup)this.content.append(this.renderTemplateLibrary());
     if(!this.draft){
       const footer=this.editorActions("Save scene",()=>this.save(),()=>{if(!this.busy)this.load(this.sceneSelectedId,this.sceneSelectedSlot);});
       this.saveNotice=footer.notice;this.saveButton=footer.saveButton;this.saveButton.disabled=true;footer.reloadButton.disabled=this.busy;

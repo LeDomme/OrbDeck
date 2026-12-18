@@ -1,10 +1,16 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.9 — Countdown picker alignment and scene selection (candidate)
+## 1.0.0-beta.10 — Reusable scene templates (candidate)
+
+- Add local Room climate, Weather, Energy and 3D printing templates in Scenes (#24). Map actual HA entities with the native selector, share a role across related widgets, and choose the remaining-duration unit for printing.
+- Show missing sources and optionally leave unmapped displays disabled/black. Create a uniquely named editable new draft; ordinary validation, saving and export remain unchanged. No template automatically saves, overwrites or activates a scene.
+- Companion-only update. No storage/protocol/firmware changes; manual validation and owner acceptance pending.
+
+## 1.0.0-beta.9 — Countdown picker alignment and scene selection
 
 - Align native fixed countdown date and time inputs under matching external labels; wrap on narrow screens.
 - Start the Scenes tab without selecting an existing configured scene, retain scene/orb selection when switching tabs, and open the untouched empty Default scene immediately for first-time setup. Confirm discard of unsaved drafts before leaving; do not activate or change any device scene.
-- Companion-only update. Manual validation and visual owner acceptance pending.
+- Companion-only update. Manual validation and CodeQL passed; owner accepted the picker alignment and normal editor behavior. Automatic first-installation onboarding has host test coverage only; a real fresh HA installation was not tested.
 
 ## 1.0.0-beta.8 — Countdown and widget selection usability
 

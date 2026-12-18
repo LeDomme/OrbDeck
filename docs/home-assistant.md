@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-beta.9, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
+This guide covers v1.0.0-beta.10, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -35,6 +35,23 @@ A scene is a saved layout for all five displays. An entity is an item in Home As
 6. On the companion device page, select the layout under **Widget scene**. If it is already selected, press **Activate scene**.
 
 You can use the integration's Configure menu as an alternative to the designer. The preview is a draft until saved, and saving alone does not activate a new scene. Unsaved changes can be discarded. The Designer remembers the saved scene and selected orb while switching tabs within the current session; leaving an unsaved draft requires confirmation. No selection is automatically made for an existing configured library when starting a new Designer session. The active device scene is independent of the Designer selection and is restored after HA restart, but it does not automatically replace the clock. **Return to clock** stops the normal scene override and rotation.
+
+### Start from a scene template
+
+Choose **Scene templates** at the top of the Scenes tab. Four built-in layouts are available:
+
+| Template | Layout |
+| --- | --- |
+| Room climate | Temperature, humidity, CO₂, temperature history, date |
+| Weather | Current conditions, today's, tomorrow's and day-after-tomorrow's forecasts, date |
+| Energy | Current power, energy use, solar production, battery charge, power history |
+| 3D printing | Print progress, printer status, nozzle and bed temperatures, time remaining |
+
+Select the entities you actually have using the Home Assistant picker. A single temperature, power or weather source is shared by the relevant widgets; forecasts depend on the weather provider. Numeric progress and battery sources should report a percentage from 0 to 100. For the print countdown, explicitly choose seconds, minutes, hours or days according to the source sensor's actual unit. The templates do not assume specific units for temperature, power or energy, and no alert thresholds are imposed.
+
+The setup shows how many source roles and displays are missing. You can leave a source empty and configure it in the new draft (the normal scene save validation requires entities for enabled data widgets), or check **Disable orbs without selected sources** to make those displays black. Entity-free date widgets remain enabled.
+
+Click **Create draft** to open the layout in the regular editor. Discarding unsaved edits to an earlier scene requires confirmation. The new scene receives a suggested unique name (for example Weather (2)); everything is editable. Save and activate separately when you are ready. Templates are local starting layouts, not remote downloads or permanently linked presets. Saved template scenes use the existing scene files, configuration backups and rotation functionality.
 
 ### Rearrange the five orbs (from beta.3)
 

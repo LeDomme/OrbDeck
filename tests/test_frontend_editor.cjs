@@ -39,7 +39,7 @@ async function checkEditorViews(source){
   }
   const doc={...eventTarget(),defaultView:eventTarget(),createElement:tag=>new Node(tag)};
   let confirm=true,selectorAvailable=true;
-  const {OrbDeckEditor,duplicateApiSource,fresh}=new Function("HTMLElement","customElements","document","window",source+"\nreturn {OrbDeckEditor,duplicateApiSource,fresh};")(class {},{get:name=>name==="ha-selector"?selectorAvailable:true},doc,{confirm:()=>confirm});
+  const {OrbDeckEditor,duplicateApiSource,fresh,SCENE_TEMPLATES,templateSceneDraft,newTemplateSetup,sceneFile}=new Function("HTMLElement","customElements","document","window",source+"\nreturn {OrbDeckEditor,duplicateApiSource,fresh,SCENE_TEMPLATES,templateSceneDraft,newTemplateSetup,sceneFile};")(class {},{get:name=>name==="ha-selector"?selectorAvailable:true},doc,{confirm:()=>confirm});
   const editor=Object.create(OrbDeckEditor.prototype);
   editor.content=new Node("root");editor.status=(text,error)=>{editor.lastStatus={text,error};};
   const find=(tag,label)=>editor.content.all().find(n=>n.tag===tag&&n.textContent===label);
@@ -70,7 +70,7 @@ async function checkEditorViews(source){
   // Scene preview drag and keyboard actions operate only on the current draft.
   editor.view="scenes";editor.busy=false;editor._hass={states:{},config:{time_zone:"UTC"}};
   editor.unitModes=new Map();editor.numericOnly=new Map();
-  editor.previewHistory={clear(){}};
+  editor.previewHistory={clear(){},values(){return [];},source(){return "No history";}};
   editor.weatherPreview={clear(){},state(slot,state){return state;}};
   editor.calendarPreview={clear(){}};
   let savedScene=null,sceneWrites=0,sceneRevision="scene-r1",failSceneSave=false;
@@ -116,6 +116,106 @@ async function checkEditorViews(source){
   assert(!editor.draft&&!grips().length&&field("Scene","select").value==="","Delete must clear selection even if backend returns fallback");
   await editor.load("missing",4);
   assert(!editor.draft,"Missing saved selection must not select first scene");
+  // Every recipe is a portable five-slot draft and uses only explicitly mapped entities.
+  assert(SCENE_TEMPLATES.map(t=>t.id).join("|")==="climate|weather|energy|printing","Template catalog is incomplete");
+  for(const template of SCENE_TEMPLATES){
+    assert(template.slots.length===5&&template.slots.every(s=>!s.source||template.sources.some(x=>x.id===s.source)),"Invalid recipe source role");
+    const setup=newTemplateSetup(template.id);
+    const missing=templateSceneDraft(template,[],setup);
+    assert(missing.id===null&&Object.values(missing.slots).every(s=>!s.entity_id),"Template guessed an entity ID");
+    for(const source of template.sources)setup.entities[source.id]=(source.domain||"sensor")+".test_"+source.id;
+    setup.durationUnit="minutes";
+    const full=templateSceneDraft(template,[{name:template.name.toUpperCase()},{name:template.name+" (2)"}],setup);
+    assert(full.name===template.name+" (3)"&&full.id===null,"Template name collision was not resolved case-insensitively");
+    template.slots.forEach((spec,i)=>{
+      const slot=full.slots[i+1];
+      assert(slot.kind===spec.settings.kind&&slot.entity_id===(spec.source?setup.entities[spec.source]:""),"Template settings or source mapping changed");
+      if(slot.kind==="countdown")assert(slot.countdown_source==="duration"&&slot.countdown_unit==="minutes","Print time source unit was not applied");
+    });
+    const file=JSON.parse(sceneFile(full));
+    assert(file.format==="orbdeck.scene"&&file.version===(template.id==="printing"?2:1)&&JSON.stringify(file.scene.slots)===JSON.stringify(full.slots)&&!Object.hasOwn(file.scene,"id"),"Template did not use standard portable scene format");
+    full.slots[1].threshold_rules.push({threshold:100,color:"red"});
+    assert(templateSceneDraft(template,[],setup).slots[1].threshold_rules.length===0,"Template drafts shared mutable settings");
+    // Disabling missing sources affects every slot fed by that role, but not entity-free widgets.
+    setup.entities={};setup.disableMissing=true;
+    const partial=templateSceneDraft(template,[],setup);
+    template.slots.forEach((spec,i)=>assert(spec.source?partial.slots[i+1].kind==="disabled"&&partial.slots[i+1].empty_mode==="blank":partial.slots[i+1].kind===spec.settings.kind,"Optional missing mapping not blanked"));
+  }
+  // Browse and map templates without touching the currently saved scene.
+  const sceneSnapshot=JSON.stringify(scene),requests=[];
+  const baseWs=editor.ws;
+  let created;
+  editor.ws=async(type,data)=>{
+    requests.push(type);
+    if(type==="save"){
+      assert(data.scene_id===null&&data.revision===sceneRevision,"Template save must create rather than overwrite");
+      created={id:"created-template",name:data.name,slots:JSON.parse(JSON.stringify(data.slots))};
+      extraScenes.push(created);return {scene_id:created.id};
+    }
+    return baseWs(type,data);
+  };
+  const chooseTemplate=async title=>{
+    const button=byClass("template-choice").find(n=>n.attrs["aria-label"]===title);
+    assert(button,"Missing template "+title);await button.click();await Promise.resolve();
+  };
+  const mapPicker=(title,value)=>{
+    const picker=editor.content.all().find(n=>n.tag==="ha-selector"&&n.label===title);
+    assert(picker,"Missing template entity picker "+title);
+    picker.events["value-changed"]({detail:{value},stopPropagation(){}});
+    return picker;
+  };
+  await buttons("Scene templates").click();
+  assert(headings()==="Scene|Scene templates"&&!buttons("Create draft")&&byClass("template-choice").length===4,"Template chooser must work with no scene selected");
+  await chooseTemplate("Weather");
+  const oldPicker=mapPicker("Weather entity","sensor.not_weather");
+  assert(oldPicker.selector.entity.domain==="weather"&&editor.content.all().some(n=>n.textContent.includes("1 of 1 sources missing (4 orbs)")),"Wrong-domain weather source accepted or filter absent");
+  await chooseTemplate("Room climate");
+  oldPicker.events["value-changed"]({detail:{value:"weather.stale"},stopPropagation(){}});
+  assert(!editor.templateSetup.entities.weather,"Detached picker changed a different template");
+  await buttons("Close templates").click();
+  assert(!editor.draft&&!requests.length&&JSON.stringify(scene)===sceneSnapshot,"Browsing templates changed the configured scene");
+  // Native selector fallback still accepts an explicitly supplied entity ID.
+  selectorAvailable=false;
+  await buttons("Scene templates").click();await chooseTemplate("Weather");
+  await new Promise(resolve=>setImmediate(resolve));
+  await field("Weather entity").input("weather.manual");
+  assert(editor.templateSetup.entities.weather==="weather.manual"&&editor.content.all().some(n=>n.textContent==="All template sources selected. You can adjust every widget in the draft."),"Manual template entity input did not update mapping");
+  selectorAvailable=true;await buttons("Retry native picker").click();await Promise.resolve();
+  assert(editor.content.all().find(n=>n.tag==="ha-selector"&&n.label==="Weather entity")?.value==="weather.manual","Retry lost manual template source");
+  editor.switchView("devices");await editor.switchView("scenes");
+  assert(!editor.templateSetup&&!editor.draft&&requests.join("|")==="load","Template browsing state leaked across tabs");
+  requests.length=0;
+  await field("Scene","select").change("scene-a");
+  await field("Scene name").input("Unsaved original");
+  await buttons("Scene templates").click();await chooseTemplate("Weather");
+  mapPicker("Weather entity","weather.home_custom");
+  confirm=false;await buttons("Create draft").click();
+  assert(editor.draft.id==="scene-a"&&editor.draft.name==="Unsaved original"&&editor.dirty&&editor.templateSetup.id==="weather","Template replacement ignored discard confirmation");
+  confirm=true;await buttons("Create draft").click();
+  assert(editor.draft.id===null&&editor.draft.name==="Weather"&&editor.dirty&&!editor.templateSetup&&editor.draft.slots[4].entity_id==="weather.home_custom"&&editor.draft.slots[5].kind==="date"&&!requests.length,"Template not opened as unsaved editable draft");
+  assert(buttons("Export scene").disabled,"Unsaved template could be exported as a saved scene");
+  // A partial template is rejected by ordinary save validation, without network writes.
+  await buttons("Scene templates").click();await chooseTemplate("Room climate");
+  mapPicker("Room temperature","sensor.room_temperature");
+  await buttons("Create draft").click();
+  assert(editor.draft.slots[1].entity_id==="sensor.room_temperature"&&editor.draft.slots[4].entity_id==="sensor.room_temperature"&&!editor.draft.slots[2].entity_id,"Grouped temperature source not applied");
+  await buttons("Save scene").click();
+  assert(!requests.length&&notice().textContent.includes("Orb 2")&&editor.dirty,"Missing template input bypassed save validation");
+  // Missing mappings may explicitly be blanked before draft creation.
+  await buttons("Scene templates").click();await chooseTemplate("3D printing");
+  mapPicker("Print progress","sensor.custom_progress");
+  mapPicker("Remaining print time","sensor.custom_time");
+  await field("Remaining time source unit","select").change("minutes");
+  const disable=editor.content.all().find(n=>n.tag==="label"&&n.textContent==="Disable orbs without selected sources").children[0];
+  disable.checked=true;await disable.input("");
+  await buttons("Create draft").click();
+  assert(editor.draft.slots[1].kind==="progress"&&editor.draft.slots[2].kind==="disabled"&&editor.draft.slots[2].empty_mode==="blank"&&editor.draft.slots[5].countdown_unit==="minutes","Template partial creation or countdown unit failed");
+  assert(!requests.length&&JSON.stringify(scene)===sceneSnapshot,"Template creation wrote configuration");
+  await buttons("Save scene").click();
+  assert(requests.join("|")==="save|load"&&created.id===editor.draft.id&&!editor.dirty&&!buttons("Export scene").disabled&&JSON.stringify(scene)===sceneSnapshot,"Template save did not create an independent ordinary scene");
+  const portable=JSON.parse(sceneFile(created));
+  assert(portable.version===2&&portable.scene.slots[5].entity_id==="sensor.custom_time","Saved template export lost mapped countdown");
+  extraScenes=[];editor.ws=baseWs;await editor.load(null);
   delete editor.openDevicesView;
   await field("Scene","select").change("scene-a");
   assert(grips().length===5&&buttons("Save scene").disabled,"Scene drag handles or clean draft incorrect");
