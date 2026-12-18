@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-beta.7, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
+This guide covers v1.0.0-beta.8, a companion-only prerelease candidate compatible with v0.6.0 stable firmware. No firmware update is needed. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -41,6 +41,8 @@ You can use the integration's Configure menu as an alternative to the designer. 
 Drag the grip below an orb in **Live preview** onto another orb to swap all settings, including the entity, color, rules and widget type. The current selection follows its widget. Alternatively, select an orb and use the left/right buttons above the preview. Use a mouse or touch; scroll the page normally outside the grips. The preview updates immediately, but the saved scene and physical orbs are unchanged until the usual save path is used. Release on the starting orb or outside the preview, or press Escape, to cancel. Multi-Orb widgets share all five displays, so the rearrangement controls are unavailable for them.
 
 ### Widget types
+
+The Designer lists widget types alphabetically within their categories, with Disabled first.
 
 | Widget | What to configure |
 | --- | --- |
@@ -107,7 +109,7 @@ Unlike Calendar's event countdown, Countdown does not require a calendar.
 2. Choose a countdown source:
    - **Home Assistant timer:** select a `timer.*` helper. Start, pause, resume or cancel it using HA's normal timer controls. Active timers count down, paused timers freeze with PAUSED below the value, and idle timers show IDLE.
    - **Timestamp entity:** select an entity whose state is an ISO date/time.
-   - **Fixed target date/time:** enter, for example, `2027-01-01T00:00:00` (HA local time) or `2027-01-01T00:00:00+01:00` (explicit offset). A value without an offset uses the HA time zone, not the browser's. Use hours 00–23 (write midnight at the beginning of the next date, not 24:00). Use an explicit offset to disambiguate times during the daylight-saving transition; nonexistent or ambiguous local times are rejected by the Designer or show NO DATA if already stored.
+   - **Fixed target date/time:** choose the date and time in Home Assistant's native pickers. A new target uses the HA time zone, not the browser's. An existing explicit UTC offset is preserved when editing. For an explicit offset or if the pickers cannot load, use **Enter ISO date/time manually**, for example `2027-01-01T00:00:00+01:00`. The integration's Configure form also accepts this ISO value. Use hours 00–23 (write midnight at the beginning of the next date, not 24:00). Use an explicit offset to disambiguate times during the daylight-saving transition; nonexistent or ambiguous local times are rejected by the Designer or show NO DATA if already stored.
    - **Remaining duration entity:** select a numeric entity and explicitly select seconds, minutes, hours or days. Its reported value is used directly, not estimated between updates.
 3. Optionally enter a label (up to 10 glyphs), select a color, save and activate the scene.
 

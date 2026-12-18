@@ -80,7 +80,7 @@ async function ensureSelector() {
     if(typeof window.loadCardHelpers==="function")await window.loadCardHelpers();
     const card=customElements.get("hui-entities-card");
     if(card?.getConfigElement)await card.getConfigElement();
-    if(!customElements.get("ha-selector"))throw Error("Native entity selector is not loaded");
+    if(!customElements.get("ha-selector"))throw Error("Native Home Assistant selector is not loaded");
   })().catch(err=>{selectorLoad=null;throw err;});
   await selectorLoad;
 }
@@ -250,6 +250,20 @@ function countdownTarget(raw,zone){
     }
     return candidates.size===1?([...candidates][0]+ms)/1000:null;
   }catch{return null;}
+}
+// HA date/time selectors edit wall-clock components, not JS Date instants.
+function countdownPickerParts(raw){
+  if(!raw)return {date:"",time:"00:00:00",fraction:"",offset:""};
+  const m=typeof raw==="string"&&raw.match(/^(\d{4}-\d{2}-\d{2})?[T ](?:(\d{2}:\d{2})(?::(\d{2})(\.\d{1,6})?)?)?(Z|[+-]\d{2}:\d{2})?$/);
+  if(!m)return null;
+  const parts={date:m[1]||"",time:m[2]?m[2]+":"+(m[3]||"00"):"",fraction:m[4]||"",offset:m[5]||""};
+  // Validate components independently of HA's DST rules; a local fold still
+  // needs an explicit offset to save, but can be edited with the picker.
+  if(countdownTarget((parts.date||"2000-01-01")+"T"+(parts.time||"00:00:00")+parts.fraction+(parts.offset||"Z"),"UTC")===null)return null;
+  return parts;
+}
+function countdownPickerValue(parts){
+  return parts.date+"T"+parts.time+parts.fraction+parts.offset;
 }
 function countdownRemaining(raw){
   const m=typeof raw==="string"&&raw.match(/^(?:(\d{1,6}) days?, )?(\d{1,8}):([0-5]\d):([0-5]\d)(?:\.(\d{1,6}))?$/);
@@ -908,6 +922,9 @@ class OrbDeckEditor extends HTMLElement {
       .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px;align-items:start}
       .field{display:flex;flex-direction:column;gap:7px;min-width:0;font-size:13px;font-weight:500}
       .field ha-selector{display:block;width:100%;min-width:0}
+      .countdown-date-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+      .countdown-date-controls ha-selector{flex:1 1 200px;width:auto;min-width:0}
+      .countdown-mode-toggle{align-self:flex-start;padding:6px 10px}
       .full{grid-column:1/-1}
       .scene-actions{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
       .scene-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
@@ -1085,7 +1102,7 @@ class OrbDeckEditor extends HTMLElement {
     for(const [name,kinds] of WIDGET_GROUPS){
       const target=name?el("optgroup"):select;
       if(name)target.label=name;
-      for(const kind of kinds){const option=el("option",KIND_NAMES[kind]);option.value=kind;target.append(option);}
+      for(const kind of [...kinds].sort((a,b)=>KIND_NAMES[a].localeCompare(KIND_NAMES[b],"en"))){const option=el("option",KIND_NAMES[kind]);option.value=kind;target.append(option);}
       if(name)select.append(target);
     }
     select.value=value;
@@ -1129,6 +1146,61 @@ class OrbDeckEditor extends HTMLElement {
     }
     if(!["weather","calendar","countdown"].includes(s.kind)){const check=el("label",undefined,"check-row");check.append(this.input(onlyNumeric,v=>{this.numericOnly.set(this.selectedSlot,v);this.render();},"checkbox"),el("span","Show numeric sources only"));wrap.append(check);}
     wrap.append(el("span",s.kind==="countdown"?"Search by entity name or ID.":"Search by entity name or ID. Numeric widgets require a numeric state.","helper"));
+  }
+  countdownTargetField(parent,s){
+    const wrapper=el("div",undefined,"field full"),host=el("div",undefined,"field");
+    wrapper.append(el("span","Target date and time"),host);parent.append(wrapper);
+    let generation=0;
+    const modeButton=(label,fn)=>{const button=this.button(label,fn);button.className="countdown-mode-toggle";return button;};
+    const manual=(unavailable=false)=>{
+      if(!host.isConnected)return;
+      generation++;host.replaceChildren();
+      this.field(host,"ISO date/time",this.input(s.countdown_target||"",v=>{
+        s.countdown_target=v.trim();this.change();
+      },"text",{maxLength:40,placeholder:"2027-01-01T00:00:00+01:00"}),"Without an offset, uses Home Assistant's time zone. Append Z or +01:00 for an explicit offset.");
+      if(unavailable)host.append(el("span","Native date/time selectors unavailable. You can enter the target manually.","helper"));
+      host.append(modeButton(unavailable?"Retry native picker":"Use date/time picker",load));
+    };
+    const mount=()=>{
+      if(!host.isConnected)return;
+      const parts=countdownPickerParts(s.countdown_target);
+      if(!parts){manual();return;}
+      host.replaceChildren();
+      const row=el("div",undefined,"countdown-date-controls");
+      for(const field of ["date","time"]){
+        const picker=el("ha-selector");picker.hass=this._hass;picker.label=field==="date"?"Date":"Time";
+        picker.selector=field==="date"?{date:{}}:{time:{}};picker.required=true;
+        picker.value=parts[field]||undefined;
+        picker.addEventListener("value-changed",e=>{
+          e.stopPropagation();
+          if(!picker.isConnected||this.busy)return;
+          let value=typeof e.detail?.value==="string"?e.detail.value:"";
+          if(field==="time"&&/^\d{2}:\d{2}$/.test(value))value+=":00";
+          if(value===parts[field])return;
+          parts[field]=value;
+          if(field==="time")parts.fraction="";
+          // A cleared date or time leaves an incomplete draft, never the old
+          // valid target. The normal save validation will reject it.
+          s.countdown_target=countdownPickerValue(parts);picker.value=value||undefined;
+          this.change();
+        });
+        row.append(picker);
+      }
+      host.append(row,el("span",parts.offset?"Uses explicit UTC offset "+(parts.offset==="Z"?"+00:00":parts.offset)+".":"Uses Home Assistant's time zone ("+(this._hass.config?.time_zone||"UTC")+").","helper"),modeButton("Enter ISO date/time manually",()=>manual()));
+    };
+    const load=()=>{
+      if(!host.isConnected)return;
+      const current=++generation;
+      host.textContent="Loading Home Assistant date/time picker…";
+      host.append(modeButton("Enter ISO date/time manually",()=>manual()));
+      const ready=()=>{if(current===generation)mount();};
+      if(customElements.get("ha-selector"))queueMicrotask(ready);
+      else ensureSelector().then(ready).catch(()=>{if(current===generation)manual(true);});
+    };
+    // Keep an invalid ISO draft editable instead of letting the native picker
+    // normalize it into a different date. Complete or partial picker values
+    // reopen normally when switching widgets.
+    if(countdownPickerParts(s.countdown_target))load();else manual();
   }
   unitField(parent,s){
     const stack=el("div",undefined,"unit-stack");
@@ -1368,7 +1440,7 @@ class OrbDeckEditor extends HTMLElement {
         this.change();this.render();
       }));
       if(s.countdown_source==="target"){
-        this.field(fields,"Target date and time",this.input(s.countdown_target||"",v=>{s.countdown_target=v.trim();this.change();},"text",{maxLength:40,placeholder:"2027-01-01T00:00:00"}),"ISO date/time. Without an offset, uses Home Assistant's time zone. Append Z or +01:00 for an explicit offset.",true);
+        this.countdownTargetField(fields,s);
       }else{
         this.entityField(fields,s);
         if(s.countdown_source==="duration")this.field(fields,"Source time unit",this.selectControl(COUNTDOWN_UNITS,s.countdown_unit||"seconds",v=>{s.countdown_unit=v;this.change();}),"The entity supplies the remaining duration. Its own updates determine the display.");

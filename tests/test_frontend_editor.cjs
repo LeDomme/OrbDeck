@@ -119,19 +119,56 @@ async function checkEditorViews(source){
   editor.open({id:null,name:"Spanning",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,{...span}]))});
   editor.render();stale.pointer("pointerup",{clientX:30});
   assert(!grips().length&&!buttons("←")&&!buttons("→")&&!editor.dirty&&!editor.swapOrbs(1,2),"Spanning scene exposed reorder or accepted stale drop");
-  // Standalone countdown uses a native timer picker by default, but fixed targets need no entity.
+  // Widget names sort alphabetically within their existing categories.
+  const groups=field("Widget type","select").children;
+  assert(groups[0].value==="disabled","Disabled must stay first");
+  assert(groups.slice(1).map(group=>group.children.map(n=>n.textContent).join("|")).join(";")===
+    "Large value|Sensor|Status|Text;Gauge|Graph|Progress;Analog Clock|Calendar|Countdown|Date|Weather;Multi-Orb Graph|Multi-Orb Progress|Multi-Orb Text|Multi-Orb Value",
+    "Widget choices are not alphabetical within groups");
+  // Native HA date and time selectors edit the target, preserving local/offset semantics.
   editor.open(scene,1);editor.render();
   await field("Widget type","select").change("countdown");
   await Promise.resolve();
   assert(editor.draft.slots[1].countdown_source==="timer"&&editor.entitySelector.selector.entity.domain==="timer","Countdown did not default to timer source");
   await field("Countdown source","select").change("target");
-  assert(editor.draft.slots[1].entity_id===""&&!editor.content.all().some(n=>n.tag==="ha-selector"),"Fixed target retained entity picker");
-  await field("Target date and time").input("2027-02-30T00:00:00");
+  await Promise.resolve();
+  const targetPicker=type=>editor.content.all().find(n=>n.tag==="ha-selector"&&Object.hasOwn(n.selector,type));
+  const selectValue=(type,value)=>{const p=targetPicker(type);assert(p,"Missing "+type+" picker");p.events["value-changed"]({detail:{value},stopPropagation(){}});};
+  assert(editor.draft.slots[1].entity_id===""&&!targetPicker("entity")&&targetPicker("date")&&targetPicker("time"),"Fixed target did not use native date/time selectors");
+  assert(targetPicker("date").value===undefined&&targetPicker("time").value==="00:00:00","New target must not fabricate a date");
+  selectValue("date","2027-01-01");selectValue("time","08:15:30");
+  assert(editor.draft.slots[1].countdown_target==="2027-01-01T08:15:30","Picker did not produce local ISO target");
+  assert(editor.dirty&&!buttons("Save scene").disabled,"Picker did not mark draft changed");
+  selectValue("date",undefined);
   const countBefore=sceneWrites;await buttons("Save scene").click();
-  assert(sceneWrites===countBefore&&notice().textContent.includes("valid, unambiguous"),"Invalid countdown target reached server");
-  await field("Target date and time").input("2027-01-01T00:00:00Z");
-  await buttons("Save scene").click();
-  assert(savedScene.slots[1].countdown_target==="2027-01-01T00:00:00Z"&&!editor.dirty,"Fixed target did not save");
+  assert(sceneWrites===countBefore&&notice().textContent.includes("valid, unambiguous"),"Cleared countdown target reached server");
+  editor.render();await Promise.resolve();
+  assert(targetPicker("date").value===undefined&&targetPicker("time").value==="08:15:30","Incomplete picker draft lost its time");
+  selectValue("date","2027-01-01");
+  await buttons("Save scene").click();await Promise.resolve();
+  assert(savedScene.slots[1].countdown_target==="2027-01-01T08:15:30"&&!editor.dirty,"Fixed target did not save");
+  assert(targetPicker("date").value==="2027-01-01"&&targetPicker("time").value==="08:15:30","Saved target did not reload into selectors");
+  // The manual mode remains available for explicit offsets and DST ambiguity.
+  await buttons("Enter ISO date/time manually").click();
+  await field("ISO date/time").input("2027-02-30T00:00:00");
+  const invalidBefore=sceneWrites;await buttons("Save scene").click();
+  assert(sceneWrites===invalidBefore&&notice().textContent.includes("valid, unambiguous"),"Invalid countdown target reached server");
+  await field("ISO date/time").input("2027-01-01T00:00:00.123456+01:00");
+  await buttons("Save scene").click();await Promise.resolve();
+  assert(savedScene.slots[1].countdown_target==="2027-01-01T00:00:00.123456+01:00"&&!editor.dirty,"Explicit target did not save");
+  assert(targetPicker("date").value==="2027-01-01"&&targetPicker("time").value==="00:00:00","Explicit target wall time changed");
+  selectValue("time","00:00:00");
+  assert(!editor.dirty&&editor.draft.slots[1].countdown_target.endsWith(".123456+01:00"),"Picker initialization discarded fractional seconds or offset");
+  selectValue("date","2027-01-02");
+  assert(editor.draft.slots[1].countdown_target==="2027-01-02T00:00:00.123456+01:00","Date edit discarded fractional seconds or offset");
+  selectValue("time","02:00:00");
+  assert(editor.draft.slots[1].countdown_target==="2027-01-02T02:00:00+01:00","Time edit discarded the explicit offset");
+  // Unavailable native components leave the ISO entry usable.
+  selectorAvailable=false;editor.render();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert(field("ISO date/time").value==="2027-01-02T02:00:00+01:00"&&buttons("Retry native picker"),"Missing native selector left target inaccessible");
+  selectorAvailable=true;await buttons("Retry native picker").click();await Promise.resolve();
+  assert(targetPicker("date").value==="2027-01-02"&&targetPicker("time").value==="02:00:00","Retry changed countdown target");
   await field("Widget type","select").change("disabled");
   assert(!("countdown_source" in editor.draft.slots[1]),"Countdown fields leaked into non-countdown widget");
   editor.content.replaceChildren();editor.view="sources";
