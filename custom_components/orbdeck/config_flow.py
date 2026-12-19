@@ -65,15 +65,15 @@ def _rule_selector(status):
     color = {"selector": _color_selector(), "required": True, "default": rgb_array("amber")}
     if status:
         fields = {
-            "state": {"selector": selector.TextSelector(), "required": True, "label": "HA state"},
-            "text": {"selector": selector.TextSelector(), "label": "Display text"},
+            "state": {"selector": selector.TextSelector(), "required": True},
+            "text": {"selector": selector.TextSelector()},
             "color": color,
         }
     else:
         fields = {
             "threshold": {
                 "selector": selector.NumberSelector({"mode": "box", "step": "any"}),
-                "required": True, "label": "Threshold",
+                "required": True,
             },
             "color": color,
         }

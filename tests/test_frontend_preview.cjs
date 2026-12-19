@@ -76,7 +76,7 @@ assert.equal(run('validEntityId(123)'),false);
 assert.equal(run('errorOrb("Orb 4: invalid_widget_icon")'),4);
 assert.equal(run('errorOrb("Configuration changed")'),0);
 const mockEditor=Object.create(run("OrbDeckEditor.prototype"));
-mockEditor.selectedSlot=1;mockEditor.render=()=>{};mockEditor.status=(message,error)=>{assert.equal(message,"Orb 4: invalid_widget_icon");assert.equal(error,true);};
+mockEditor.selectedSlot=1;mockEditor.render=()=>{};mockEditor.status=(message,error)=>{assert.equal(message,"Orb 4: Select an OrbDeck symbol or an MDI icon from the included library (7.4.47).");assert.equal(error,true);};
 const mark=()=>({invalid:false,classList:{toggle(name,value){this.owner.invalid=value;}}});
 const marks=Array.from({length:5},()=>mark());const panel=mark();
 for(const m of [...marks,panel])m.classList.owner=m;
@@ -85,7 +85,7 @@ mockEditor.showSaveError("Orb 4: invalid_widget_icon");assert.equal(mockEditor.s
 // Render refreshes the same feedback into newly created controls.
 mockEditor.syncSaveFeedback();
 assert.equal(mockEditor.saveNotice.hidden,false);
-assert.equal(mockEditor.saveNotice.textContent,"Orb 4: invalid_widget_icon");
+assert.equal(mockEditor.saveNotice.textContent,"Orb 4: Select an OrbDeck symbol or an MDI icon from the included library (7.4.47).");
 assert.equal(mockEditor.saveNotice.className,"save-notice error");
 assert.deepEqual(marks.map(m=>m.invalid),[false,false,false,true,false]);
 assert.equal(panel.invalid,true);

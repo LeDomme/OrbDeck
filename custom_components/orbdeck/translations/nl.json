@@ -1,0 +1,606 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Selecteer OrbDeck",
+        "description": "Kies een verbonden OrbDeck via het geregistreerde ESPHome-actievoorvoegsel.",
+        "data": {
+          "prefix": "ESPHome-apparaat"
+        }
+      }
+    },
+    "abort": {
+      "no_devices": "Geen compatibele OrbDeck-acties gevonden. Verbind het ESPHome-apparaat en installeer actuele firmware.",
+      "already_configured": "Deze OrbDeck is al geconfigureerd."
+    },
+    "error": {
+      "no_devices": "Het apparaat is niet meer beschikbaar."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Scènebeheer",
+        "description": "Maak en beheer benoemde widgetscènes voor je OrbDeck.",
+        "menu_options": {
+          "edit": "Scène bewerken",
+          "new": "Nieuwe scène",
+          "duplicate": "Scène dupliceren",
+          "delete": "Scène verwijderen",
+          "rotation": "Scènerotatie configureren"
+        }
+      },
+      "layout": {
+        "title": "Scène configureren",
+        "description": "Klap de te bewerken orbs uit. Alle vijf worden samen als scène opgeslagen.",
+        "sections": {
+          "orb_1": {
+            "name": "Orb 1",
+            "data": {
+              "kind": "Widgettype",
+              "icon": "Symbool",
+              "mdi_icon": "Material Design-pictogram (MDI)",
+              "date_language": "Taal weekdag",
+              "clock_timezone": "Tijdzone (local of IANA-naam)",
+              "clock_seconds": "Secondewijzer tonen",
+              "weather_period": "Weerperiode",
+              "entity_id": "Home Assistant-entiteit",
+              "label": "Label / statische tekst (max. 10 / 32 tekens)",
+              "unit": "Aangepaste eenheid (max. 7 tekens)",
+              "color": "Accentkleur",
+              "decimals": "Decimalen",
+              "minimum": "Minimum",
+              "maximum": "Maximum",
+              "graph_minutes": "Grafiekhistorie (minuten)",
+              "graph_auto_scale": "Grafiek automatisch schalen",
+              "threshold_rules": "Kleurdrempels (max. 10)",
+              "status_rules": "Statuskoppelingen (max. 10)",
+              "empty_mode": "Uitgeschakeld scherm",
+              "empty_text": "Aangepaste tekst (max. 8 tekens)",
+              "date_view": "Datumweergave",
+              "calendar_view": "Kalenderweergave",
+              "calendar_period": "Kalenderperiode",
+              "countdown_source": "Aftelbron",
+              "countdown_target": "Doeldatum/tijd (ISO, optionele offset)",
+              "countdown_unit": "Eenheid resterende duur",
+              "text_alignment": "Tekstuitlijning",
+              "text_size": "Tekstgrootte",
+              "text_max_lines": "Regellimiet",
+              "marquee_mode": "Scrollmodus",
+              "marquee_speed": "Scrollsnelheid"
+            },
+            "data_description": {
+              "threshold_rules": "Voeg regels toe of verwijder ze. De hoogste passende drempel wint; onder alle drempels geldt de accentkleur.",
+              "status_rules": "Koppel ruwe HA-statussen aan tekst en kleur. Andere gebruiken normale waarde en accentkleur.",
+              "empty_mode": "Vereist actuele firmware. Zwart maakt pixels leeg, niet de achtergrondverlichting.",
+              "empty_text": "Alleen gebruikt in de aangepaste tekstmodus."
+            }
+          },
+          "orb_2": {
+            "name": "Orb 2",
+            "data": {
+              "kind": "Widgettype",
+              "icon": "Symbool",
+              "mdi_icon": "Material Design-pictogram (MDI)",
+              "date_language": "Taal weekdag",
+              "clock_timezone": "Tijdzone (local of IANA-naam)",
+              "clock_seconds": "Secondewijzer tonen",
+              "weather_period": "Weerperiode",
+              "entity_id": "Home Assistant-entiteit",
+              "label": "Label / statische tekst (max. 10 / 32 tekens)",
+              "unit": "Aangepaste eenheid (max. 7 tekens)",
+              "color": "Accentkleur",
+              "decimals": "Decimalen",
+              "minimum": "Minimum",
+              "maximum": "Maximum",
+              "graph_minutes": "Grafiekhistorie (minuten)",
+              "graph_auto_scale": "Grafiek automatisch schalen",
+              "threshold_rules": "Kleurdrempels (max. 10)",
+              "status_rules": "Statuskoppelingen (max. 10)",
+              "empty_mode": "Uitgeschakeld scherm",
+              "empty_text": "Aangepaste tekst (max. 8 tekens)",
+              "date_view": "Datumweergave",
+              "calendar_view": "Kalenderweergave",
+              "calendar_period": "Kalenderperiode",
+              "countdown_source": "Aftelbron",
+              "countdown_target": "Doeldatum/tijd (ISO, optionele offset)",
+              "countdown_unit": "Eenheid resterende duur",
+              "text_alignment": "Tekstuitlijning",
+              "text_size": "Tekstgrootte",
+              "text_max_lines": "Regellimiet",
+              "marquee_mode": "Scrollmodus",
+              "marquee_speed": "Scrollsnelheid"
+            },
+            "data_description": {
+              "threshold_rules": "Voeg regels toe of verwijder ze. De hoogste passende drempel wint; onder alle drempels geldt de accentkleur.",
+              "status_rules": "Koppel ruwe HA-statussen aan tekst en kleur. Andere gebruiken normale waarde en accentkleur.",
+              "empty_mode": "Vereist actuele firmware. Zwart maakt pixels leeg, niet de achtergrondverlichting.",
+              "empty_text": "Alleen gebruikt in de aangepaste tekstmodus."
+            }
+          },
+          "orb_3": {
+            "name": "Orb 3",
+            "data": {
+              "kind": "Widgettype",
+              "icon": "Symbool",
+              "mdi_icon": "Material Design-pictogram (MDI)",
+              "date_language": "Taal weekdag",
+              "clock_timezone": "Tijdzone (local of IANA-naam)",
+              "clock_seconds": "Secondewijzer tonen",
+              "weather_period": "Weerperiode",
+              "entity_id": "Home Assistant-entiteit",
+              "label": "Label / statische tekst (max. 10 / 32 tekens)",
+              "unit": "Aangepaste eenheid (max. 7 tekens)",
+              "color": "Accentkleur",
+              "decimals": "Decimalen",
+              "minimum": "Minimum",
+              "maximum": "Maximum",
+              "graph_minutes": "Grafiekhistorie (minuten)",
+              "graph_auto_scale": "Grafiek automatisch schalen",
+              "threshold_rules": "Kleurdrempels (max. 10)",
+              "status_rules": "Statuskoppelingen (max. 10)",
+              "empty_mode": "Uitgeschakeld scherm",
+              "empty_text": "Aangepaste tekst (max. 8 tekens)",
+              "date_view": "Datumweergave",
+              "calendar_view": "Kalenderweergave",
+              "calendar_period": "Kalenderperiode",
+              "countdown_source": "Aftelbron",
+              "countdown_target": "Doeldatum/tijd (ISO, optionele offset)",
+              "countdown_unit": "Eenheid resterende duur",
+              "text_alignment": "Tekstuitlijning",
+              "text_size": "Tekstgrootte",
+              "text_max_lines": "Regellimiet",
+              "marquee_mode": "Scrollmodus",
+              "marquee_speed": "Scrollsnelheid"
+            },
+            "data_description": {
+              "threshold_rules": "Voeg regels toe of verwijder ze. De hoogste passende drempel wint; onder alle drempels geldt de accentkleur.",
+              "status_rules": "Koppel ruwe HA-statussen aan tekst en kleur. Andere gebruiken normale waarde en accentkleur.",
+              "empty_mode": "Vereist actuele firmware. Zwart maakt pixels leeg, niet de achtergrondverlichting.",
+              "empty_text": "Alleen gebruikt in de aangepaste tekstmodus."
+            }
+          },
+          "orb_4": {
+            "name": "Orb 4",
+            "data": {
+              "kind": "Widgettype",
+              "icon": "Symbool",
+              "mdi_icon": "Material Design-pictogram (MDI)",
+              "date_language": "Taal weekdag",
+              "clock_timezone": "Tijdzone (local of IANA-naam)",
+              "clock_seconds": "Secondewijzer tonen",
+              "weather_period": "Weerperiode",
+              "entity_id": "Home Assistant-entiteit",
+              "label": "Label / statische tekst (max. 10 / 32 tekens)",
+              "unit": "Aangepaste eenheid (max. 7 tekens)",
+              "color": "Accentkleur",
+              "decimals": "Decimalen",
+              "minimum": "Minimum",
+              "maximum": "Maximum",
+              "graph_minutes": "Grafiekhistorie (minuten)",
+              "graph_auto_scale": "Grafiek automatisch schalen",
+              "threshold_rules": "Kleurdrempels (max. 10)",
+              "status_rules": "Statuskoppelingen (max. 10)",
+              "empty_mode": "Uitgeschakeld scherm",
+              "empty_text": "Aangepaste tekst (max. 8 tekens)",
+              "date_view": "Datumweergave",
+              "calendar_view": "Kalenderweergave",
+              "calendar_period": "Kalenderperiode",
+              "countdown_source": "Aftelbron",
+              "countdown_target": "Doeldatum/tijd (ISO, optionele offset)",
+              "countdown_unit": "Eenheid resterende duur",
+              "text_alignment": "Tekstuitlijning",
+              "text_size": "Tekstgrootte",
+              "text_max_lines": "Regellimiet",
+              "marquee_mode": "Scrollmodus",
+              "marquee_speed": "Scrollsnelheid"
+            },
+            "data_description": {
+              "threshold_rules": "Voeg regels toe of verwijder ze. De hoogste passende drempel wint; onder alle drempels geldt de accentkleur.",
+              "status_rules": "Koppel ruwe HA-statussen aan tekst en kleur. Andere gebruiken normale waarde en accentkleur.",
+              "empty_mode": "Vereist actuele firmware. Zwart maakt pixels leeg, niet de achtergrondverlichting.",
+              "empty_text": "Alleen gebruikt in de aangepaste tekstmodus."
+            }
+          },
+          "orb_5": {
+            "name": "Orb 5",
+            "data": {
+              "kind": "Widgettype",
+              "icon": "Symbool",
+              "mdi_icon": "Material Design-pictogram (MDI)",
+              "date_language": "Taal weekdag",
+              "clock_timezone": "Tijdzone (local of IANA-naam)",
+              "clock_seconds": "Secondewijzer tonen",
+              "weather_period": "Weerperiode",
+              "entity_id": "Home Assistant-entiteit",
+              "label": "Label / statische tekst (max. 10 / 32 tekens)",
+              "unit": "Aangepaste eenheid (max. 7 tekens)",
+              "color": "Accentkleur",
+              "decimals": "Decimalen",
+              "minimum": "Minimum",
+              "maximum": "Maximum",
+              "graph_minutes": "Grafiekhistorie (minuten)",
+              "graph_auto_scale": "Grafiek automatisch schalen",
+              "threshold_rules": "Kleurdrempels (max. 10)",
+              "status_rules": "Statuskoppelingen (max. 10)",
+              "empty_mode": "Uitgeschakeld scherm",
+              "empty_text": "Aangepaste tekst (max. 8 tekens)",
+              "date_view": "Datumweergave",
+              "calendar_view": "Kalenderweergave",
+              "calendar_period": "Kalenderperiode",
+              "countdown_source": "Aftelbron",
+              "countdown_target": "Doeldatum/tijd (ISO, optionele offset)",
+              "countdown_unit": "Eenheid resterende duur",
+              "text_alignment": "Tekstuitlijning",
+              "text_size": "Tekstgrootte",
+              "text_max_lines": "Regellimiet",
+              "marquee_mode": "Scrollmodus",
+              "marquee_speed": "Scrollsnelheid"
+            },
+            "data_description": {
+              "threshold_rules": "Voeg regels toe of verwijder ze. De hoogste passende drempel wint; onder alle drempels geldt de accentkleur.",
+              "status_rules": "Koppel ruwe HA-statussen aan tekst en kleur. Andere gebruiken normale waarde en accentkleur.",
+              "empty_mode": "Vereist actuele firmware. Zwart maakt pixels leeg, niet de achtergrondverlichting.",
+              "empty_text": "Alleen gebruikt in de aangepaste tekstmodus."
+            }
+          }
+        },
+        "data": {
+          "name": "Scènenaam"
+        }
+      },
+      "edit": {
+        "title": "Scène bewerken",
+        "data": {
+          "scene_id": "Scène"
+        }
+      },
+      "duplicate": {
+        "title": "Scène dupliceren",
+        "data": {
+          "scene_id": "Scène"
+        }
+      },
+      "delete": {
+        "title": "Scène verwijderen",
+        "data": {
+          "scene_id": "Scène"
+        }
+      },
+      "confirm_delete": {
+        "title": "Scène verwijderen",
+        "description": "Gedeelde scène {name} definitief verwijderen voor alle OrbDecks? Betrokken stappen worden overgeslagen.",
+        "data": {
+          "confirm": "Verwijderen bevestigen"
+        }
+      },
+      "rotation": {
+        "title": "Scènerotatie",
+        "description": "Maak een reeks klok- en widgetscènes. Sleep om te herschikken. Elke stap heeft een duur. Minimaal twee, maximaal 40 stappen.",
+        "data": {
+          "steps": "Afspeellijst"
+        }
+      }
+    },
+    "error": {
+      "entity_required": "Selecteer een entiteit.",
+      "invalid_weather_entity": "Selecteer een weerentiteit.",
+      "invalid_weather_period": "Selecteer een geldige weerperiode.",
+      "invalid_date_language": "Selecteer een geldige weekdagtaal.",
+      "invalid_analog_settings": "Kies een geldige IANA-tijdzone of local.",
+      "invalid_calendar_entity": "Selecteer een kalenderentiteit.",
+      "invalid_calendar_label": "Het label mag maximaal 10 tekens bevatten.",
+      "invalid_widget_icon": "Selecteer een OrbDeck-symbool of MDI-pictogram uit de meegeleverde bibliotheek (7.4.47).",
+      "invalid_entity_id": "Selecteer een geldige entiteit.",
+      "invalid_widget_text": "Label maximaal 10 tekens, eenheid maximaal 7.",
+      "invalid_graph_settings": "Selecteer een geldige historieperiode en schaalinstelling.",
+      "invalid_range": "Maximum moet groter zijn dan minimum; beide moeten eindig zijn.",
+      "invalid_spanning_scene": "Multi-Orb-widgets vereisen identieke instellingen op vijf orbs. Gebruik de visuele designer.",
+      "invalid_multi_text": "Voer 1–32 tekens statische tekst in of kies een entiteit.",
+      "invalid_thresholds": "De drempel moet eindig zijn.",
+      "invalid_status_states": "Statussen moeten verschillend en niet leeg zijn.",
+      "reserved_status": "unknown en unavailable zijn gereserveerd voor ontbrekende gegevens.",
+      "duplicate_threshold": "Elke drempel moet uniek zijn.",
+      "too_many_rules": "Maximaal tien regels per orb.",
+      "invalid_rule": "Ongeldige regel of kleur.",
+      "invalid_decimals": "Decimalen moeten een geheel getal van 0 tot 4 zijn.",
+      "invalid_scene_name": "Naam moet 1 tot 40 tekens bevatten.",
+      "duplicate_scene_name": "Deze scènenaam bestaat al.",
+      "rotation_limit": "Maximaal 40 stappen.",
+      "invalid_rotation_scene": "Deze scène is niet beschikbaar.",
+      "invalid_rotation_duration": "De duur moet een geheel getal van 5 tot 3600 seconden zijn.",
+      "invalid_empty_display": "Kies een geldige weergavemodus en 1–8 tekens eigen tekst.",
+      "invalid_color": "Ongeldige RGB-kleur.",
+      "invalid_calendar_view": "Ongeldige kalenderweergave of periode.",
+      "invalid_countdown_settings": "Ongeldige aftelinstellingen.",
+      "invalid_countdown_target": "Voer een geldige ISO-doeldatum en -tijd in.",
+      "invalid_countdown_entity": "Selecteer een geldige entiteit voor de gekozen aftelbron.",
+      "invalid_text_format": "Ongeldige tekstopmaak."
+    },
+    "abort": {
+      "scene_limit": "Maximaal 100 scènes in de gedeelde bibliotheek.",
+      "last_scene": "De laatste scène kan niet worden verwijderd.",
+      "delete_cancelled": "Verwijderen geannuleerd.",
+      "catalog_conflict": "De gedeelde bibliotheek is gewijzigd. Open de configuratie opnieuw vóór opslaan."
+    }
+  },
+  "selector": {
+    "widget_icon": {
+      "options": {
+        "none": "Geen",
+        "temperature": "Temperatuur",
+        "humidity": "Luchtvochtigheid",
+        "power": "Vermogen",
+        "battery": "Batterij",
+        "wifi": "Wi-Fi",
+        "computer": "Computer",
+        "server": "Server",
+        "printer": "3D-printer",
+        "fan": "Ventilator",
+        "light": "Licht",
+        "water": "Water",
+        "air": "Luchtkwaliteit",
+        "mdi": "Material Design-pictogram (MDI)"
+      }
+    },
+    "date_language": {
+      "options": {
+        "auto": "Home Assistant-taal",
+        "en": "Engels",
+        "de": "Duits"
+      }
+    },
+    "weather_period": {
+      "options": {
+        "current": "Huidig",
+        "today": "Vandaag",
+        "tomorrow": "Morgen",
+        "day_after": "Overmorgen"
+      }
+    },
+    "kind": {
+      "options": {
+        "disabled": "Uitgeschakeld",
+        "sensor": "Sensor",
+        "gauge": "Meter",
+        "progress": "Voortgang",
+        "status": "Status",
+        "graph": "Grafiek",
+        "weather": "Weer",
+        "date": "Datum",
+        "analog": "Analoge klok",
+        "calendar": "Kalender",
+        "large": "Grote waarde",
+        "span_progress": "Multi-Orb-voortgang",
+        "span_text": "Multi-Orb-tekst",
+        "span_value": "Multi-Orb-waarde",
+        "span_graph": "Multi-Orb-grafiek",
+        "text": "Tekst",
+        "countdown": "Aftellen"
+      }
+    },
+    "color": {
+      "options": {
+        "teal": "Turkoois",
+        "green": "Groen",
+        "amber": "Amber",
+        "red": "Rood",
+        "blue": "Blauw",
+        "white": "Wit"
+      }
+    },
+    "threshold_rule": {
+      "fields": {
+        "threshold": {
+          "name": "Drempel (gelijk of hoger)"
+        },
+        "color": {
+          "name": "Kleur"
+        }
+      }
+    },
+    "status_rule": {
+      "fields": {
+        "state": {
+          "name": "Ruwe HA-status"
+        },
+        "text": {
+          "name": "Weergavetekst (max. 8 tekens)"
+        },
+        "color": {
+          "name": "Kleur"
+        }
+      }
+    },
+    "rotation_step": {
+      "fields": {
+        "scene_id": {
+          "name": "Scène"
+        },
+        "duration": {
+          "name": "Weergaveduur"
+        }
+      }
+    },
+    "empty_mode": {
+      "options": {
+        "no_data": "NO DATA",
+        "blank": "Zwart scherm",
+        "disabled": "DISABLED",
+        "custom": "Aangepaste tekst"
+      }
+    },
+    "date_view": {
+      "options": {
+        "full": "Volledige datum",
+        "month": "Maandoverzicht"
+      }
+    },
+    "calendar_view": {
+      "options": {
+        "next": "Volgende gebeurtenis",
+        "countdown": "Aftellen",
+        "agenda": "Agenda",
+        "count": "Aantal gebeurtenissen"
+      }
+    },
+    "calendar_period": {
+      "options": {
+        "today": "Vandaag",
+        "tomorrow": "Morgen",
+        "week": "Komende 7 dagen"
+      }
+    },
+    "countdown_source": {
+      "options": {
+        "timer": "Home Assistant-timer",
+        "timestamp": "Tijdstempelentiteit",
+        "target": "Vaste doeldatum/tijd",
+        "duration": "Entiteit resterende duur"
+      }
+    },
+    "countdown_unit": {
+      "options": {
+        "seconds": "Seconden",
+        "minutes": "Minuten",
+        "hours": "Uren",
+        "days": "Dagen"
+      }
+    },
+    "text_alignment": {
+      "options": {
+        "center": "Midden",
+        "left": "Links",
+        "right": "Rechts"
+      }
+    },
+    "text_size": {
+      "options": {
+        "auto": "Auto (grootst passend)",
+        "medium": "Middel",
+        "small": "Klein"
+      }
+    },
+    "text_max_lines": {
+      "options": {
+        "1": "Eén regel",
+        "2": "Maximaal 2 regels",
+        "3": "Maximaal 3 regels",
+        "4": "Maximaal 4 regels"
+      }
+    },
+    "marquee_mode": {
+      "options": {
+        "auto": "Automatisch (lange tekst)",
+        "always": "Altijd scrollen",
+        "off": "Uit (eerste vijf tekens)"
+      }
+    },
+    "marquee_speed": {
+      "options": {
+        "slow": "Langzaam (1 teken/s)",
+        "normal": "Normaal (2 tekens/s)",
+        "fast": "Snel (4 tekens/s)"
+      }
+    },
+    "notification_content": {
+      "options": {
+        "text": "Tekstbericht",
+        "scene": "Widgetscène"
+      }
+    },
+    "notification_priority": {
+      "options": {
+        "low": "Laag",
+        "normal": "Normaal",
+        "high": "Hoog",
+        "critical": "Kritiek"
+      }
+    }
+  },
+  "services": {
+    "show_notification": {
+      "name": "Melding tonen",
+      "description": "Toon tijdelijk een bericht of opgeslagen OrbDeck-scène zonder normale selectie of rotatie te wijzigen.",
+      "fields": {
+        "device_id": {
+          "name": "Doelapparaat",
+          "description": "Kies een OrbDeck-integratieapparaat."
+        },
+        "notification_id": {
+          "name": "Melding-ID",
+          "description": "1–64 letters, cijfers, punten, underscores of koppeltekens. Hergebruik het ID om te vervangen."
+        },
+        "content_type": {
+          "name": "Inhoudstype"
+        },
+        "message": {
+          "name": "Bericht",
+          "description": "Alleen tekst. 1–32 tekens; meer dan vijf scrollen automatisch. Ondersteunt Home Assistant-sjablonen (Jinja2) in YAML."
+        },
+        "scene": {
+          "name": "Widgetscène",
+          "description": "Alleen scène-inhoud. Selecteer een opgeslagen indeling."
+        },
+        "color": {
+          "name": "Tekstkleur",
+          "description": "Alleen tekst; standaard amber."
+        },
+        "duration": {
+          "name": "Duur",
+          "description": "Seconden vanaf maken; 0 tot verwijderen (of HA-herstart)."
+        },
+        "priority": {
+          "name": "Prioriteit"
+        }
+      }
+    },
+    "dismiss_notification": {
+      "name": "Melding verwijderen",
+      "description": "Verwijder één melding via ID op de gekozen OrbDeck.",
+      "fields": {
+        "device_id": {
+          "name": "Doelapparaat",
+          "description": "Kies een OrbDeck-integratieapparaat."
+        },
+        "notification_id": {
+          "name": "Melding-ID",
+          "description": "1–64 letters, cijfers, punten, underscores of koppeltekens. Hergebruik het ID om te vervangen."
+        }
+      }
+    },
+    "dismiss_all_notifications": {
+      "name": "Alle meldingen verwijderen",
+      "description": "Verwijder alle meldingen op de gekozen OrbDeck; behoud normale rotatie en selectie.",
+      "fields": {
+        "device_id": {
+          "name": "Doelapparaat",
+          "description": "Kies een OrbDeck-integratieapparaat."
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "widget_scene": {
+        "name": "Widgetscène"
+      },
+      "rotation": {
+        "name": "Rotatie"
+      }
+    },
+    "switch": {
+      "scene_rotation": {
+        "name": "Scènerotatie"
+      }
+    },
+    "button": {
+      "return_to_clock": {
+        "name": "Terug naar klok"
+      },
+      "activate_scene": {
+        "name": "Scène activeren"
+      }
+    }
+  }
+}

@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v1.0.0-beta.13. Beta testers should install the matching companion and flash the ESPHome package with `ref: v1.0.0-beta.13` after the prerelease is published to test Material Design Icons (MDI). Older firmware still displays the sensor value without an MDI symbol; original OrbDeck symbols remain supported. The published stable companion remains v0.6.1 and stable firmware v0.6.0; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
+> **Version:** This guide covers v1.0.0-beta.14. Beta testers can install the beta.14 companion with existing beta.13 firmware (ESPHome package `ref: v1.0.0-beta.13`); no firmware update is needed for multilingual support. Older firmware can still render the sensor value without an MDI symbol. The published stable companion remains v0.6.1 and stable firmware v0.6.0; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
 
 ## Features
 
@@ -18,10 +18,15 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 - Five individually configurable displays, or one large layout across all five.
 - Live Home Assistant values, graphs, weather, dates, calendars and analog clocks.
 - A visual designer with a live preview, entity picker, color controls and reusable scene templates. Drag-and-drop scene and playlist editing is available in beta.3, and the Devices tab (from beta.2) provides independent scene and rotation control.
+- Multilingual Designer and companion configuration: English, Deutsch, Français, Español, Italiano, Nederlands and Polski (beta.14).
 - Saved scenes and repeating playlists, with temporary notifications from automations. Individual steps can have a Home Assistant entity condition from beta.4.
 - Reusable public web API data sources that appear as Home Assistant sensors.
 - Portable single-scene files; complete saved-configuration backup and merge are available from v1.0.0-beta.1.
 - Adjustable brightness, automatic night mode and configurable physical buttons.
+
+### Language
+
+OrbDeck Designer follows your Home Assistant profile language. Change the language in your HA user profile and reopen the Designer if needed. Unsupported languages fall back to English. Saved scene names, entity IDs, API settings and custom text are not translated or modified. Native companion names follow HA translation and entity registry behavior; Date widgets with automatic language follow the HA system language, using display-safe abbreviations. Fixed firmware labels and technical diagnostics may remain in English. See the [language guide](docs/home-assistant.md#language).
 
 ### Complete configuration backup (development preview)
 

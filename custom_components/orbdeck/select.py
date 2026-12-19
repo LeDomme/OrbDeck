@@ -21,7 +21,8 @@ class OrbDeckSceneSelect(SelectEntity, RestoreEntity):
         self._entry_id = entry.entry_id
         self._attr_device_info = self._dispatcher.device_info
         self._attr_unique_id = f"{entry.entry_id}_widget_scene"
-        self._attr_name = f"{entry.title} Widget scene"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "widget_scene"
 
     @property
     def options(self):
@@ -62,7 +63,8 @@ class OrbDeckRotationSelect(SelectEntity):
         self._entry_id = entry.entry_id
         self._attr_device_info = self._dispatcher.device_info
         self._attr_unique_id = f"{entry.entry_id}_rotation"
-        self._attr_name = f"{entry.title} Rotation"
+        self._attr_has_entity_name = True
+        self._attr_translation_key = "rotation"
 
     @property
     def options(self):

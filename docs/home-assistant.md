@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-beta.13. Install the matching beta companion and firmware (ESPHome package `ref: v1.0.0-beta.13` once published) to test MDI sensor symbols and expanded text formatting. Older firmware remains usable with fallback rendering. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
+This guide covers v1.0.0-beta.14. Install the beta.14 companion with beta.13 firmware (ESPHome package `ref: v1.0.0-beta.13`) for MDI sensor symbols and expanded text formatting; no firmware update is required for language support. Older firmware remains usable with fallback rendering. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -22,6 +22,16 @@ You now have two device pages:
 | OrbDeck companion | Select/activate scenes, assign rotations, return to clock and target notifications |
 
 The companion reuses the native ESPHome connection. No MQTT broker, additional encryption key or mandatory cloud service is needed.
+
+## Language
+
+1. Open your Home Assistant user profile (your name in the sidebar).
+2. Select English, German, French, Spanish, Italian, Dutch or Polish as your language.
+3. Open OrbDeck Designer. It follows the profile language; unsupported languages use English. If an update is not visible yet, reopen the panel or refresh the browser.
+
+The Designer translates its tabs, controls, widget names, help, templates, and common feedback and validation messages. Native HA configuration and companion actions use HA translations; existing user-defined entity names and raw device states are not changed. Native ESPHome controls, fixed firmware labels and technical errors without a translation remain unchanged. The Date widget’s automatic weekday/month language follows the HA system language, not an individual user profile. The existing explicit English and German choices remain compatible with older scene files. Physical labels use the limited display glyph set. Scene names, entity references, API settings and portable files are unchanged when you switch language.
+
+The initial translations are available for practical testing and community review.
 
 ## Create widget scenes
 
@@ -173,7 +183,7 @@ This feature is available from v1.0.0-beta.1, not in published v0.6.1. It is an 
 6. In **Data Sources**, re-enter the HTTP headers for each imported protected API source marked as requiring them. Choose **Replace / add headers** and save; if the source genuinely needs no headers, explicitly choose **Clear headers**. Protected imported sources do not poll until then. Check public API URLs before confirming import: new public sources may start polling automatically.
 7. Check the imported scenes and rotations. Device assignments can change only for the selected targets; an affected previously enabled rotation restarts with a valid changed playlist, or waits for the device to reconnect. Imports do not activate a scene or start a previously disabled rotation.
 
-The file intentionally excludes stored HTTP headers, live API values, ESPHome Wi-Fi/API/OTA secrets, clock and hardware preferences, device connections, current scene/rotation activation, and notifications. Use a standard Home Assistant backup and the ESPHome device configuration to restore those other persistent settings. The portable file is not encrypted and may include private entity IDs, URLs, source names, scene text and expected condition values. Never put credentials into an API URL or a condition; review files before sharing. Unconditional configuration files use version 1, original simple conditions use version 2 (beta.4 or later), and extended range or attribute conditions use version 3 (beta.5 or later). Countdown widgets require configuration version 4 (beta.7 or later) and single-scene version 2. Non-default text formatting requires configuration version 5 (beta.11) and scene version 3; MDI selections require configuration version 6 (beta.13) and scene version 4. Versions 1–6 can be imported in beta.13; the export chooses the oldest compatible format. Dynamic thresholds and countdown entities are included in entity remapping; fixed targets need no mapping. Remove incompatible countdown widgets, text formatting and MDI selections, or restore a matching backup before downgrading. For a single scene, keep using **Export scene / Import scene** in Scenes.
+The file intentionally excludes stored HTTP headers, live API values, ESPHome Wi-Fi/API/OTA secrets, clock and hardware preferences, device connections, current scene/rotation activation, and notifications. Use a standard Home Assistant backup and the ESPHome device configuration to restore those other persistent settings. The portable file is not encrypted and may include private entity IDs, URLs, source names, scene text and expected condition values. Never put credentials into an API URL or a condition; review files before sharing. Unconditional configuration files use version 1, original simple conditions use version 2 (beta.4 or later), and extended range or attribute conditions use version 3 (beta.5 or later). Countdown widgets require configuration version 4 (beta.7 or later) and single-scene version 2. Non-default text formatting requires configuration version 5 (beta.11) and scene version 3; MDI selections require configuration version 6 (beta.13) and scene version 4. Versions 1–6 can be imported in beta.14; the export chooses the oldest compatible format. Dynamic thresholds and countdown entities are included in entity remapping; fixed targets need no mapping. Remove incompatible countdown widgets, text formatting and MDI selections, or restore a matching backup before downgrading. For a single scene, keep using **Export scene / Import scene** in Scenes.
 
 **Before upgrading the companion:** create a Home Assistant backup. Existing API source definitions are migrated to the private shared catalog; the old API store is retained as a recovery snapshot but will no longer be updated. Do not downgrade to an older companion expecting it to see later changes. If an import reports an unverified storage write, restart HA and inspect the saved configuration before retrying.
 

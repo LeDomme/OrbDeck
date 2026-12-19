@@ -1,0 +1,606 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Seleziona OrbDeck",
+        "description": "Scegli un OrbDeck connesso tramite il prefisso azioni ESPHome registrato.",
+        "data": {
+          "prefix": "Dispositivo ESPHome"
+        }
+      }
+    },
+    "abort": {
+      "no_devices": "Nessuna azione OrbDeck compatibile trovata. Connetti il dispositivo ESPHome e installa firmware aggiornato.",
+      "already_configured": "Questo OrbDeck è già configurato."
+    },
+    "error": {
+      "no_devices": "Il dispositivo non è più disponibile."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Gestione scene",
+        "description": "Crea e gestisci scene widget con nome per OrbDeck.",
+        "menu_options": {
+          "edit": "Modifica scena",
+          "new": "Nuova scena",
+          "duplicate": "Duplica scena",
+          "delete": "Elimina scena",
+          "rotation": "Configura rotazione scene"
+        }
+      },
+      "layout": {
+        "title": "Configura scena",
+        "description": "Espandi gli orb da modificare. I cinque vengono salvati insieme come scena.",
+        "sections": {
+          "orb_1": {
+            "name": "Orb 1",
+            "data": {
+              "kind": "Tipo widget",
+              "icon": "Simbolo",
+              "mdi_icon": "Icona Material Design (MDI)",
+              "date_language": "Lingua del giorno della settimana",
+              "clock_timezone": "Fuso orario (local o nome IANA)",
+              "clock_seconds": "Mostra lancetta secondi",
+              "weather_period": "Periodo meteo",
+              "entity_id": "Entità Home Assistant",
+              "label": "Etichetta / testo statico (max 10 / 32 caratteri)",
+              "unit": "Unità personalizzata (max 7 caratteri)",
+              "color": "Colore d'accento",
+              "decimals": "Decimali",
+              "minimum": "Minimo",
+              "maximum": "Massimo",
+              "graph_minutes": "Storico grafico (minuti)",
+              "graph_auto_scale": "Scala grafico automaticamente",
+              "threshold_rules": "Soglie colore (fino a 10)",
+              "status_rules": "Mappature stati (fino a 10)",
+              "empty_mode": "Display disattivato",
+              "empty_text": "Testo personalizzato (max 8 caratteri)",
+              "date_view": "Vista data",
+              "calendar_view": "Vista calendario",
+              "calendar_period": "Periodo del calendario",
+              "countdown_source": "Fonte conto alla rovescia",
+              "countdown_target": "Data/ora obiettivo (ISO, scostamento facoltativo)",
+              "countdown_unit": "Unità durata rimanente",
+              "text_alignment": "Allineamento testo",
+              "text_size": "Dimensione testo",
+              "text_max_lines": "Limite righe",
+              "marquee_mode": "Modalità scorrimento",
+              "marquee_speed": "Velocità scorrimento"
+            },
+            "data_description": {
+              "threshold_rules": "Aggiungi o rimuovi regole. Prevale la soglia corrispondente più alta; sotto tutte le soglie vale il colore d'accento.",
+              "status_rules": "Associa stati HA grezzi a testo e colore. Gli altri usano valore normale e colore d'accento.",
+              "empty_mode": "Richiede firmware aggiornato. Il nero oscura i pixel, non la retroilluminazione.",
+              "empty_text": "Usato solo in modalità testo personalizzato."
+            }
+          },
+          "orb_2": {
+            "name": "Orb 2",
+            "data": {
+              "kind": "Tipo widget",
+              "icon": "Simbolo",
+              "mdi_icon": "Icona Material Design (MDI)",
+              "date_language": "Lingua del giorno della settimana",
+              "clock_timezone": "Fuso orario (local o nome IANA)",
+              "clock_seconds": "Mostra lancetta secondi",
+              "weather_period": "Periodo meteo",
+              "entity_id": "Entità Home Assistant",
+              "label": "Etichetta / testo statico (max 10 / 32 caratteri)",
+              "unit": "Unità personalizzata (max 7 caratteri)",
+              "color": "Colore d'accento",
+              "decimals": "Decimali",
+              "minimum": "Minimo",
+              "maximum": "Massimo",
+              "graph_minutes": "Storico grafico (minuti)",
+              "graph_auto_scale": "Scala grafico automaticamente",
+              "threshold_rules": "Soglie colore (fino a 10)",
+              "status_rules": "Mappature stati (fino a 10)",
+              "empty_mode": "Display disattivato",
+              "empty_text": "Testo personalizzato (max 8 caratteri)",
+              "date_view": "Vista data",
+              "calendar_view": "Vista calendario",
+              "calendar_period": "Periodo del calendario",
+              "countdown_source": "Fonte conto alla rovescia",
+              "countdown_target": "Data/ora obiettivo (ISO, scostamento facoltativo)",
+              "countdown_unit": "Unità durata rimanente",
+              "text_alignment": "Allineamento testo",
+              "text_size": "Dimensione testo",
+              "text_max_lines": "Limite righe",
+              "marquee_mode": "Modalità scorrimento",
+              "marquee_speed": "Velocità scorrimento"
+            },
+            "data_description": {
+              "threshold_rules": "Aggiungi o rimuovi regole. Prevale la soglia corrispondente più alta; sotto tutte le soglie vale il colore d'accento.",
+              "status_rules": "Associa stati HA grezzi a testo e colore. Gli altri usano valore normale e colore d'accento.",
+              "empty_mode": "Richiede firmware aggiornato. Il nero oscura i pixel, non la retroilluminazione.",
+              "empty_text": "Usato solo in modalità testo personalizzato."
+            }
+          },
+          "orb_3": {
+            "name": "Orb 3",
+            "data": {
+              "kind": "Tipo widget",
+              "icon": "Simbolo",
+              "mdi_icon": "Icona Material Design (MDI)",
+              "date_language": "Lingua del giorno della settimana",
+              "clock_timezone": "Fuso orario (local o nome IANA)",
+              "clock_seconds": "Mostra lancetta secondi",
+              "weather_period": "Periodo meteo",
+              "entity_id": "Entità Home Assistant",
+              "label": "Etichetta / testo statico (max 10 / 32 caratteri)",
+              "unit": "Unità personalizzata (max 7 caratteri)",
+              "color": "Colore d'accento",
+              "decimals": "Decimali",
+              "minimum": "Minimo",
+              "maximum": "Massimo",
+              "graph_minutes": "Storico grafico (minuti)",
+              "graph_auto_scale": "Scala grafico automaticamente",
+              "threshold_rules": "Soglie colore (fino a 10)",
+              "status_rules": "Mappature stati (fino a 10)",
+              "empty_mode": "Display disattivato",
+              "empty_text": "Testo personalizzato (max 8 caratteri)",
+              "date_view": "Vista data",
+              "calendar_view": "Vista calendario",
+              "calendar_period": "Periodo del calendario",
+              "countdown_source": "Fonte conto alla rovescia",
+              "countdown_target": "Data/ora obiettivo (ISO, scostamento facoltativo)",
+              "countdown_unit": "Unità durata rimanente",
+              "text_alignment": "Allineamento testo",
+              "text_size": "Dimensione testo",
+              "text_max_lines": "Limite righe",
+              "marquee_mode": "Modalità scorrimento",
+              "marquee_speed": "Velocità scorrimento"
+            },
+            "data_description": {
+              "threshold_rules": "Aggiungi o rimuovi regole. Prevale la soglia corrispondente più alta; sotto tutte le soglie vale il colore d'accento.",
+              "status_rules": "Associa stati HA grezzi a testo e colore. Gli altri usano valore normale e colore d'accento.",
+              "empty_mode": "Richiede firmware aggiornato. Il nero oscura i pixel, non la retroilluminazione.",
+              "empty_text": "Usato solo in modalità testo personalizzato."
+            }
+          },
+          "orb_4": {
+            "name": "Orb 4",
+            "data": {
+              "kind": "Tipo widget",
+              "icon": "Simbolo",
+              "mdi_icon": "Icona Material Design (MDI)",
+              "date_language": "Lingua del giorno della settimana",
+              "clock_timezone": "Fuso orario (local o nome IANA)",
+              "clock_seconds": "Mostra lancetta secondi",
+              "weather_period": "Periodo meteo",
+              "entity_id": "Entità Home Assistant",
+              "label": "Etichetta / testo statico (max 10 / 32 caratteri)",
+              "unit": "Unità personalizzata (max 7 caratteri)",
+              "color": "Colore d'accento",
+              "decimals": "Decimali",
+              "minimum": "Minimo",
+              "maximum": "Massimo",
+              "graph_minutes": "Storico grafico (minuti)",
+              "graph_auto_scale": "Scala grafico automaticamente",
+              "threshold_rules": "Soglie colore (fino a 10)",
+              "status_rules": "Mappature stati (fino a 10)",
+              "empty_mode": "Display disattivato",
+              "empty_text": "Testo personalizzato (max 8 caratteri)",
+              "date_view": "Vista data",
+              "calendar_view": "Vista calendario",
+              "calendar_period": "Periodo del calendario",
+              "countdown_source": "Fonte conto alla rovescia",
+              "countdown_target": "Data/ora obiettivo (ISO, scostamento facoltativo)",
+              "countdown_unit": "Unità durata rimanente",
+              "text_alignment": "Allineamento testo",
+              "text_size": "Dimensione testo",
+              "text_max_lines": "Limite righe",
+              "marquee_mode": "Modalità scorrimento",
+              "marquee_speed": "Velocità scorrimento"
+            },
+            "data_description": {
+              "threshold_rules": "Aggiungi o rimuovi regole. Prevale la soglia corrispondente più alta; sotto tutte le soglie vale il colore d'accento.",
+              "status_rules": "Associa stati HA grezzi a testo e colore. Gli altri usano valore normale e colore d'accento.",
+              "empty_mode": "Richiede firmware aggiornato. Il nero oscura i pixel, non la retroilluminazione.",
+              "empty_text": "Usato solo in modalità testo personalizzato."
+            }
+          },
+          "orb_5": {
+            "name": "Orb 5",
+            "data": {
+              "kind": "Tipo widget",
+              "icon": "Simbolo",
+              "mdi_icon": "Icona Material Design (MDI)",
+              "date_language": "Lingua del giorno della settimana",
+              "clock_timezone": "Fuso orario (local o nome IANA)",
+              "clock_seconds": "Mostra lancetta secondi",
+              "weather_period": "Periodo meteo",
+              "entity_id": "Entità Home Assistant",
+              "label": "Etichetta / testo statico (max 10 / 32 caratteri)",
+              "unit": "Unità personalizzata (max 7 caratteri)",
+              "color": "Colore d'accento",
+              "decimals": "Decimali",
+              "minimum": "Minimo",
+              "maximum": "Massimo",
+              "graph_minutes": "Storico grafico (minuti)",
+              "graph_auto_scale": "Scala grafico automaticamente",
+              "threshold_rules": "Soglie colore (fino a 10)",
+              "status_rules": "Mappature stati (fino a 10)",
+              "empty_mode": "Display disattivato",
+              "empty_text": "Testo personalizzato (max 8 caratteri)",
+              "date_view": "Vista data",
+              "calendar_view": "Vista calendario",
+              "calendar_period": "Periodo del calendario",
+              "countdown_source": "Fonte conto alla rovescia",
+              "countdown_target": "Data/ora obiettivo (ISO, scostamento facoltativo)",
+              "countdown_unit": "Unità durata rimanente",
+              "text_alignment": "Allineamento testo",
+              "text_size": "Dimensione testo",
+              "text_max_lines": "Limite righe",
+              "marquee_mode": "Modalità scorrimento",
+              "marquee_speed": "Velocità scorrimento"
+            },
+            "data_description": {
+              "threshold_rules": "Aggiungi o rimuovi regole. Prevale la soglia corrispondente più alta; sotto tutte le soglie vale il colore d'accento.",
+              "status_rules": "Associa stati HA grezzi a testo e colore. Gli altri usano valore normale e colore d'accento.",
+              "empty_mode": "Richiede firmware aggiornato. Il nero oscura i pixel, non la retroilluminazione.",
+              "empty_text": "Usato solo in modalità testo personalizzato."
+            }
+          }
+        },
+        "data": {
+          "name": "Nome scena"
+        }
+      },
+      "edit": {
+        "title": "Modifica scena",
+        "data": {
+          "scene_id": "Scena"
+        }
+      },
+      "duplicate": {
+        "title": "Duplica scena",
+        "data": {
+          "scene_id": "Scena"
+        }
+      },
+      "delete": {
+        "title": "Elimina scena",
+        "data": {
+          "scene_id": "Scena"
+        }
+      },
+      "confirm_delete": {
+        "title": "Elimina scena",
+        "description": "Eliminare definitivamente la scena condivisa {name} per tutti gli OrbDeck? I passaggi interessati saranno saltati.",
+        "data": {
+          "confirm": "Conferma eliminazione"
+        }
+      },
+      "rotation": {
+        "title": "Rotazione scene",
+        "description": "Crea una sequenza di orologio e scene widget. Trascina per riordinare. Ogni passaggio ha una durata. Minimo due, massimo 40.",
+        "data": {
+          "steps": "Playlist"
+        }
+      }
+    },
+    "error": {
+      "entity_required": "Seleziona un'entità.",
+      "invalid_weather_entity": "Seleziona un'entità meteo.",
+      "invalid_weather_period": "Seleziona un periodo meteo valido.",
+      "invalid_date_language": "Seleziona una lingua dei giorni valida.",
+      "invalid_analog_settings": "Scegli un fuso IANA valido o local.",
+      "invalid_calendar_entity": "Seleziona un'entità calendario.",
+      "invalid_calendar_label": "L'etichetta deve contenere al massimo 10 caratteri.",
+      "invalid_widget_icon": "Seleziona un simbolo OrbDeck o un'icona MDI della libreria inclusa (7.4.47).",
+      "invalid_entity_id": "Seleziona un'entità valida.",
+      "invalid_widget_text": "Etichetta fino a 10 caratteri, unità fino a 7.",
+      "invalid_graph_settings": "Seleziona periodo storico e impostazione scala validi.",
+      "invalid_range": "Il massimo deve essere maggiore del minimo; entrambi finiti.",
+      "invalid_spanning_scene": "I widget Multi-Orb richiedono impostazioni identiche sui cinque orb. Usa il designer visuale.",
+      "invalid_multi_text": "Inserisci 1–32 caratteri di testo statico o scegli un'entità.",
+      "invalid_thresholds": "La soglia deve essere finita.",
+      "invalid_status_states": "Gli stati devono essere distinti e non vuoti.",
+      "reserved_status": "unknown e unavailable sono riservati ai dati mancanti.",
+      "duplicate_threshold": "Ogni soglia deve essere univoca.",
+      "too_many_rules": "Massimo dieci regole per orb.",
+      "invalid_rule": "Regola o colore non valido.",
+      "invalid_decimals": "I decimali devono essere un intero da 0 a 4.",
+      "invalid_scene_name": "Il nome deve contenere da 1 a 40 caratteri.",
+      "duplicate_scene_name": "Questo nome scena esiste già.",
+      "rotation_limit": "Massimo 40 passaggi.",
+      "invalid_rotation_scene": "Questa scena non è disponibile.",
+      "invalid_rotation_duration": "La durata deve essere un intero da 5 a 3600 secondi.",
+      "invalid_empty_display": "Scegli una modalità valida e 1–8 caratteri di testo personalizzato.",
+      "invalid_color": "Colore RGB non valido.",
+      "invalid_calendar_view": "Vista o periodo calendario non valido.",
+      "invalid_countdown_settings": "Impostazioni conto alla rovescia non valide.",
+      "invalid_countdown_target": "Inserisci data e ora obiettivo ISO valide.",
+      "invalid_countdown_entity": "Seleziona un'entità valida per la fonte del conto alla rovescia.",
+      "invalid_text_format": "Formattazione testo non valida."
+    },
+    "abort": {
+      "scene_limit": "Massimo 100 scene nella libreria condivisa.",
+      "last_scene": "L'ultima scena non può essere eliminata.",
+      "delete_cancelled": "Eliminazione annullata.",
+      "catalog_conflict": "La libreria condivisa è cambiata. Riapri la configurazione prima di salvare."
+    }
+  },
+  "selector": {
+    "widget_icon": {
+      "options": {
+        "none": "Nessuno",
+        "temperature": "Temperatura",
+        "humidity": "Umidità",
+        "power": "Potenza",
+        "battery": "Batteria",
+        "wifi": "Wi-Fi",
+        "computer": "Computer",
+        "server": "Server",
+        "printer": "Stampante 3D",
+        "fan": "Ventilatore",
+        "light": "Luce",
+        "water": "Acqua",
+        "air": "Qualità dell'aria",
+        "mdi": "Icona Material Design (MDI)"
+      }
+    },
+    "date_language": {
+      "options": {
+        "auto": "Lingua di Home Assistant",
+        "en": "Inglese",
+        "de": "Tedesco"
+      }
+    },
+    "weather_period": {
+      "options": {
+        "current": "Attuale",
+        "today": "Oggi",
+        "tomorrow": "Domani",
+        "day_after": "Dopodomani"
+      }
+    },
+    "kind": {
+      "options": {
+        "disabled": "Disattivato",
+        "sensor": "Sensore",
+        "gauge": "Indicatore",
+        "progress": "Avanzamento",
+        "status": "Stato",
+        "graph": "Grafico",
+        "weather": "Meteo",
+        "date": "Data",
+        "analog": "Orologio analogico",
+        "calendar": "Calendario",
+        "large": "Valore grande",
+        "span_progress": "Avanzamento Multi-Orb",
+        "span_text": "Testo Multi-Orb",
+        "span_value": "Valore Multi-Orb",
+        "span_graph": "Grafico Multi-Orb",
+        "text": "Testo",
+        "countdown": "Conto alla rovescia"
+      }
+    },
+    "color": {
+      "options": {
+        "teal": "Turchese",
+        "green": "Verde",
+        "amber": "Ambra",
+        "red": "Rosso",
+        "blue": "Blu",
+        "white": "Bianco"
+      }
+    },
+    "threshold_rule": {
+      "fields": {
+        "threshold": {
+          "name": "Soglia (uguale o superiore)"
+        },
+        "color": {
+          "name": "Colore"
+        }
+      }
+    },
+    "status_rule": {
+      "fields": {
+        "state": {
+          "name": "Stato HA grezzo"
+        },
+        "text": {
+          "name": "Testo visualizzato (max 8 caratteri)"
+        },
+        "color": {
+          "name": "Colore"
+        }
+      }
+    },
+    "rotation_step": {
+      "fields": {
+        "scene_id": {
+          "name": "Scena"
+        },
+        "duration": {
+          "name": "Durata visualizzazione"
+        }
+      }
+    },
+    "empty_mode": {
+      "options": {
+        "no_data": "NO DATA",
+        "blank": "Schermo nero",
+        "disabled": "DISABLED",
+        "custom": "Testo personalizzato"
+      }
+    },
+    "date_view": {
+      "options": {
+        "full": "Data completa",
+        "month": "Panoramica mese"
+      }
+    },
+    "calendar_view": {
+      "options": {
+        "next": "Prossimo evento",
+        "countdown": "Conto alla rovescia",
+        "agenda": "Agenda",
+        "count": "Numero eventi"
+      }
+    },
+    "calendar_period": {
+      "options": {
+        "today": "Oggi",
+        "tomorrow": "Domani",
+        "week": "Prossimi 7 giorni"
+      }
+    },
+    "countdown_source": {
+      "options": {
+        "timer": "Timer Home Assistant",
+        "timestamp": "Entità timestamp",
+        "target": "Data/ora obiettivo fissa",
+        "duration": "Entità durata rimanente"
+      }
+    },
+    "countdown_unit": {
+      "options": {
+        "seconds": "Secondi",
+        "minutes": "Minuti",
+        "hours": "Ore",
+        "days": "Giorni"
+      }
+    },
+    "text_alignment": {
+      "options": {
+        "center": "Centrato",
+        "left": "Sinistra",
+        "right": "Destra"
+      }
+    },
+    "text_size": {
+      "options": {
+        "auto": "Auto (dimensione massima)",
+        "medium": "Medio",
+        "small": "Piccolo"
+      }
+    },
+    "text_max_lines": {
+      "options": {
+        "1": "Una riga",
+        "2": "Fino a 2 righe",
+        "3": "Fino a 3 righe",
+        "4": "Fino a 4 righe"
+      }
+    },
+    "marquee_mode": {
+      "options": {
+        "auto": "Automatico (testo lungo)",
+        "always": "Scorri sempre",
+        "off": "Disattivato (primi cinque caratteri)"
+      }
+    },
+    "marquee_speed": {
+      "options": {
+        "slow": "Lento (1 carattere/s)",
+        "normal": "Normale (2 caratteri/s)",
+        "fast": "Veloce (4 caratteri/s)"
+      }
+    },
+    "notification_content": {
+      "options": {
+        "text": "Messaggio di testo",
+        "scene": "Scena widget"
+      }
+    },
+    "notification_priority": {
+      "options": {
+        "low": "Bassa",
+        "normal": "Normale",
+        "high": "Alta",
+        "critical": "Critica"
+      }
+    }
+  },
+  "services": {
+    "show_notification": {
+      "name": "Mostra notifica",
+      "description": "Mostra temporaneamente un messaggio o scena OrbDeck salvata senza cambiare selezione o rotazione normale.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo di destinazione",
+          "description": "Scegli un dispositivo OrbDeck dell'integrazione."
+        },
+        "notification_id": {
+          "name": "ID notifica",
+          "description": "1–64 lettere, cifre, punti, trattini bassi o trattini. Riusa l'ID per sostituire."
+        },
+        "content_type": {
+          "name": "Tipo contenuto"
+        },
+        "message": {
+          "name": "Messaggio",
+          "description": "Solo testo. 1–32 caratteri; oltre cinque scorrono automaticamente. Supporta modelli Home Assistant (Jinja2) in YAML."
+        },
+        "scene": {
+          "name": "Scena widget",
+          "description": "Solo scena. Seleziona un layout salvato."
+        },
+        "color": {
+          "name": "Colore testo",
+          "description": "Solo testo; ambra predefinito."
+        },
+        "duration": {
+          "name": "Durata",
+          "description": "Secondi dalla creazione; 0 fino alla rimozione (o riavvio HA)."
+        },
+        "priority": {
+          "name": "Priorità"
+        }
+      }
+    },
+    "dismiss_notification": {
+      "name": "Rimuovi notifica",
+      "description": "Rimuovi una notifica tramite ID sull'OrbDeck scelto.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo di destinazione",
+          "description": "Scegli un dispositivo OrbDeck dell'integrazione."
+        },
+        "notification_id": {
+          "name": "ID notifica",
+          "description": "1–64 lettere, cifre, punti, trattini bassi o trattini. Riusa l'ID per sostituire."
+        }
+      }
+    },
+    "dismiss_all_notifications": {
+      "name": "Rimuovi tutte le notifiche",
+      "description": "Rimuovi tutte le notifiche sull'OrbDeck scelto; mantieni rotazione e selezione normali.",
+      "fields": {
+        "device_id": {
+          "name": "Dispositivo di destinazione",
+          "description": "Scegli un dispositivo OrbDeck dell'integrazione."
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "widget_scene": {
+        "name": "Scena widget"
+      },
+      "rotation": {
+        "name": "Rotazione"
+      }
+    },
+    "switch": {
+      "scene_rotation": {
+        "name": "Rotazione scene"
+      }
+    },
+    "button": {
+      "return_to_clock": {
+        "name": "Torna all'orologio"
+      },
+      "activate_scene": {
+        "name": "Attiva scena"
+      }
+    }
+  }
+}

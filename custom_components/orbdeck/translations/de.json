@@ -3,15 +3,15 @@
     "step": {
       "user": {
         "title": "OrbDeck auswählen",
-        "description": "Wähle ein verbundenes OrbDeck anhand seiner registrierten ESPHome-Aktionen.",
+        "description": "Wähle einen verbundenen OrbDeck anhand seines registrierten ESPHome-Aktionspräfixes.",
         "data": {
           "prefix": "ESPHome-Gerät"
         }
       }
     },
     "abort": {
-      "no_devices": "Keine kompatiblen OrbDeck-Aktionen gefunden. Verbinde das ESPHome-Gerät und installiere die aktuelle Firmware.",
-      "already_configured": "Dieses OrbDeck ist bereits eingerichtet."
+      "no_devices": "Keine kompatiblen OrbDeck-Aktionen gefunden. Verbinde das ESPHome-Gerät und installiere aktuelle Firmware.",
+      "already_configured": "Dieser OrbDeck ist bereits konfiguriert."
     },
     "error": {
       "no_devices": "Das Gerät ist nicht mehr verfügbar."
@@ -21,7 +21,7 @@
     "step": {
       "init": {
         "title": "Szenenverwaltung",
-        "description": "Erstelle und verwalte benannte Widget-Szenen für dein OrbDeck.",
+        "description": "Erstelle und verwalte benannte Widget-Szenen für deinen OrbDeck.",
         "menu_options": {
           "edit": "Szene bearbeiten",
           "new": "Neue Szene",
@@ -32,48 +32,48 @@
       },
       "layout": {
         "title": "Szene konfigurieren",
-        "description": "Öffne die Orbs, die du bearbeiten möchtest. Alle fünf Orbs werden gemeinsam als Szene gespeichert.",
+        "description": "Klappe die Orbs auf, die du bearbeiten möchtest. Alle fünf werden gemeinsam als Szene gespeichert.",
         "sections": {
           "orb_1": {
             "name": "Orb 1",
             "data": {
               "kind": "Widget-Typ",
               "icon": "Symbol",
-              "mdi_icon": "Material Design Icon (MDI)",
-              "date_language": "Sprache des Wochentags",
+              "mdi_icon": "Material-Design-Symbol (MDI)",
+              "date_language": "Wochentagssprache",
               "clock_timezone": "Zeitzone (local oder IANA-Name)",
               "clock_seconds": "Sekundenzeiger anzeigen",
               "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
               "label": "Beschriftung / statischer Text (max. 10 / 32 Zeichen)",
-              "unit": "Einheit überschreiben (max. 7 Zeichen)",
+              "unit": "Eigene Einheit (max. 7 Zeichen)",
               "color": "Akzentfarbe",
               "decimals": "Nachkommastellen",
               "minimum": "Minimum",
               "maximum": "Maximum",
-              "graph_minutes": "Graph-Zeitraum (Minuten)",
-              "graph_auto_scale": "Graph automatisch skalieren",
-              "threshold_rules": "Farbgrenzwerte (bis zu 10)",
-              "status_rules": "Statusregeln (bis zu 10)",
-              "empty_mode": "Anzeige bei deaktiviertem Orb",
+              "graph_minutes": "Diagrammverlauf (Minuten)",
+              "graph_auto_scale": "Diagramm automatisch skalieren",
+              "threshold_rules": "Farbschwellen (bis zu 10)",
+              "status_rules": "Zustandszuordnungen (bis zu 10)",
+              "empty_mode": "Deaktivierte Anzeige",
               "empty_text": "Eigener Text (max. 8 Zeichen)",
               "date_view": "Datumsansicht",
               "calendar_view": "Kalenderansicht",
-              "calendar_period": "Zeitraum",
+              "calendar_period": "Kalenderzeitraum",
               "countdown_source": "Countdown-Quelle",
-              "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
-              "countdown_unit": "Zeiteinheit der Restdauer",
+              "countdown_target": "Zieldatum/Uhrzeit (ISO, optionaler Versatz)",
+              "countdown_unit": "Einheit der Restdauer",
               "text_alignment": "Textausrichtung",
-              "text_size": "Schriftgröße",
-              "text_max_lines": "Zeilenbegrenzung",
-              "marquee_mode": "Lauftextmodus",
-              "marquee_speed": "Lauftextgeschwindigkeit"
+              "text_size": "Textgröße",
+              "text_max_lines": "Zeilenlimit",
+              "marquee_mode": "Scrollmodus",
+              "marquee_speed": "Scrollgeschwindigkeit"
             },
             "data_description": {
-              "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
-              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe.",
-              "empty_mode": "Benötigt aktuelle Firmware. Schwarz blendet die Pixel aus, nicht die Hintergrundbeleuchtung.",
-              "empty_text": "Nur bei eigener Textanzeige."
+              "threshold_rules": "Regeln hinzufügen oder entfernen. Die höchste passende Schwelle gewinnt; darunter gilt die Akzentfarbe.",
+              "status_rules": "Ordne rohen HA-Zuständen Text und Farbe zu. Andere Zustände verwenden normalen Wert und Akzentfarbe.",
+              "empty_mode": "Erfordert aktuelle Firmware. Schwarz blendet Pixel aus, nicht die Beleuchtung.",
+              "empty_text": "Nur im Modus Eigener Text verwendet."
             }
           },
           "orb_2": {
@@ -81,41 +81,41 @@
             "data": {
               "kind": "Widget-Typ",
               "icon": "Symbol",
-              "mdi_icon": "Material Design Icon (MDI)",
-              "date_language": "Sprache des Wochentags",
+              "mdi_icon": "Material-Design-Symbol (MDI)",
+              "date_language": "Wochentagssprache",
               "clock_timezone": "Zeitzone (local oder IANA-Name)",
               "clock_seconds": "Sekundenzeiger anzeigen",
               "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
               "label": "Beschriftung / statischer Text (max. 10 / 32 Zeichen)",
-              "unit": "Einheit überschreiben (max. 7 Zeichen)",
+              "unit": "Eigene Einheit (max. 7 Zeichen)",
               "color": "Akzentfarbe",
               "decimals": "Nachkommastellen",
               "minimum": "Minimum",
               "maximum": "Maximum",
-              "graph_minutes": "Graph-Zeitraum (Minuten)",
-              "graph_auto_scale": "Graph automatisch skalieren",
-              "threshold_rules": "Farbgrenzwerte (bis zu 10)",
-              "status_rules": "Statusregeln (bis zu 10)",
-              "empty_mode": "Anzeige bei deaktiviertem Orb",
+              "graph_minutes": "Diagrammverlauf (Minuten)",
+              "graph_auto_scale": "Diagramm automatisch skalieren",
+              "threshold_rules": "Farbschwellen (bis zu 10)",
+              "status_rules": "Zustandszuordnungen (bis zu 10)",
+              "empty_mode": "Deaktivierte Anzeige",
               "empty_text": "Eigener Text (max. 8 Zeichen)",
               "date_view": "Datumsansicht",
               "calendar_view": "Kalenderansicht",
-              "calendar_period": "Zeitraum",
+              "calendar_period": "Kalenderzeitraum",
               "countdown_source": "Countdown-Quelle",
-              "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
-              "countdown_unit": "Zeiteinheit der Restdauer",
+              "countdown_target": "Zieldatum/Uhrzeit (ISO, optionaler Versatz)",
+              "countdown_unit": "Einheit der Restdauer",
               "text_alignment": "Textausrichtung",
-              "text_size": "Schriftgröße",
-              "text_max_lines": "Zeilenbegrenzung",
-              "marquee_mode": "Lauftextmodus",
-              "marquee_speed": "Lauftextgeschwindigkeit"
+              "text_size": "Textgröße",
+              "text_max_lines": "Zeilenlimit",
+              "marquee_mode": "Scrollmodus",
+              "marquee_speed": "Scrollgeschwindigkeit"
             },
             "data_description": {
-              "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
-              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe.",
-              "empty_mode": "Benötigt aktuelle Firmware. Schwarz blendet die Pixel aus, nicht die Hintergrundbeleuchtung.",
-              "empty_text": "Nur bei eigener Textanzeige."
+              "threshold_rules": "Regeln hinzufügen oder entfernen. Die höchste passende Schwelle gewinnt; darunter gilt die Akzentfarbe.",
+              "status_rules": "Ordne rohen HA-Zuständen Text und Farbe zu. Andere Zustände verwenden normalen Wert und Akzentfarbe.",
+              "empty_mode": "Erfordert aktuelle Firmware. Schwarz blendet Pixel aus, nicht die Beleuchtung.",
+              "empty_text": "Nur im Modus Eigener Text verwendet."
             }
           },
           "orb_3": {
@@ -123,41 +123,41 @@
             "data": {
               "kind": "Widget-Typ",
               "icon": "Symbol",
-              "mdi_icon": "Material Design Icon (MDI)",
-              "date_language": "Sprache des Wochentags",
+              "mdi_icon": "Material-Design-Symbol (MDI)",
+              "date_language": "Wochentagssprache",
               "clock_timezone": "Zeitzone (local oder IANA-Name)",
               "clock_seconds": "Sekundenzeiger anzeigen",
               "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
               "label": "Beschriftung / statischer Text (max. 10 / 32 Zeichen)",
-              "unit": "Einheit überschreiben (max. 7 Zeichen)",
+              "unit": "Eigene Einheit (max. 7 Zeichen)",
               "color": "Akzentfarbe",
               "decimals": "Nachkommastellen",
               "minimum": "Minimum",
               "maximum": "Maximum",
-              "graph_minutes": "Graph-Zeitraum (Minuten)",
-              "graph_auto_scale": "Graph automatisch skalieren",
-              "threshold_rules": "Farbgrenzwerte (bis zu 10)",
-              "status_rules": "Statusregeln (bis zu 10)",
-              "empty_mode": "Anzeige bei deaktiviertem Orb",
+              "graph_minutes": "Diagrammverlauf (Minuten)",
+              "graph_auto_scale": "Diagramm automatisch skalieren",
+              "threshold_rules": "Farbschwellen (bis zu 10)",
+              "status_rules": "Zustandszuordnungen (bis zu 10)",
+              "empty_mode": "Deaktivierte Anzeige",
               "empty_text": "Eigener Text (max. 8 Zeichen)",
               "date_view": "Datumsansicht",
               "calendar_view": "Kalenderansicht",
-              "calendar_period": "Zeitraum",
+              "calendar_period": "Kalenderzeitraum",
               "countdown_source": "Countdown-Quelle",
-              "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
-              "countdown_unit": "Zeiteinheit der Restdauer",
+              "countdown_target": "Zieldatum/Uhrzeit (ISO, optionaler Versatz)",
+              "countdown_unit": "Einheit der Restdauer",
               "text_alignment": "Textausrichtung",
-              "text_size": "Schriftgröße",
-              "text_max_lines": "Zeilenbegrenzung",
-              "marquee_mode": "Lauftextmodus",
-              "marquee_speed": "Lauftextgeschwindigkeit"
+              "text_size": "Textgröße",
+              "text_max_lines": "Zeilenlimit",
+              "marquee_mode": "Scrollmodus",
+              "marquee_speed": "Scrollgeschwindigkeit"
             },
             "data_description": {
-              "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
-              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe.",
-              "empty_mode": "Benötigt aktuelle Firmware. Schwarz blendet die Pixel aus, nicht die Hintergrundbeleuchtung.",
-              "empty_text": "Nur bei eigener Textanzeige."
+              "threshold_rules": "Regeln hinzufügen oder entfernen. Die höchste passende Schwelle gewinnt; darunter gilt die Akzentfarbe.",
+              "status_rules": "Ordne rohen HA-Zuständen Text und Farbe zu. Andere Zustände verwenden normalen Wert und Akzentfarbe.",
+              "empty_mode": "Erfordert aktuelle Firmware. Schwarz blendet Pixel aus, nicht die Beleuchtung.",
+              "empty_text": "Nur im Modus Eigener Text verwendet."
             }
           },
           "orb_4": {
@@ -165,41 +165,41 @@
             "data": {
               "kind": "Widget-Typ",
               "icon": "Symbol",
-              "mdi_icon": "Material Design Icon (MDI)",
-              "date_language": "Sprache des Wochentags",
+              "mdi_icon": "Material-Design-Symbol (MDI)",
+              "date_language": "Wochentagssprache",
               "clock_timezone": "Zeitzone (local oder IANA-Name)",
               "clock_seconds": "Sekundenzeiger anzeigen",
               "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
               "label": "Beschriftung / statischer Text (max. 10 / 32 Zeichen)",
-              "unit": "Einheit überschreiben (max. 7 Zeichen)",
+              "unit": "Eigene Einheit (max. 7 Zeichen)",
               "color": "Akzentfarbe",
               "decimals": "Nachkommastellen",
               "minimum": "Minimum",
               "maximum": "Maximum",
-              "graph_minutes": "Graph-Zeitraum (Minuten)",
-              "graph_auto_scale": "Graph automatisch skalieren",
-              "threshold_rules": "Farbgrenzwerte (bis zu 10)",
-              "status_rules": "Statusregeln (bis zu 10)",
-              "empty_mode": "Anzeige bei deaktiviertem Orb",
+              "graph_minutes": "Diagrammverlauf (Minuten)",
+              "graph_auto_scale": "Diagramm automatisch skalieren",
+              "threshold_rules": "Farbschwellen (bis zu 10)",
+              "status_rules": "Zustandszuordnungen (bis zu 10)",
+              "empty_mode": "Deaktivierte Anzeige",
               "empty_text": "Eigener Text (max. 8 Zeichen)",
               "date_view": "Datumsansicht",
               "calendar_view": "Kalenderansicht",
-              "calendar_period": "Zeitraum",
+              "calendar_period": "Kalenderzeitraum",
               "countdown_source": "Countdown-Quelle",
-              "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
-              "countdown_unit": "Zeiteinheit der Restdauer",
+              "countdown_target": "Zieldatum/Uhrzeit (ISO, optionaler Versatz)",
+              "countdown_unit": "Einheit der Restdauer",
               "text_alignment": "Textausrichtung",
-              "text_size": "Schriftgröße",
-              "text_max_lines": "Zeilenbegrenzung",
-              "marquee_mode": "Lauftextmodus",
-              "marquee_speed": "Lauftextgeschwindigkeit"
+              "text_size": "Textgröße",
+              "text_max_lines": "Zeilenlimit",
+              "marquee_mode": "Scrollmodus",
+              "marquee_speed": "Scrollgeschwindigkeit"
             },
             "data_description": {
-              "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
-              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe.",
-              "empty_mode": "Benötigt aktuelle Firmware. Schwarz blendet die Pixel aus, nicht die Hintergrundbeleuchtung.",
-              "empty_text": "Nur bei eigener Textanzeige."
+              "threshold_rules": "Regeln hinzufügen oder entfernen. Die höchste passende Schwelle gewinnt; darunter gilt die Akzentfarbe.",
+              "status_rules": "Ordne rohen HA-Zuständen Text und Farbe zu. Andere Zustände verwenden normalen Wert und Akzentfarbe.",
+              "empty_mode": "Erfordert aktuelle Firmware. Schwarz blendet Pixel aus, nicht die Beleuchtung.",
+              "empty_text": "Nur im Modus Eigener Text verwendet."
             }
           },
           "orb_5": {
@@ -207,41 +207,41 @@
             "data": {
               "kind": "Widget-Typ",
               "icon": "Symbol",
-              "mdi_icon": "Material Design Icon (MDI)",
-              "date_language": "Sprache des Wochentags",
+              "mdi_icon": "Material-Design-Symbol (MDI)",
+              "date_language": "Wochentagssprache",
               "clock_timezone": "Zeitzone (local oder IANA-Name)",
               "clock_seconds": "Sekundenzeiger anzeigen",
               "weather_period": "Wetterzeitraum",
               "entity_id": "Home-Assistant-Entität",
               "label": "Beschriftung / statischer Text (max. 10 / 32 Zeichen)",
-              "unit": "Einheit überschreiben (max. 7 Zeichen)",
+              "unit": "Eigene Einheit (max. 7 Zeichen)",
               "color": "Akzentfarbe",
               "decimals": "Nachkommastellen",
               "minimum": "Minimum",
               "maximum": "Maximum",
-              "graph_minutes": "Graph-Zeitraum (Minuten)",
-              "graph_auto_scale": "Graph automatisch skalieren",
-              "threshold_rules": "Farbgrenzwerte (bis zu 10)",
-              "status_rules": "Statusregeln (bis zu 10)",
-              "empty_mode": "Anzeige bei deaktiviertem Orb",
+              "graph_minutes": "Diagrammverlauf (Minuten)",
+              "graph_auto_scale": "Diagramm automatisch skalieren",
+              "threshold_rules": "Farbschwellen (bis zu 10)",
+              "status_rules": "Zustandszuordnungen (bis zu 10)",
+              "empty_mode": "Deaktivierte Anzeige",
               "empty_text": "Eigener Text (max. 8 Zeichen)",
               "date_view": "Datumsansicht",
               "calendar_view": "Kalenderansicht",
-              "calendar_period": "Zeitraum",
+              "calendar_period": "Kalenderzeitraum",
               "countdown_source": "Countdown-Quelle",
-              "countdown_target": "Zieldatum/-zeit (ISO, optionaler Offset)",
-              "countdown_unit": "Zeiteinheit der Restdauer",
+              "countdown_target": "Zieldatum/Uhrzeit (ISO, optionaler Versatz)",
+              "countdown_unit": "Einheit der Restdauer",
               "text_alignment": "Textausrichtung",
-              "text_size": "Schriftgröße",
-              "text_max_lines": "Zeilenbegrenzung",
-              "marquee_mode": "Lauftextmodus",
-              "marquee_speed": "Lauftextgeschwindigkeit"
+              "text_size": "Textgröße",
+              "text_max_lines": "Zeilenlimit",
+              "marquee_mode": "Scrollmodus",
+              "marquee_speed": "Scrollgeschwindigkeit"
             },
             "data_description": {
-              "threshold_rules": "Füge Regeln hinzu oder entferne sie. Der höchste passende Grenzwert gewinnt; darunter gilt die Akzentfarbe.",
-              "status_rules": "Ordne HA-Rohzuständen Text und Farbe zu. Andere Zustände verwenden den normalen Wert und die Akzentfarbe.",
-              "empty_mode": "Benötigt aktuelle Firmware. Schwarz blendet die Pixel aus, nicht die Hintergrundbeleuchtung.",
-              "empty_text": "Nur bei eigener Textanzeige."
+              "threshold_rules": "Regeln hinzufügen oder entfernen. Die höchste passende Schwelle gewinnt; darunter gilt die Akzentfarbe.",
+              "status_rules": "Ordne rohen HA-Zuständen Text und Farbe zu. Andere Zustände verwenden normalen Wert und Akzentfarbe.",
+              "empty_mode": "Erfordert aktuelle Firmware. Schwarz blendet Pixel aus, nicht die Beleuchtung.",
+              "empty_text": "Nur im Modus Eigener Text verwendet."
             }
           }
         },
@@ -269,70 +269,70 @@
       },
       "confirm_delete": {
         "title": "Szene löschen",
-        "description": "Gemeinsame Szene {name} für alle OrbDecks endgültig löschen? Zugehörige Rotationsschritte werden übersprungen.",
+        "description": "Gemeinsame Szene {name} dauerhaft für alle OrbDecks löschen? Betroffene Rotationsschritte werden übersprungen.",
         "data": {
           "confirm": "Löschen bestätigen"
         }
       },
       "rotation": {
         "title": "Szenenrotation",
-        "description": "Erstelle eine Reihenfolge aus Uhr und Widget-Szenen. Ziehe Einträge an die gewünschte Position. Jede Position hat eine eigene Dauer. Mindestens zwei Einträge sind zum Starten nötig; maximal 40.",
+        "description": "Erstelle eine Abfolge aus Uhr- und Widget-Szenen. Ziehe Elemente zum Umsortieren. Jeder Schritt hat eine Dauer. Mindestens zwei, höchstens 40 Schritte.",
         "data": {
-          "steps": "Reihenfolge"
+          "steps": "Playlist"
         }
       }
     },
     "error": {
-      "entity_required": "Wähle eine Entität aus.",
-      "invalid_weather_entity": "Wähle eine Wetterentität aus.",
+      "entity_required": "Wähle eine Entität.",
+      "invalid_weather_entity": "Wähle eine Wetterentität.",
       "invalid_weather_period": "Wähle einen gültigen Wetterzeitraum.",
-      "invalid_date_language": "Wähle eine gültige Sprache für den Wochentag.",
+      "invalid_date_language": "Wähle eine gültige Wochentagssprache.",
       "invalid_analog_settings": "Wähle eine gültige IANA-Zeitzone oder local.",
-      "invalid_calendar_entity": "Wähle eine Kalenderentität aus.",
-      "invalid_calendar_label": "Die Beschriftung darf höchstens 10 Zeichen enthalten.",
-      "invalid_widget_icon": "Wähle ein gültiges OrbDeck-Symbol oder ein MDI-Symbol aus der enthaltenen Bibliothek (7.4.47).",
+      "invalid_calendar_entity": "Wähle eine Kalenderentität.",
+      "invalid_calendar_label": "Die Beschriftung darf maximal 10 Zeichen enthalten.",
+      "invalid_widget_icon": "Wähle ein OrbDeck-Symbol oder ein MDI-Symbol aus der enthaltenen Bibliothek (7.4.47).",
       "invalid_entity_id": "Wähle eine gültige Entität.",
-      "invalid_widget_text": "Beschriftung maximal 10 Zeichen, Einheit maximal 7 Zeichen.",
-      "invalid_graph_settings": "Wähle einen gültigen Verlauf und eine gültige Skalierung.",
-      "invalid_range": "Maximum muss größer als Minimum sein; beide Werte müssen endlich sein.",
-      "invalid_spanning_scene": "Multi-Orb Widgets benötigen identische Einstellungen auf allen fünf Orbs. Verwende den visuellen Designer.",
-      "invalid_multi_text": "Gib einen statischen Text mit 1 bis 32 Zeichen ein oder wähle eine Entität.",
-      "invalid_thresholds": "Der Grenzwert muss endlich sein.",
+      "invalid_widget_text": "Beschriftung maximal 10 Zeichen, Einheit maximal 7.",
+      "invalid_graph_settings": "Wähle einen gültigen Verlaufszeitraum und eine gültige automatische Skalierung.",
+      "invalid_range": "Maximum muss größer als Minimum sein; beide müssen endlich sein.",
+      "invalid_spanning_scene": "Multi-Orb-Widgets benötigen identische Einstellungen auf allen fünf Orbs. Verwende den visuellen Designer.",
+      "invalid_multi_text": "Gib 1–32 Zeichen statischen Text ein oder wähle eine Entität.",
+      "invalid_thresholds": "Die Schwelle muss endlich sein.",
       "invalid_status_states": "Zustände müssen eindeutig und nicht leer sein.",
-      "reserved_status": "unknown und unavailable sind für die Behandlung fehlender Daten reserviert.",
-      "duplicate_threshold": "Jeder Grenzwert darf nur einmal vorkommen.",
+      "reserved_status": "unknown und unavailable sind für fehlende Daten reserviert.",
+      "duplicate_threshold": "Jede Schwelle muss eindeutig sein.",
       "too_many_rules": "Maximal zehn Regeln pro Orb.",
       "invalid_rule": "Ungültige Regel oder Farbe.",
-      "invalid_decimals": "Nachkommastellen müssen eine ganze Zahl zwischen 0 und 4 sein.",
-      "invalid_scene_name": "Der Name muss 1 bis 40 Zeichen enthalten.",
+      "invalid_decimals": "Nachkommastellen müssen ganzzahlig zwischen 0 und 4 liegen.",
+      "invalid_scene_name": "Name muss 1 bis 40 Zeichen enthalten.",
       "duplicate_scene_name": "Dieser Szenenname existiert bereits.",
-      "rotation_limit": "Maximal 40 Einträge.",
+      "rotation_limit": "Maximal 40 Playlist-Schritte.",
       "invalid_rotation_scene": "Diese Szene ist nicht verfügbar.",
-      "invalid_rotation_duration": "Die Dauer muss eine ganze Zahl zwischen 5 und 3600 Sekunden sein.",
-      "invalid_empty_display": "Wähle eine gültige Anzeige und bei eigenem Text 1–8 Zeichen.",
+      "invalid_rotation_duration": "Die Dauer muss ganzzahlig zwischen 5 und 3600 Sekunden liegen.",
+      "invalid_empty_display": "Wähle einen gültigen Anzeigemodus und 1–8 Zeichen für eigenen Text.",
       "invalid_color": "Ungültige RGB-Farbe.",
       "invalid_calendar_view": "Ungültige Kalenderansicht oder Zeitraum.",
       "invalid_countdown_settings": "Ungültige Countdown-Einstellungen.",
-      "invalid_countdown_target": "Gültigen ISO-Zielzeitpunkt eingeben.",
-      "invalid_countdown_entity": "Gültige Entität für die gewählte Quelle auswählen.",
+      "invalid_countdown_target": "Gib ein gültiges ISO-Zieldatum mit Uhrzeit ein.",
+      "invalid_countdown_entity": "Wähle eine gültige Entität für die gewählte Countdown-Quelle.",
       "invalid_text_format": "Ungültige Textformatierung."
     },
     "abort": {
       "scene_limit": "Maximal 100 Szenen in der gemeinsamen Bibliothek.",
       "last_scene": "Die letzte Szene kann nicht gelöscht werden.",
       "delete_cancelled": "Löschen abgebrochen.",
-      "catalog_conflict": "Die gemeinsame Szenenbibliothek wurde geändert. Öffne die Konfiguration erneut."
+      "catalog_conflict": "Die gemeinsame Szenenbibliothek wurde geändert. Öffne die Konfiguration vor dem Speichern erneut."
     }
   },
   "selector": {
     "widget_icon": {
       "options": {
-        "none": "Kein Symbol",
+        "none": "Keine",
         "temperature": "Temperatur",
-        "humidity": "Luftfeuchte",
+        "humidity": "Luftfeuchtigkeit",
         "power": "Leistung",
         "battery": "Batterie",
-        "wifi": "WLAN",
+        "wifi": "Wi-Fi",
         "computer": "Computer",
         "server": "Server",
         "printer": "3D-Drucker",
@@ -340,7 +340,7 @@
         "light": "Licht",
         "water": "Wasser",
         "air": "Luftqualität",
-        "mdi": "Material Design Icon (MDI)"
+        "mdi": "Material-Design-Symbol (MDI)"
       }
     },
     "date_language": {
@@ -362,19 +362,19 @@
       "options": {
         "disabled": "Deaktiviert",
         "sensor": "Sensor",
-        "gauge": "Rundanzeige",
+        "gauge": "Messanzeige",
         "progress": "Fortschritt",
         "status": "Status",
-        "graph": "Verlauf",
+        "graph": "Diagramm",
         "weather": "Wetter",
         "date": "Datum",
         "analog": "Analoguhr",
         "calendar": "Kalender",
-        "large": "Großer Wert",
-        "span_progress": "Multi-Orb Progress",
-        "span_text": "Multi-Orb Text",
-        "span_value": "Multi-Orb Value",
-        "span_graph": "Multi-Orb Graph",
+        "large": "Großwert",
+        "span_progress": "Multi-Orb-Fortschritt",
+        "span_text": "Multi-Orb-Text",
+        "span_value": "Multi-Orb-Wert",
+        "span_graph": "Multi-Orb-Diagramm",
         "text": "Text",
         "countdown": "Countdown"
       }
@@ -383,7 +383,7 @@
       "options": {
         "teal": "Türkis",
         "green": "Grün",
-        "amber": "Orange",
+        "amber": "Bernstein",
         "red": "Rot",
         "blue": "Blau",
         "white": "Weiß"
@@ -392,7 +392,7 @@
     "threshold_rule": {
       "fields": {
         "threshold": {
-          "name": "Grenzwert (ab)"
+          "name": "Schwelle (ab diesem Wert)"
         },
         "color": {
           "name": "Farbe"
@@ -402,7 +402,7 @@
     "status_rule": {
       "fields": {
         "state": {
-          "name": "HA-Rohzustand"
+          "name": "Roher HA-Zustand"
         },
         "text": {
           "name": "Anzeigetext (max. 8 Zeichen)"
@@ -425,23 +425,23 @@
     "empty_mode": {
       "options": {
         "no_data": "NO DATA",
-        "blank": "Schwarz",
+        "blank": "Schwarzer Bildschirm",
         "disabled": "DISABLED",
         "custom": "Eigener Text"
       }
     },
     "date_view": {
       "options": {
-        "full": "Datum",
+        "full": "Vollständiges Datum",
         "month": "Monatsübersicht"
       }
     },
     "calendar_view": {
       "options": {
-        "next": "Nächster Termin",
+        "next": "Nächstes Ereignis",
         "countdown": "Countdown",
         "agenda": "Agenda",
-        "count": "Terminanzahl"
+        "count": "Anzahl Ereignisse"
       }
     },
     "calendar_period": {
@@ -455,8 +455,8 @@
       "options": {
         "timer": "Home-Assistant-Timer",
         "timestamp": "Zeitstempel-Entität",
-        "target": "Fester Zielzeitpunkt",
-        "duration": "Restdauer-Entität"
+        "target": "Festes Zieldatum/Uhrzeit",
+        "duration": "Entität mit Restdauer"
       }
     },
     "countdown_unit": {
@@ -501,6 +501,105 @@
         "slow": "Langsam (1 Zeichen/s)",
         "normal": "Normal (2 Zeichen/s)",
         "fast": "Schnell (4 Zeichen/s)"
+      }
+    },
+    "notification_content": {
+      "options": {
+        "text": "Textnachricht",
+        "scene": "Widget-Szene"
+      }
+    },
+    "notification_priority": {
+      "options": {
+        "low": "Niedrig",
+        "normal": "Normal",
+        "high": "Hoch",
+        "critical": "Kritisch"
+      }
+    }
+  },
+  "services": {
+    "show_notification": {
+      "name": "Benachrichtigung anzeigen",
+      "description": "Zeige vorübergehend eine Textnachricht oder gespeicherte OrbDeck-Szene an, ohne die normale Auswahl oder Rotation zu ändern.",
+      "fields": {
+        "device_id": {
+          "name": "Zielgerät",
+          "description": "Wähle ein OrbDeck-Integrationsgerät."
+        },
+        "notification_id": {
+          "name": "Benachrichtigungs-ID",
+          "description": "1–64 Buchstaben, Ziffern, Punkte, Unter- oder Bindestriche. Verwende dieselbe ID zum Ersetzen."
+        },
+        "content_type": {
+          "name": "Inhaltstyp"
+        },
+        "message": {
+          "name": "Nachricht",
+          "description": "Nur Textinhalt. 1–32 Zeichen; mehr als fünf scrollen automatisch. Unterstützt Home-Assistant-Templates (Jinja2) im YAML-Modus."
+        },
+        "scene": {
+          "name": "Widget-Szene",
+          "description": "Nur Szeneninhalt. Wähle ein gespeichertes Layout."
+        },
+        "color": {
+          "name": "Textfarbe",
+          "description": "Nur Textinhalt; Standard ist Bernstein."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Sekunden ab Erstellung; 0 bedeutet bis zum Schließen (oder HA-Neustart)."
+        },
+        "priority": {
+          "name": "Priorität"
+        }
+      }
+    },
+    "dismiss_notification": {
+      "name": "Benachrichtigung schließen",
+      "description": "Schließe eine Benachrichtigung anhand ihrer ID auf dem gewählten OrbDeck.",
+      "fields": {
+        "device_id": {
+          "name": "Zielgerät",
+          "description": "Wähle ein OrbDeck-Integrationsgerät."
+        },
+        "notification_id": {
+          "name": "Benachrichtigungs-ID",
+          "description": "1–64 Buchstaben, Ziffern, Punkte, Unter- oder Bindestriche. Verwende dieselbe ID zum Ersetzen."
+        }
+      }
+    },
+    "dismiss_all_notifications": {
+      "name": "Alle Benachrichtigungen schließen",
+      "description": "Schließe alle Benachrichtigungen auf dem gewählten OrbDeck; normale Rotation und Auswahl bleiben erhalten.",
+      "fields": {
+        "device_id": {
+          "name": "Zielgerät",
+          "description": "Wähle ein OrbDeck-Integrationsgerät."
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "widget_scene": {
+        "name": "Widget-Szene"
+      },
+      "rotation": {
+        "name": "Rotation"
+      }
+    },
+    "switch": {
+      "scene_rotation": {
+        "name": "Szenenrotation"
+      }
+    },
+    "button": {
+      "return_to_clock": {
+        "name": "Zur Uhr zurück"
+      },
+      "activate_scene": {
+        "name": "Szene aktivieren"
       }
     }
   }
