@@ -106,7 +106,10 @@ def _slot_schema(values):
             selector.SelectSelector({"options": list(KINDS), "translation_key": "kind"}),
         entity: selector.EntitySelector(),
         required("icon", default=values.get("icon", "none"), visible={"field": "kind", "value": "sensor"}):
-            selector.SelectSelector({"options": list(WIDGET_ICONS), "translation_key": "widget_icon"}),
+            selector.SelectSelector({"options": [*WIDGET_ICONS, "mdi"], "translation_key": "widget_icon"}),
+        (optional("mdi_icon", default=values["mdi_icon"], visible={"field": "icon", "value": "mdi"})
+         if values.get("mdi_icon") else optional("mdi_icon", visible={"field": "icon", "value": "mdi"})):
+            selector.IconSelector(),
         required("countdown_source", default=values.get("countdown_source", "timer"), visible={"field": "kind", "value": "countdown"}):
             selector.SelectSelector({"options": list(COUNTDOWN_SOURCES), "translation_key": "countdown_source"}),
         optional("countdown_target", default=values.get("countdown_target", ""), visible={"field": "kind", "value": "countdown"}): vol.All(str, vol.Length(max=40)),

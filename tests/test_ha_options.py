@@ -35,6 +35,23 @@ class OptionsTest(unittest.TestCase):
         self.assertEqual(config["kind"], "large")
         self.assertNotIn("icon", config)
 
+    def test_mdi_native_and_designer_form_roundtrip(self):
+        from orbdeck_options_test.options import native_form_values
+        data = {"kind": "sensor", "entity_id": "sensor.test", "icon": "mdi:molecule-co2"}
+        cfg, error = normalize_slot(data)
+        self.assertIsNone(error)
+        self.assertEqual(cfg["icon"], "mdi:molecule-co2")
+        self.assertEqual(slot_form_values(cfg)["icon"], cfg["icon"])
+        native = native_form_values(cfg)
+        self.assertEqual(native["icon"], "mdi")
+        self.assertEqual(native["mdi_icon"], cfg["icon"])
+        self.assertEqual(normalize_slot(native), (cfg, None))
+        for value in ("mdi:", "mdi:no-such-orbdeck-icon", "mdi:../a", "custom:icon", [], None):
+            self.assertEqual(normalize_slot({**data, "icon": value})[1], "invalid_widget_icon")
+            self.assertEqual(normalize_slot({**data, "icon": "mdi", "mdi_icon": value})[1], "invalid_widget_icon")
+        self.assertNotIn("icon", normalize_slot({**data, "kind": "large"})[0])
+        self.assertEqual(normalize_slot({**native, "icon": "power"})[0]["icon"], "power")
+
     def test_sensor_icon(self):
         data = {"kind": "sensor", "entity_id": "sensor.test", "icon": "power"}
         config, error = normalize_slot(data)

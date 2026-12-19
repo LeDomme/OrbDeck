@@ -7,8 +7,27 @@
 
 namespace orbdeck {
 
-enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE, SPAN_GRAPH, TEXT, ANALOG, AGENDA, MONTH };
+enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY, WEATHER, ICON, LARGE, SPAN_PROGRESS, MARQUEE, SPAN_GRAPH, TEXT, ANALOG, AGENDA, MONTH, MDI_ICON };
 inline constexpr size_t MAX_GRAPH_SAMPLES = 32;
+// Shared storage: a widget cannot display a graph, text and bitmap at once.
+inline constexpr size_t MDI_ICON_SIZE = 24;
+inline constexpr size_t MDI_ICON_BYTES = MDI_ICON_SIZE * MDI_ICON_SIZE / 8;
+inline constexpr size_t MAX_WIDGET_DATA = MDI_ICON_BYTES;
+// MDI: 24×24 MSB first. Emit horizontal runs in the safe sensor icon area.
+template<typename Draw>
+inline void for_each_mdi_run(const uint8_t *mask, Draw draw) {
+  for (int y = 0; y < 24; ++y) {
+    int x = 0;
+    while (x < 24) {
+      const auto lit = [&](int col) { return mask[y * 3 + col / 8] & (0x80u >> (col % 8)); };
+      if (!lit(x)) { ++x; continue; }
+      const int start = x++;
+      while (x < 24 && lit(x)) ++x;
+      draw(84 + 3*start, 68 + 3*y, 3*(x-start), 3);
+    }
+  }
+}
+
 inline constexpr uint32_t MARQUEE_STEP_MS = 500;
 inline constexpr size_t MARQUEE_GAP = 3;
 inline constexpr uint32_t marquee_step_ms(int format) {
@@ -24,7 +43,7 @@ struct WidgetSlot {
   int progress = -1;
   WidgetKind kind = WidgetKind::SENSOR;
   uint8_t sample_count = 0;
-  uint8_t samples[MAX_GRAPH_SAMPLES] = {};
+  uint8_t samples[MAX_WIDGET_DATA] = {};
   bool configured = false;
   bool fresh = false;
   uint32_t updated = 0;
@@ -160,6 +179,22 @@ class WidgetState {
   }
 
   template<typename String, typename Samples>
+  bool set_mdi(int32_t slot, const String &label, const String &value, const String &unit,
+               const String &color, int32_t ttl_s, const Samples &samples, uint32_t now) {
+    if (samples.size() != MDI_ICON_BYTES) return false;
+    uint8_t mask[MDI_ICON_BYTES] = {};
+    bool visible = false;
+    for (size_t i = 0; i < MDI_ICON_BYTES; ++i) {
+      if (samples[i] < 0 || samples[i] > 255) return false;
+      mask[i] = static_cast<uint8_t>(samples[i]);
+      visible |= mask[i] != 0;
+    }
+    if (!visible) return false;
+    return set_impl(slot, label, value, unit, -1, color, ttl_s, now,
+                    WidgetKind::MDI_ICON, mask, MDI_ICON_BYTES);
+  }
+
+  template<typename String, typename Samples>
   bool set_graph(int32_t slot, const String &label, const String &value, const String &unit,
                  const String &color, int32_t ttl_s, const Samples &samples, uint32_t now, bool spanning = false) {
     if (samples.size() < 2 || samples.size() > MAX_GRAPH_SAMPLES) return false;
@@ -177,7 +212,7 @@ class WidgetState {
   bool set_impl(int32_t slot, const String &label, const String &value, const String &unit,
                 int32_t progress, const String &color, int32_t ttl_s, uint32_t now,
                 WidgetKind kind, const uint8_t *samples, size_t count) {
-    if (slot < 1 || slot > 5 || progress < -1 || progress > 100 ||
+    if (count > MAX_WIDGET_DATA || slot < 1 || slot > 5 || progress < -1 || progress > 100 ||
         ttl_s < 1 || ttl_s > 86400) return false;
     WidgetSlot next;
     if (!copy_widget_text(next.label, label, false) ||
@@ -261,23 +296,27 @@ class WidgetState {
                  const Ints &counts, const Ints &samples, int32_t ttl_s, uint32_t now) {
     if (kinds.size() != 5 || labels.size() != 5 || values.size() != 5 ||
         units.size() != 5 || colors.size() != 5 || progress.size() != 5 ||
-        counts.size() != 5 || samples.size() > 5 * MAX_GRAPH_SAMPLES ||
+        counts.size() != 5 || samples.size() > 5 * MAX_WIDGET_DATA ||
         ttl_s < 1 || ttl_s > 86400) return false;
     WidgetState next = *this;
     size_t offset = 0;
     for (size_t i = 0; i < 5; ++i) {
-      if (counts[i] < 0 || counts[i] > static_cast<int32_t>(MAX_GRAPH_SAMPLES)) return false;
+      const bool mdi = kinds[i] == "mdi_icon";
+      const bool graph = kinds[i] == "graph" || kinds[i] == "span_graph";
+      if (counts[i] < 0 || counts[i] > static_cast<int32_t>(mdi ? MDI_ICON_BYTES : MAX_GRAPH_SAMPLES)) return false;
       const auto count = static_cast<size_t>(counts[i]);
-      if (offset + count > samples.size() || (kinds[i] != "graph" && kinds[i] != "span_graph" && count != 0)) return false;
+      if (offset + count > samples.size() || (!mdi && !graph && count != 0)) return false;
+      if (mdi && (count != MDI_ICON_BYTES || progress[i] != -1)) return false;
       const int slot = static_cast<int>(i + 1);
       const auto &kind = kinds[i];
       bool ok;
       if (kind == "clear") ok = next.clear(slot);
       else if (kind.compare(0, 6, "empty:") == 0)
         ok = next.set_empty(slot, kind.substr(6), values[i], ttl_s, now);
-      else if (kind == "graph" || kind == "span_graph") {
+      else if (mdi || graph) {
         std::vector<int32_t> points(samples.begin() + offset, samples.begin() + offset + count);
-        ok = next.set_graph(slot, labels[i], values[i], units[i], colors[i], ttl_s, points, now, kind == "span_graph");
+        ok = mdi ? next.set_mdi(slot, labels[i], values[i], units[i], colors[i], ttl_s, points, now)
+                 : next.set_graph(slot, labels[i], values[i], units[i], colors[i], ttl_s, points, now, kind == "span_graph");
       } else {
         ok = next.set_styled(slot, kind, labels[i], values[i], units[i],
                              progress[i], colors[i], ttl_s, now);

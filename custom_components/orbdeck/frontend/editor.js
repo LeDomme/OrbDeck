@@ -89,6 +89,9 @@ const FORECAST_LABELS = {today:"TODAY",tomorrow:"TOMORROW",day_after:"DAY +2"};
 const DATE_LANGUAGES = [["auto","Home Assistant language"],["en","English"],["de","Deutsch"]];
 const DATE_WEEKDAYS = {Monday:"MONTAG",Tuesday:"DIENSTAG",Wednesday:"MITTWOCH",Thursday:"DONNERSTAG",Friday:"FREITAG",Saturday:"SAMSTAG",Sunday:"SONNTAG"};
 const WIDGET_ICON_CHOICES = [["none","None"],["temperature","Temperature"],["humidity","Humidity"],["power","Power"],["battery","Battery"],["wifi","Wi-Fi"],["computer","Computer"],["server","Server"],["printer","3D printer"],["fan","Fan"],["light","Light"],["water","Water"],["air","Air quality"]];
+const mdiSlot=s=>s?.kind==="sensor"&&typeof s.icon==="string"&&s.icon.startsWith("mdi:");
+const validMdiName=name=>typeof name==="string"&&name.length<=68&&/^mdi:[a-z0-9][a-z0-9-]{0,62}$/.test(name);
+const validMdiMask=mask=>Array.isArray(mask)&&mask.length===72&&mask.every(v=>Number.isInteger(v)&&v>=0&&v<=255)&&mask.some(v=>v!==0);
 const WIDGET_ICONS = [[0,992,556,544,672,684,672,672,1004,2032,1712,3224,1712,1904,992,128],[0,0,0,4096,14434,14434,31748,31748,65032,65032,65040,31766,14374,0,0,0],[0,124,248,496,992,1984,3968,8184,4088,496,992,960,1920,1792,3584,0],[0,0,0,0,32764,16388,24564,24566,24566,24566,24564,16388,32764,0,0,0],[0,0,2016,14364,24582,32769,4080,14364,8196,960,1056,0,128,448,128,0],[0,0,32766,16386,16386,16386,16386,16386,16386,16386,16386,32766,384,384,4080,0],[0,32766,22770,22770,32766,0,32766,22770,22770,32766,0,32766,22770,22770,32766,0],[0,32766,16386,17346,17346,24570,17346,16770,16514,16706,16930,18418,24570,16386,32766,0],[0,32,112,248,7416,16120,32752,16320,8188,1022,2047,4030,3996,3968,1792,512],[0,128,2032,3960,3096,3096,6156,3096,3096,4088,2032,992,0,992,0,448],[0,0,0,256,896,896,1984,1984,4064,4064,4064,1984,896,0,0,0],[0,0,8,22,32740,0,8,22,32740,0,8,22,32740,0,0,0]];
 const fresh = () => ({kind:"disabled",icon:"none",weather_period:"current",date_language:"auto",date_view:"full",calendar_view:"next",calendar_period:"today",clock_timezone:"local",clock_seconds:true,empty_mode:"no_data",empty_text:"",entity_id:"",label:"",unit:"",color:"teal",decimals:1,minimum:0,maximum:100,graph_auto_scale:true,graph_minutes:60,threshold_rules:[],status_rules:[]});
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -401,7 +404,7 @@ function singleOrbText(value){
   const rendered=[...String(value??"").replace(/\s+/gu," ").normalize("NFC").trim()].map(c=>c==="µ"||c==="μ"?"µ":c==="ß"?c:c.toUpperCase()).join("").replace(/[^A-Z0-9 .,%/\+\-!?:°ÄÖÜßµ²³₂…]/gu,"?").trim();
   return rendered.length>32?rendered.slice(0,31).trimEnd()+"…":rendered;
 }
-function display(slot, state) {
+function display(slot, state, mdiMask=null) {
   if(slot.kind==="text"){
     const raw=slot.entity_id?state?.state:slot.label;
     const value=raw==null||(slot.entity_id&&["unknown","unavailable"].includes(raw))?"":singleOrbText(raw);
@@ -429,7 +432,7 @@ function display(slot, state) {
   } else if(number!==null) {
     for(const rule of [...(slot.threshold_rules||[])].sort((a,b)=>a.threshold-b.threshold))if(number>=Number(rule.threshold))color=rule.color;
   }
-  return {label,value:val,unit:pixel(slot.unit||(slot.kind==="weather"?state.attributes?.temperature_unit:state.attributes?.unit_of_measurement)||"",7),color:colorHex(color),...(slot.kind==="weather"?{condition}:{}),...(slot.kind==="sensor"&&slot.icon&&slot.icon!=="none"?{icon:WIDGET_ICON_CHOICES.findIndex(([id])=>id===slot.icon)}:{}),
+  return {label,value:val,unit:pixel(slot.unit||(slot.kind==="weather"?state.attributes?.temperature_unit:state.attributes?.unit_of_measurement)||"",7),color:colorHex(color),...(slot.kind==="weather"?{condition}:{}),...(mdiSlot(slot)&&validMdiMask(mdiMask)?{mdiMask}:slot.kind==="sensor"&&slot.icon&&slot.icon!=="none"?{icon:WIDGET_ICON_CHOICES.findIndex(([id])=>id===slot.icon)}:{}),
     percent:percentValue(number,Number(slot.minimum),Number(slot.maximum)),number};
 }
 function fitWidgetText(length,band) {
@@ -666,10 +669,22 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotInd
     text(v.value,hasUnit?"LARGE_VALUE":"LARGE_VALUE_ONLY",accent);
     text(v.unit,"LARGE_UNIT",muted);return;
   }
-  if(kind==="sensor"&&v.icon>0&&v.icon<=WIDGET_ICONS.length){
+  if(kind==="sensor"&&(validMdiMask(v.mdiMask)||(v.icon>0&&v.icon<=WIDGET_ICONS.length))){
     text(v.label,"WEATHER_LABEL",accent);
-    const rows=WIDGET_ICONS[v.icon-1];
-    for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(rows[y]&(0x8000>>x))p.rect(88+4*x,72+4*y,4,4,accent);
+    if(validMdiMask(v.mdiMask)){
+      // Match the exact 24×24 MSB-first raster and horizontal runs in firmware.
+      for(let y=0;y<24;y++){
+        const lit=x=>v.mdiMask[y*3+Math.floor(x/8)]&(0x80>>(x%8));
+        for(let x=0;x<24;){
+          if(!lit(x)){x++;continue;}
+          const start=x++;while(x<24&&lit(x))x++;
+          p.rect(84+3*start,68+3*y,3*(x-start),3,accent);
+        }
+      }
+    }else{
+      const rows=WIDGET_ICONS[v.icon-1];
+      for(let y=0;y<16;y++)for(let x=0;x<16;x++)if(rows[y]&(0x8000>>x))p.rect(88+4*x,72+4*y,4,4,accent);
+    }
     text(v.value,"WEATHER_VALUE",white);text(v.unit,"WEATHER_UNIT",muted);return;
   }
   if(kind==="weather") {
@@ -721,12 +736,45 @@ function drawWidgetRaster(ctx,v,kind,normalizedSamples=[],brightness=100,slotInd
     const width=idiv(130*v.percent,100);if(width>0)p.rect(55,190,width,12,accent);
   }
 }
-function draw(canvas,slot,state,samples,slotIndex=1){
-  drawWidgetRaster(canvas.getContext("2d"),display(slot,state),slot.kind,normalizedPreviewHistory(samples,slot),100,slotIndex);
+function draw(canvas,slot,state,samples,slotIndex=1,mdiMask=null){
+  drawWidgetRaster(canvas.getContext("2d"),display(slot,state,mdiMask),slot.kind,normalizedPreviewHistory(samples,slot),100,slotIndex);
 }
 
 // Share each entity/window query across the five draft slots. No database
 // query is triggered by individual HA state events; keep at most five in flight.
+// Only active scene icon names are cached; at most five requests in flight.
+// A stale response never replaces the currently selected icon.
+class MdiPreview {
+  constructor(){this.entries=new Map();this.pending=0;}
+  clear(){this.entries.clear();}
+  update(slots,request,onUpdate,now=Date.now()){
+    const active=new Set(Object.values(slots).filter(s=>mdiSlot(s)&&validMdiName(s.icon)).map(s=>s.icon));
+    for(const key of this.entries.keys())if(!active.has(key))this.entries.delete(key);
+    for(const key of active){
+      let entry=this.entries.get(key);
+      if(!entry){entry={mask:null,known:false,pending:false,next:0};this.entries.set(key,entry);}
+      if(entry.known||entry.pending||now<entry.next||this.pending>=5)continue;
+      entry.pending=true;this.pending++;
+      Promise.resolve().then(()=>request(key)).then(result=>{
+        if(result?.samples===null){entry.known=true;return;}
+        if(validMdiMask(result?.samples)){entry.mask=result.samples;entry.known=true;}
+      }).catch(()=>{}).finally(()=>{
+        entry.pending=false;entry.next=Date.now()+15000;this.pending--;
+        // A superseded response may free a slot for a new selection.
+        onUpdate();
+      });
+    }
+  }
+  mask(slot){return mdiSlot(slot)?this.entries.get(slot.icon)?.mask||null:null;}
+  hint(slot){
+    if(!validMdiName(slot.icon))return "Choose an MDI icon or enter its name (mdi:...).";
+    const entry=this.entries.get(slot.icon);
+    if(entry?.mask)return "MDI 7.4.47 · 24 × 24 pixel mask";
+    if(entry?.known)return "This icon is not in the included MDI 7.4.47 library.";
+    return entry?.pending?"Loading display bitmap…":"Display bitmap unavailable; retrying.";
+  }
+}
+
 class GraphPreviewHistory {
   constructor(){this.entries=new Map();this.pending=0;}
   clear(){this.entries.clear();}
@@ -970,7 +1018,7 @@ function reorderHandle(title){
 const MAX_SCENE_FILE_BYTES=65536;
 const MAX_CONFIGURATION_FILE_BYTES=2*1024*1024;
 function sceneFile(scene){
-  return JSON.stringify({format:"orbdeck.scene",version:Object.values(scene.slots).some(hasTextFormat)?3:Object.values(scene.slots).some(s=>s.kind==="countdown")?2:1,scene:{name:scene.name,slots:scene.slots}},null,2)+"\n";
+  return JSON.stringify({format:"orbdeck.scene",version:Object.values(scene.slots).some(mdiSlot)?4:Object.values(scene.slots).some(hasTextFormat)?3:Object.values(scene.slots).some(s=>s.kind==="countdown")?2:1,scene:{name:scene.name,slots:scene.slots}},null,2)+"\n";
 }
 function sceneFilename(name){
   return "orbdeck-"+(name.replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,40)||"scene")+".json";
@@ -986,7 +1034,7 @@ function duplicateApiSource(draft,names){
     fields:draft.fields.map(({name,type,path,unit})=>({name,type,path,unit}))};
 }
 class OrbDeckEditor extends HTMLElement {
-  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.calendarPreview=new CalendarPreview();this.unitModes=new Map();this.numericOnly=new Map();this.sceneSelectedId=null;this.sceneSelectedSlot=1;this.sceneSelectionInitialized=false;this.templateSetup=null;this.rotationSelectedId=null;this.sourceSelectedId=null;}
+  constructor(){super();this.attachShadow({mode:"open"});this.entries=[];this.scenes=[];this.draft=null;this.selectedSlot=1;this.dirty=false;this.busy=false;this.saveFeedback=null;this.previewHistory=new GraphPreviewHistory();this.weatherPreview=new WeatherPreview();this.calendarPreview=new CalendarPreview();this.mdiPreview=new MdiPreview();this.unitModes=new Map();this.numericOnly=new Map();this.sceneSelectedId=null;this.sceneSelectedSlot=1;this.sceneSelectionInitialized=false;this.templateSetup=null;this.rotationSelectedId=null;this.sourceSelectedId=null;}
   set hass(value){this._hass=value;if(!this.started&&this.isConnected){this.started=true;this.build();this.loadEntries();}
     if(this.entitySelector)this.entitySelector.hass=value;
     for(const picker of this.shadowRoot.querySelectorAll("ha-selector"))picker.hass=value;
@@ -995,7 +1043,7 @@ class OrbDeckEditor extends HTMLElement {
     this.redraw();}
   get hass(){return this._hass;}
   connectedCallback(){if(this._hass&&!this.started){this.started=true;this.build();this.loadEntries();}}
-  disconnectedCallback(){this.cancelReorder();this.rotationConditionHints=[];this.started=false;clearInterval(this.devicesTimer);clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();}
+  disconnectedCallback(){this.cancelReorder();this.rotationConditionHints=[];this.started=false;clearInterval(this.devicesTimer);clearInterval(this.marqueeTimer);clearInterval(this.previewTimer);clearInterval(this.analogTimer);this.previewHistory.clear();this.weatherPreview.clear();this.calendarPreview.clear();this.mdiPreview?.clear();}
   set narrow(value){this._narrow=value;if(this.menuButton)this.menuButton.narrow=value;}
   ws(type,data={}){return this._hass.callWS({type:"orbdeck/editor/"+type,...data});}
   build(){
@@ -1294,6 +1342,45 @@ class OrbDeckEditor extends HTMLElement {
     }
     if(!["weather","calendar","countdown"].includes(s.kind)){const check=el("label",undefined,"check-row");check.append(this.input(onlyNumeric,v=>{this.numericOnly.set(this.selectedSlot,v);this.render();},"checkbox"),el("span","Show numeric sources only"));wrap.append(check);}
     wrap.append(el("span",s.kind==="countdown"?"Search by entity name or ID.":"Search by entity name or ID. Numeric widgets require a numeric state.","helper"));
+  }
+  symbolField(parent,s){
+    const choices=[...WIDGET_ICON_CHOICES,["mdi","Material Design Icon (MDI)"]];
+    this.field(parent,"Symbol",this.selectControl(choices,mdiSlot(s)?"mdi":s.icon||"none",value=>{
+      s.icon=value==="mdi"?"mdi:":value;
+      this.change();this.render();
+    }),"Optional symbol, using the configured accent and threshold colors.");
+    if(!mdiSlot(s))return;
+    const host=el("div",undefined,"field");
+    parent.append(host);
+    const hint=el("span",this.mdiPreview?.hint(s)||"Choose an MDI icon.","helper");
+    this.mdiHint={node:hint,slot:s};
+    const setName=(value,manual=false)=>{
+      if(!host.isConnected||this.busy)return;
+      value=typeof value==="string"?value.trim():"";
+      const next=value.startsWith("mdi:")?value:manual&&value&&!value.includes(":")?"mdi:"+value:"mdi:";
+      if(next===s.icon)return;
+      s.icon=next;this.change();
+    };
+    const manual=()=>{
+      if(!host.isConnected)return;
+      host.replaceChildren();
+      this.field(host,"MDI icon name",this.input(s.icon==="mdi:"?"":s.icon,v=>setName(v,true),"text",{maxLength:68,placeholder:"mdi:thermometer",disabled:this.busy}));
+      host.append(hint,this.button("Use icon picker",load));
+    };
+    const mount=()=>{
+      if(!host.isConnected)return;
+      const picker=el("ha-selector");picker.hass=this._hass;picker.label="MDI icon";
+      picker.selector={icon:{}};picker.required=true;picker.disabled=this.busy;
+      picker.value=validMdiName(s.icon)?s.icon:undefined;
+      picker.addEventListener("value-changed",e=>{e.stopPropagation();setName(e.detail?.value);});
+      host.replaceChildren(picker,hint,this.button("Enter MDI name",manual));
+    };
+    const load=()=>{
+      host.replaceChildren(el("span","Loading Home Assistant icon picker…","helper"));
+      if(customElements.get("ha-selector"))queueMicrotask(mount);
+      else ensureSelector().then(mount).catch(manual);
+    };
+    load();
   }
   countdownTargetField(parent,s){
     const wrapper=el("div",undefined,"field full"),host=el("div",undefined,"field");
@@ -1732,7 +1819,7 @@ class OrbDeckEditor extends HTMLElement {
       if(s.kind==="weather")this.field(fields,"Weather period",this.selectControl(WEATHER_PERIODS,s.weather_period||"current",v=>{s.weather_period=v;this.change();this.render();}),"Daily forecast temperature, if the selected weather entity supports it.");
       if(s.kind!=="span_value")this.field(fields,s.kind==="large"?"Fallback label":"Display label",this.input(s.label,v=>{s.label=v;this.change();},"text",{maxLength:10,placeholder:s.kind==="weather"?(s.weather_period&&s.weather_period!=="current"?"Auto from forecast day":"Auto from weather condition"):"Auto from entity name"}),s.kind==="large"?"Shown only when stale or on older firmware.":"Text above the value (max. 10 glyphs). Leave blank to use the entity name, weather condition or forecast day.");
       if(!MULTI_ORB_KINDS.includes(s.kind)||s.kind==="span_graph")this.unitField(fields,s);
-      if(s.kind==="sensor")this.field(fields,"Symbol",this.selectControl(WIDGET_ICON_CHOICES,s.icon||"none",v=>{s.icon=v;this.change();}),"Optional symbol, using the configured accent and threshold colors.");
+      if(s.kind==="sensor")this.symbolField(fields,s);
       this.field(fields,"Base accent color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Used when no color or status rule matches.");
       if(s.kind!=="status"&&s.kind!=="span_progress")this.decimalField(fields,s);
       if(["gauge","progress","graph","span_progress","span_graph"].includes(s.kind))for(const [key,title] of [["minimum","Minimum"],["maximum","Maximum"]])this.field(fields,title,this.input(s[key],v=>{s[key]=v;this.change();},"number",{step:"any"}));
@@ -1787,6 +1874,9 @@ class OrbDeckEditor extends HTMLElement {
       (entity_id,minutes)=>this.ws("history",{entity_id,minutes}),()=>{if(this.started)this.redraw();});
     if(this.started)this.weatherPreview.update(this.draft.slots,this._hass.states||{},entity_id=>this.ws("forecast",{entity_id}),()=>{if(this.started)this.redraw();});
     if(this.started)this.calendarPreview.update(this.draft.slots,this._hass.states||{},args=>this.ws("calendar",args),()=>{if(this.started)this.redraw();});
+    this.mdiPreview??=new MdiPreview();
+    if(this.started!==false)this.mdiPreview.update(this.draft.slots,name=>this.ws("mdi",{name}),()=>{if(this.started!==false&&this.view==="scenes"&&this.draft)this.redraw();});
+    if(this.mdiHint?.node.isConnected)this.mdiHint.node.textContent=this.mdiPreview.hint(this.mdiHint.slot);
     const sources=[];
     const marqueeSlot=this.draft.slots["1"];
     const marqueeStep=marqueeSlot?.kind==="span_text"?this.marqueeStep(marqueeSlot,this._hass.states?.[marqueeSlot.entity_id]):0;
@@ -1799,7 +1889,7 @@ class OrbDeckEditor extends HTMLElement {
       else if(s.kind==="date")drawWidgetRaster(this.canvases[i-1].getContext("2d"),dateDisplay(s,this._hass.config?.time_zone,this._hass.config?.language),s.date_view==="month"?"month":"sensor");
       else if(s.kind==="calendar"){const v=this.calendarPreview.display(s,state,this._hass.config?.time_zone);drawWidgetRaster(this.canvases[i-1].getContext("2d"),v,v.kind||"sensor");}
       else if(["span_text","span_value"].includes(s.kind))drawWidgetRaster(this.canvases[i-1].getContext("2d"),multiOrbDisplay(s,state,i,marqueeStep),"large");
-      else draw(this.canvases[i-1],s,state,samples,i);
+      else draw(this.canvases[i-1],s,state,samples,i,this.mdiPreview.mask(s));
     }
     if(this.historyHint)this.historyHint.textContent="Firmware pixel layout · 100% brightness"+(sources.length?" · "+sources.join(" · "):"");
   }
@@ -2527,6 +2617,9 @@ class OrbDeckEditor extends HTMLElement {
   async save(){
     if(this.busy||!this.dirty||!this.draft)return;
     for(const [i,s] of Object.entries(this.draft.slots)){
+      if(mdiSlot(s)&&(!validMdiName(s.icon)||(this.mdiPreview?.entries.get(s.icon)?.known&&!this.mdiPreview.mask(s)))){
+        this.showSaveError("Orb "+i+": select an icon from the included MDI 7.4.47 library.");return;
+      }
       if(s.kind==="countdown"){
         if(!COUNTDOWN_SOURCES.some(([v])=>v===s.countdown_source)||!Object.hasOwn(COUNTDOWN_FACTORS,s.countdown_unit)){this.showSaveError("Orb "+i+": invalid countdown settings.");return;}
         if(s.countdown_source==="target"){

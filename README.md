@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v1.0.0-beta.12. The expanded Text and Multi-Orb Text formatting uses new firmware capabilities. Beta testers should install the matching companion and flash the ESPHome package with `ref: v1.0.0-beta.12` after the prerelease is published. Older firmware continues to display text with compatible fallback settings. The published stable companion remains v0.6.1 and stable firmware v0.6.0; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
+> **Version:** This guide covers v1.0.0-beta.13. Beta testers should install the matching companion and flash the ESPHome package with `ref: v1.0.0-beta.13` after the prerelease is published to test Material Design Icons (MDI). Older firmware still displays the sensor value without an MDI symbol; original OrbDeck symbols remain supported. The published stable companion remains v0.6.1 and stable firmware v0.6.0; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
 
 ## Features
 
@@ -27,7 +27,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 In v1.0.0 beta versions, open **OrbDeck Designer → Backup → Download configuration** to save all scenes, named rotations, API source definitions and device rotation assignments in one JSON file. To restore, choose the file, review the entity and device mappings, and confirm **Import configuration**. Existing conflicting items are kept as copies; protected API sources require their HTTP headers to be entered again if not already present on the destination.
 
-This is not a full Home Assistant or ESPHome backup. It does not contain HTTP headers, Wi-Fi/API/OTA credentials, active rotation settings, current device presentation or live values. Keep a separate HA backup, and review private entity IDs, condition values, API URLs and scene text before sharing. Unconditional backups (v1), original simple conditions (v2), and extended range/attribute conditions (v3, beta.5) can be imported, as can countdown bundles (v4) and formatted-text bundles (v5). See the [configuration backup guide](docs/home-assistant.md#back-up-and-import-the-complete-configuration-development-preview). This feature is not in published v0.6.1.
+This is not a full Home Assistant or ESPHome backup. It does not contain HTTP headers, Wi-Fi/API/OTA credentials, active rotation settings, current device presentation or live values. Keep a separate HA backup, and review private entity IDs, condition values, API URLs and scene text before sharing. Unconditional backups (v1), original simple conditions (v2), and extended range/attribute conditions (v3, beta.5) can be imported, as can countdown bundles (v4), formatted-text bundles (v5), and MDI bundles (v6). See the [configuration backup guide](docs/home-assistant.md#back-up-and-import-the-complete-configuration-development-preview). This feature is not in published v0.6.1.
 
 ## What you need
 
@@ -134,6 +134,8 @@ In the live preview, drag a grip below an orb onto another orb to swap their com
 
 Widget types are listed alphabetically within their categories. Colors, labels, units and numeric precision can be customized. The HEX color picker accepts six digits with or without a leading # (for example `67E878` or `#67E878`). Use color thresholds for numeric warnings, and status mappings for states such as on/off. A unit override changes the displayed text, not the underlying measurement. For examples and all available settings, see the [widget and designer guide](docs/home-assistant.md#create-widget-scenes).
 
+For a **Sensor** widget, choose **Symbol → Material Design Icon (MDI)** to select an icon using Home Assistant's icon picker (or enter its `mdi:...` name). Beta.13 includes 7,447 named icons from MDI 7.4.47, rasterized locally in the companion; only the selected 24×24 mask is sent to the device. Existing 12 symbols are unchanged. See [sensor symbols](docs/home-assistant.md#sensor-symbols-and-mdi) for examples, limitations and licensing.
+
 From beta.11, **Text** has alignment, font size and a line limit. From beta.12, Medium and Small limit glyph height to about 42 and 28 pixels for visibly different sizes even with common short labels; Auto retains the largest fit. **Multi-Orb Text** has alignment for short static messages, scroll mode and speed. See [text formatting](docs/home-assistant.md#text-formatting-from-beta11) for display behavior, firmware requirements and downgrade notes.
 
 ## Clock and physical buttons
@@ -190,7 +192,7 @@ See [data sources](docs/home-assistant.md#reusable-api-data-sources) for a worke
 
 ### Update the companion
 
-Install the matching newer published release through Marketplace and restart Home Assistant. Companion-only fixes do not necessarily require a firmware update. Before downgrading, stop affected rotations and restore a backup from the target version or remove incompatible countdown widgets and conditions. Beta.4 supports only simple state and numeric comparisons, not range/attribute conditions added in beta.5; older companions do not enforce rotation conditions.
+Install the matching newer published release through Marketplace and restart Home Assistant. Companion-only fixes do not necessarily require a firmware update. Before downgrading, stop affected rotations and restore a backup from the target version or remove incompatible countdown widgets, conditions, custom text formatting and MDI selections. Downgrading to an earlier firmware alone falls back to plain sensor values for MDI selections. Beta.4 supports only simple state and numeric comparisons, not range/attribute conditions added in beta.5; older companions do not enforce rotation conditions.
 
 ### Update the firmware
 

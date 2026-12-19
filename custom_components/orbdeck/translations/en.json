@@ -39,6 +39,7 @@
             "data": {
               "kind": "Widget type",
               "icon": "Symbol",
+              "mdi_icon": "Material Design Icon (MDI)",
               "date_language": "Weekday language",
               "clock_timezone": "Time zone (local or IANA name)",
               "clock_seconds": "Show seconds hand",
@@ -80,6 +81,7 @@
             "data": {
               "kind": "Widget type",
               "icon": "Symbol",
+              "mdi_icon": "Material Design Icon (MDI)",
               "date_language": "Weekday language",
               "clock_timezone": "Time zone (local or IANA name)",
               "clock_seconds": "Show seconds hand",
@@ -121,6 +123,7 @@
             "data": {
               "kind": "Widget type",
               "icon": "Symbol",
+              "mdi_icon": "Material Design Icon (MDI)",
               "date_language": "Weekday language",
               "clock_timezone": "Time zone (local or IANA name)",
               "clock_seconds": "Show seconds hand",
@@ -162,6 +165,7 @@
             "data": {
               "kind": "Widget type",
               "icon": "Symbol",
+              "mdi_icon": "Material Design Icon (MDI)",
               "date_language": "Weekday language",
               "clock_timezone": "Time zone (local or IANA name)",
               "clock_seconds": "Show seconds hand",
@@ -203,6 +207,7 @@
             "data": {
               "kind": "Widget type",
               "icon": "Symbol",
+              "mdi_icon": "Material Design Icon (MDI)",
               "date_language": "Weekday language",
               "clock_timezone": "Time zone (local or IANA name)",
               "clock_seconds": "Show seconds hand",
@@ -285,7 +290,7 @@
       "invalid_analog_settings": "Choose a valid IANA time zone or local.",
       "invalid_calendar_entity": "Select a calendar entity.",
       "invalid_calendar_label": "The label must contain at most 10 characters.",
-      "invalid_widget_icon": "Select a valid widget symbol.",
+      "invalid_widget_icon": "Select an OrbDeck symbol or an MDI icon from the included library (7.4.47).",
       "invalid_entity_id": "Select a valid entity.",
       "invalid_widget_text": "Label may contain up to 10 characters and unit up to 7.",
       "invalid_graph_settings": "Select a valid history period and automatic scale setting.",
@@ -334,7 +339,8 @@
         "fan": "Fan",
         "light": "Light",
         "water": "Water",
-        "air": "Air quality"
+        "air": "Air quality",
+        "mdi": "Material Design Icon (MDI)"
       }
     },
     "date_language": {

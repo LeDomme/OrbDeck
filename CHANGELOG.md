@@ -1,9 +1,16 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.12 — Text size usability (candidate)
+## 1.0.0-beta.13 — Material Design Icons (candidate)
+
+- Add 7,447 locally bundled MDI 7.4.47 sensor symbols using HA's native icon picker and manual name entry. Original 12 symbols and stable IDs remain unchanged (#26).
+- Deliver only selected 24×24 monochrome masks through bounded existing scene/notification arrays and a new advertised per-widget action. Match Designer raster rendering; older firmware falls back to plain sensor values.
+- Preserve canonical names, apply existing accent/threshold colors, support scene v4 and configuration bundle v6 only for MDI selections. Include pinned source hashes, generator and upstream/Apache-2.0 licenses.
+- Local host tests cover every catalog mask, layout parity, validation, atomic rollback, fallback, notifications and portable configuration. Full ESPHome compile, OTA size and physical RAM/heap/render validation are pending.
+
+## 1.0.0-beta.12 — Text size usability
 
 - Reduce Medium and Small text scale caps to 6 and 4 (approximately 42 and 28 pixels tall) for visible differences on ordinary labels such as TEST. Auto still uses the largest fit. Update preview and firmware together; saved settings and portable file versions remain unchanged.
-- Manual validation, OTA image sizing and physical acceptance of the revised sizes are pending.
+- Full manual CI, both OTA partition checks and CodeQL passed. Owner compiled, updated OTA and accepted the revised sizes on 2026-12-19; PR #52 merged.
 
 ## 1.0.0-beta.11 — Expanded text formatting
 
