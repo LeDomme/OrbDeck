@@ -206,6 +206,21 @@ class EditorTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "library is full"):
             editor.import_scene_draft(scenes, json.dumps(payload))
 
+    def test_portable_scene_rejects_malformed_unicode(self):
+        from orbdeck_editor_test.options import slot_form_values
+        slots = {str(i): slot_form_values({}) for i in range(1, 6)}
+        payload = {"format": "orbdeck.scene", "version": 1,
+                   "scene": {"name": "Grüße ☀", "slots": slots}}
+        self.assertEqual(editor.import_scene_draft({}, json.dumps(payload))["name"], "Grüße ☀")
+        for field in ("name", "unit"):
+            doc = deepcopy(payload)
+            if field == "name":
+                doc["scene"]["name"] = chr(0xd800)
+            else:
+                doc["scene"]["slots"]["1"][field] = chr(0xdfff)
+            with self.assertRaisesRegex(ValueError, "Invalid scene JSON"):
+                editor.import_scene_draft({}, json.dumps(doc))
+
     def test_formatted_text_scene_v3_roundtrip_and_legacy_defaults(self):
         from orbdeck_editor_test.options import slot_form_values
         from orbdeck_editor_test.text_format import text_layout_progress, marquee_progress

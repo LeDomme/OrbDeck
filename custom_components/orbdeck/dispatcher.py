@@ -523,7 +523,8 @@ class OrbDeckDispatcher:
         self._cleared.clear()
         self._sent.clear()
         if not self._had_error:
-            _LOGGER.warning("OrbDeck %s update failed: %s", self.prefix, err)
+            # Native service failures may embed the sent widget payload.
+            _LOGGER.warning("OrbDeck %s update failed (%s)", self.prefix, type(err).__name__)
         self._had_error = True
 
     async def stop(self):
@@ -975,9 +976,8 @@ class OrbDeckDispatcher:
                 if (recorded or slot in self._recorder_cache) and self._graph_sources.get(slot) != source:
                     self._graph_sources[slot] = source
                     if recorded:
-                        _LOGGER.info("OrbDeck %s slot %s (%s): Recorder history, %s min, %s samples, range %s to %s",
-                                     self.prefix, slot, cfg["entity_id"], minutes,
-                                     len(raw), min(raw), max(raw))
+                        _LOGGER.info("OrbDeck %s slot %s (%s): Recorder history, %s min, %s samples",
+                                     self.prefix, slot, cfg["entity_id"], minutes, len(raw))
                     else:
                         _LOGGER.warning("OrbDeck %s slot %s (%s): no usable Recorder history for %s min; using live RAM fallback",
                                         self.prefix, slot, cfg["entity_id"], minutes)
@@ -985,8 +985,8 @@ class OrbDeckDispatcher:
                     raw, cfg["minimum"], cfg["maximum"], cfg.get("graph_auto_scale", True)
                 )
                 if len(samples) >= 2:
-                    _LOGGER.debug("OrbDeck %s slot %s: source=%s raw range=%s..%s normalized=%s",
-                                  self.prefix, slot, source, min(raw), max(raw), samples)
+                    _LOGGER.debug("OrbDeck %s slot %s: source=%s, %s graph samples",
+                                  self.prefix, slot, source, len(samples))
                     await send("set_graph_widget", {**payload, "samples": samples})
                     continue
                 # A single observation is not a history; show a normal value first.

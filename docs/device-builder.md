@@ -2,7 +2,7 @@
 
 This guide uses **ESPHome Device Builder in Home Assistant**. You do not need to install development software on your computer. The firmware runs on the ESP32; the separate OrbDeck integration provides the designer and live Home Assistant layouts.
 
-For normal use, install compatible published stable firmware and companion versions. The v0.6.1 companion works with v0.6.0 firmware; this maintenance update does not require reflashing. The stable channel follows approved published releases; do not downgrade a newer installation simply to follow these instructions.
+For normal use, install compatible published stable firmware and companion versions. The stable v0.6.1 companion works with v0.6.0 firmware. For v1.0.0-rc.1 testing, use the matching companion with the already installed v1.0.0-beta.13 firmware, or use the RC tag once published. They have identical firmware source and artwork. The stable channel follows approved published releases; do not downgrade a newer installation simply to follow these instructions.
 
 ## Fresh installation
 
@@ -95,4 +95,4 @@ For a problem with the physical build, see [hardware details](../hardware/README
 
 ## Validation status
 
-The package-based Device Builder build, artwork display and OTA installation have been exercised on an existing compatible device. A genuinely blank-device installation, independent multi-device migration and use of the newly created stable branch in Device Builder still require separate acceptance. The initial stable branch was verified to match the published v0.5.0 runtime code; later releases require separate acceptance before advancing it. Detailed test evidence belongs in the [roadmap](roadmap.md), not in the installation steps.
+The package-based Device Builder build, artwork display, USB conversion/recovery and OTA installation have been exercised on existing compatible units; independent operation on two devices has been accepted. A genuinely blank-device installation and physical legacy multi-device migration were not separately verified. The stable branch currently matches the published v0.6.0 firmware tag. The v1.0.0 release candidate requires final full compilation, partition fit and endurance acceptance before advancing stable. Detailed test evidence belongs in the [roadmap](roadmap.md), not in the installation steps.

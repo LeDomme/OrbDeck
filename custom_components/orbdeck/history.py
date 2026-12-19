@@ -36,7 +36,8 @@ async def async_graph_history(hass, entity_id, minutes):
         return await instance.async_add_executor_job(
             _query, hass, entity_id, minutes
         )
-    except Exception:
-        # Recorder startup, migrations or database errors must not stop live values.
-        _LOGGER.debug("Recorder history unavailable for %s", entity_id, exc_info=True)
+    except Exception as err:
+        # Recorder errors can include SQL parameters, database URLs or values.
+        # Startup, migrations and failures must not stop live values.
+        _LOGGER.debug("Recorder history unavailable for %s (%s)", entity_id, type(err).__name__)
         return []
