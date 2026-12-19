@@ -168,7 +168,7 @@ class EditorTest(unittest.TestCase):
         for raw in ("{", "[]", " " * 65537, '{"version":1,"version":2}'):
             with self.assertRaises(ValueError):
                 editor.import_scene_draft({}, raw)
-        for version in (3, True, 1.0):
+        for version in (4, True, 1.0):
             with self.assertRaises(ValueError):
                 editor.import_scene_draft({}, json.dumps({**payload, "version": version}))
         bad = deepcopy(payload)
@@ -186,6 +186,50 @@ class EditorTest(unittest.TestCase):
         scenes = {str(i): {"name": str(i), "slots": {}} for i in range(100)}
         with self.assertRaisesRegex(ValueError, "library is full"):
             editor.import_scene_draft(scenes, json.dumps(payload))
+
+    def test_formatted_text_scene_v3_roundtrip_and_legacy_defaults(self):
+        from orbdeck_editor_test.options import slot_form_values
+        from orbdeck_editor_test.text_format import text_layout_progress, marquee_progress
+        for form in ({"kind": "text", "label": "HELLO", "text_alignment": "right",
+                      "text_size": "small", "text_max_lines": "2"},
+                     {"kind": "span_text", "label": "OK", "text_alignment": "left",
+                      "marquee_mode": "always", "marquee_speed": "slow"}):
+            cfg, error = editor.normalize_slot(form)
+            self.assertIsNone(error)
+            slots = {str(i): slot_form_values(cfg) for i in range(1, 6)}
+            options, key = editor.save_layout({}, None, "Formatted", slots)
+            self.assertEqual(options["scenes"][key]["slots"]["1"], cfg)
+            payload = {"format": "orbdeck.scene", "version": 3,
+                       "scene": {"name": "Formatted", "slots": slots}}
+            self.assertEqual(editor.import_scene_draft({}, json.dumps(payload))["slots"], slots)
+            for version in (1, 2):
+                with self.assertRaises(ValueError):
+                    editor.import_scene_draft({}, json.dumps({**payload, "version": version}))
+            bad = deepcopy(payload)
+            del bad["scene"]["slots"]["1"]["text_alignment"]
+            with self.assertRaises(ValueError):
+                editor.import_scene_draft({}, json.dumps(bad))
+            if form["kind"] == "text":
+                self.assertEqual(text_layout_progress(cfg), 33)
+            else:
+                self.assertEqual(marquee_progress(cfg), 0)
+                slots["2"]["marquee_speed"] = "fast"
+                with self.assertRaisesRegex(ValueError, "same settings"):
+                    editor.save_layout(options, key, "Formatted", slots)
+        legacy, error = editor.normalize_slot({"kind": "text", "label": "HELLO",
+                                                "text_alignment": "center", "text_size": "auto",
+                                                "text_max_lines": "4"})
+        self.assertIsNone(error)
+        self.assertNotIn("text_alignment", slot_form_values(legacy))
+        self.assertEqual(text_layout_progress(legacy), -1)
+        for key, value in (("text_alignment", []), ("text_alignment", "justify"),
+                           ("text_size", "huge"), ("text_max_lines", 2),
+                           ("text_max_lines", "0")):
+            self.assertEqual(editor.normalize_slot({"kind": "text", "label": "OK", key: value})[1],
+                             "invalid_text_format")
+        for key, value in (("marquee_mode", "unknown"), ("marquee_speed", 999)):
+            self.assertEqual(editor.normalize_slot({"kind": "span_text", "label": "OK", key: value})[1],
+                             "invalid_text_format")
 
     def test_spanning_progress_requires_identical_slots(self):
         from orbdeck_editor_test.options import slot_form_values

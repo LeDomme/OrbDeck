@@ -11,6 +11,9 @@ enum class WidgetKind : uint8_t { SENSOR, GAUGE, PROGRESS, STATUS, GRAPH, EMPTY,
 inline constexpr size_t MAX_GRAPH_SAMPLES = 32;
 inline constexpr uint32_t MARQUEE_STEP_MS = 500;
 inline constexpr size_t MARQUEE_GAP = 3;
+inline constexpr uint32_t marquee_step_ms(int format) {
+  return format == 0 ? 1000u : format == 2 ? 250u : MARQUEE_STEP_MS;
+}
 
 // Bounded volatile data; never persist live sensor values.
 struct WidgetSlot {
@@ -118,7 +121,7 @@ class WidgetState {
     if (kind == "text") {
       // Text is mutually exclusive with graph data. Reuse its glyph buffer.
       char text[MAX_GRAPH_SAMPLES + 1] = {};
-      if (progress != -1 || !unit.empty() || !copy_widget_text(text, value, false))
+      if (progress < -1 || progress > 35 || !unit.empty() || !copy_widget_text(text, value, false))
         return false;
       return set_impl(slot, label, String("-"), unit, progress, color, ttl_s, now,
                       WidgetKind::TEXT, reinterpret_cast<const uint8_t *>(text), std::strlen(text));
@@ -126,10 +129,10 @@ class WidgetState {
     if (kind == "marquee") {
       // The graph buffer is unused by this kind and stores decoded glyphs.
       char text[MAX_GRAPH_SAMPLES + 1] = {};
-      if (progress != -1 || !unit.empty() || !copy_widget_text(text, value, false))
+      if (progress < -1 || progress > 2 || !unit.empty() || !copy_widget_text(text, value, false))
         return false;
       const size_t count = std::strlen(text);
-      if (count <= 5 || slot < 1 || slot > 5) return false;
+      if ((progress == -1 && count <= 5) || slot < 1 || slot > 5) return false;
       const auto revision = slots_[slot - 1].revision;
       const bool ok = set_impl(slot, label, String("-"), unit, progress, color, ttl_s, now,
                                WidgetKind::MARQUEE,
@@ -309,8 +312,9 @@ class WidgetState {
       }
       return frame;
     }
-    const size_t offset = (uint32_t(now - marquee_start_) / MARQUEE_STEP_MS + index)
-                          % (frame.sample_count + MARQUEE_GAP);
+    // A one-glyph always-scroll message needs four blank cells, not three.
+    const size_t period = frame.sample_count == 1 ? 5 : frame.sample_count + MARQUEE_GAP;
+    const size_t offset = (uint32_t(now - marquee_start_) / marquee_step_ms(frame.progress) + index) % period;
     const char glyph = offset < frame.sample_count
         ? static_cast<char>(frame.samples[offset]) : ' ';
     frame.value[0] = glyph == ' ' ? 0 : glyph;

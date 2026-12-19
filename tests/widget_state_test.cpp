@@ -105,6 +105,28 @@ int main() {
   marquee.expire(65000);
   assert(!marquee.render_slot(2,65000).fresh);
   assert(marquee.render_slot(0,65000).kind == WidgetKind::EMPTY);
+  WidgetState formatted_marquee;
+  auto formatted = [&](int slot, std::string message, int speed, uint32_t now) {
+    return formatted_marquee.set_styled(slot,std::string("marquee"),std::string("TEXT"),message,
+                                        std::string(""),speed,std::string("teal"),60,now);
+  };
+  auto formatted_window = [&](uint32_t now) {
+    std::string result;
+    for (int i=0;i<5;++i) {
+      auto frame=formatted_marquee.render_slot(i,now);
+      result += frame.value[0] ? frame.value[0] : ' ';
+    }
+    return result;
+  };
+  assert(!formatted(1,"A",3,1000));
+  for (int i=1;i<=5;++i) assert(formatted(i,"A",0,1000));
+  assert(formatted_window(1000)=="A    " && formatted_window(1999)=="A    " && formatted_window(2000)=="    A");
+  const auto slow_revision=formatted_marquee.get(0).revision;
+  for (int i=1;i<=5;++i) assert(formatted(i,"A",0,2000));
+  assert(formatted_marquee.get(0).revision==slow_revision && formatted_window(2000)=="    A");
+  for (int i=1;i<=5;++i) assert(formatted(i,"A",2,3000));
+  assert(formatted_window(3000)=="A    " && formatted_window(3250)=="    A");
+  assert(formatted_window(4250)=="A    ");
   WidgetState styles;
   auto styled = [&](std::string kind, int progress) {
     return styles.set_styled(1, kind, std::string("CO₂"), std::string("820"),
@@ -177,8 +199,11 @@ int main() {
   const auto text_revision = single_text.get(1).revision;
   assert(text_update("DRUCK FERTIG") && single_text.get(1).revision == text_revision);
   assert(!text_update("") && !text_update(" ") && !text_update(std::string(33, 'A')));
-  assert(!text_update("OK", 0) && !text_update("OK", -1, "W"));
+  assert(!text_update("OK", 36) && !text_update("OK", -2) && !text_update("OK", -1, "W"));
   assert(single_text.get(1).revision == text_revision);
+  assert(text_update("DRUCK FERTIG",17));
+  assert(single_text.get(1).progress == 17 && single_text.get(1).revision == text_revision + 1);
+  assert(text_update("DRUCK FERTIG",17) && single_text.get(1).revision == text_revision + 1);
   assert(text_update(std::string(32, 'A')));
   assert(single_text.get(1).sample_count == 32);
   assert(text_update("ÄÖÜ…"));
@@ -270,6 +295,23 @@ int main() {
   assert(batch.get(0).kind == WidgetKind::LARGE);
   samples.push_back(20);
   assert(!batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,40));
+  // Atomic updates carry the format in the existing progress field, including
+  // the notification bank (same WidgetState type); malformed codes roll back.
+  samples.pop_back();
+  kinds[0]="text"; labels[0]="TEXT"; values[0]="FORMATTED TEXT"; units[0]=""; progress[0]=21;
+  assert(batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,41));
+  const auto formatted_revision=batch.get(0).revision;
+  assert(batch.get(0).kind==WidgetKind::TEXT && batch.get(0).progress==21);
+  progress[0]=36;
+  assert(!batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,42));
+  assert(batch.get(0).revision==formatted_revision && batch.get(0).progress==21);
+  kinds.assign(5,"marquee"); labels.assign(5,"TEXT"); values.assign(5,"OK"); units.assign(5,"");
+  progress.assign(5,2); counts.assign(5,0); samples.clear();
+  assert(batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,1000));
+  assert(batch.render_slot(0,1000).value[0]=='O' && batch.render_slot(0,1250).value[0]=='K');
+  progress[4]=3;
+  assert(!batch.set_scene(kinds,labels,values,units,colors,progress,counts,samples,60,1300));
+  assert(batch.render_slot(0,1250).value[0]=='K' && batch.get(4).progress==2);
   SceneState scene;
   assert(scene.set_override(std::string("Widgets"),30,0));
   assert(scene.resolve(4,0).face == WIDGET_FACE);

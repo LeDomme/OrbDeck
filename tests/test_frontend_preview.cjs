@@ -119,6 +119,41 @@ assert.deepEqual(json('multiOrbDisplay({kind:"span_text",entity_id:"",label:"OK"
 assert.equal(run('multiOrbDisplay({kind:"span_text",entity_id:"",label:"OK",color:"teal"},null,2).value'),"O");
 assert.deepEqual(json('multiOrbDisplay({kind:"span_value",entity_id:"sensor.x",color:"teal"},{state:"unavailable"},3)'),{empty:"NO DATA"});
 assert.equal(run('KIND_NAMES.span_progress'),"Multi-Orb Progress");
+assert.equal(run('multiOrbChars("OK",false,0,"left")'),"OK   ");
+assert.equal(run('multiOrbChars("OK",false,0,"right")'),"   OK");
+assert.equal(run('multiOrbDisplay({kind:"span_text",label:"DRUCK FERTIG",marquee_mode:"off",color:"teal"},null,1,7).value'),"D");
+assert.equal(run('multiOrbDisplay({kind:"span_text",label:"OK",marquee_mode:"always",color:"teal"},null,1,1).value'),"K");
+assert.equal(run('marqueeWindow("A",0)'),"A    ");
+assert.equal(run('marqueeWindow("A",1)'),"    A");
+assert.equal(run('textLayoutProgress({text_alignment:"left",text_size:"small",text_max_lines:"2"})'),21);
+assert.equal(run('textLayoutProgress({})'),-1);
+assert.deepEqual(json('MARQUEE_MS'),{slow:1000,normal:500,fast:250});
+for(const alignment of ["center","left","right"]){
+  for(const label of ["OK","TEST"]){
+    const steps=json(`["auto","medium","small"].map(text_size=>{
+      const slot={kind:"text",label:${JSON.stringify(label)},text_alignment:${JSON.stringify(alignment)},text_size,text_max_lines:"2"};
+      const value=display(slot);
+      return fitWrappedText(value.value,value.format??-1).step;
+    })`);
+    assert.deepEqual(steps,[label==="OK"?16:8,6,4]);
+  }
+}
+for(let format=0;format<=35;format++){
+  for(const message of ["DRUCK FERTIG","GARAGE TOR IST OFFEN","A B C D E F G H I J","ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"]){
+    const fit=json('fitWrappedText('+JSON.stringify(message)+','+format+')');
+    assert.ok(fit&&fit.lines.length<=format%4+1&&fit.step<=([26,6,4][Math.floor(format/4)%3]));
+    const lines=fit.lines;
+    assert.equal(lines.map(l=>message.slice(l.offset,l.offset+l.length)).join("").replaceAll(" ",""),message.replaceAll(" ",""));
+    for(const l of lines){
+      const right=l.x+(6*l.length-2)*fit.step+fit.dot-1,bottom=l.y+6*fit.step+fit.dot-1;
+      for(const x of [l.x,right])for(const y of [l.y,bottom])assert.ok((x-120)**2+(y-120)**2<=105**2);
+      if(Math.floor(format/12)===1)assert.equal(l.x,lines[0].x);
+      if(Math.floor(format/12)===2)assert.equal(l.x+6*l.length*fit.step,lines[0].x+6*lines[0].length*fit.step);
+    }
+  }
+}
+assert.equal(json('display({kind:"text",label:"HELLO",text_alignment:"right",text_size:"small",text_max_lines:"2",color:"teal"})').format,33);
+assert.equal(JSON.parse(run('sceneFile({name:"Formatted",slots:{1:{kind:"text",text_alignment:"left"},2:{kind:"countdown"}}})')).version,3);
 assert.equal(run('marqueeWindow("ABCDEF",0)'),"ABCDE");
 assert.equal(run('marqueeWindow("ABCDEF",1)'),"BCDEF");
 assert.equal(run('marqueeWindow("ABCDEF",6)'),"   AB");

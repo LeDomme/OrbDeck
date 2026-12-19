@@ -724,6 +724,61 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(batch[3][1]["mode"], "no_data")
         self.assertTrue(all(batch[i][1]["mode"] == "blank" for i in (1, 2, 4, 5)))
 
+    async def test_formatted_text_delivery_atomic_and_legacy(self):
+        d = self.dispatcher
+        d.slots = {"1": {"kind": "text", "label": "DRUCK FERTIG", "color": "teal",
+                         "text_alignment": "left", "text_size": "small", "text_max_lines": "2"}}
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual((batch[1][0], batch[1][1]["progress"]), ("set_formatted_text_widget", 21))
+        await d._apply_widget_scene(30)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_widget_scene")
+        self.assertEqual((payload["widget_kinds"][0], payload["widget_progress"][0]), ("text", 21))
+        d.supports_formatted_text = lambda: False
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual((batch[1][0], batch[1][1]["progress"]), ("set_text_widget", -1))
+
+    async def test_formatted_scene_notification_preserves_options(self):
+        d = self.dispatcher
+        d.scenes["formatted"] = {"name": "Formatted", "slots": {
+            "1": {"kind": "text", "label": "HELLO", "text_alignment": "right",
+                  "text_size": "medium", "text_max_lines": "1", "color": "teal"}}}
+        original_slots = d.slots
+        await d.show_notification(notification_id="test", content_type="scene", scene="formatted", duration=30)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_notification_scene")
+        self.assertEqual((payload["widget_kinds"][0], payload["widget_progress"][0]), ("text",28))
+        self.assertIs(d.slots, original_slots)
+
+    async def test_marquee_modes_speed_static_alignment_and_old_firmware(self):
+        d = self.dispatcher
+        cfg = {"kind": "span_text", "entity_id": "", "label": "OK", "color": "teal",
+               "text_alignment": "right", "marquee_mode": "always", "marquee_speed": "fast"}
+        d.slots = {str(i): dict(cfg) for i in range(1, 6)}
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertTrue(all(action == "set_formatted_text_widget" and p["progress"] == 2
+                            for action, p in batch.values()))
+        await d._apply_widget_scene(30)
+        self.assertEqual(d._call.await_args.args[1]["widget_progress"], [2]*5)
+        d.supports_formatted_text = lambda: False
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual([batch[i][1].get("value", "") for i in range(1, 6)], ["", "", "", "O", "K"])
+        cfg["label"] = "DRUCK FERTIG"
+        d.slots = {str(i): dict(cfg) for i in range(1, 6)}
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertTrue(all(action == "set_marquee_widget" and p["progress"] == -1
+                            for action, p in batch.values()))
+        cfg["marquee_mode"] = "off"
+        d.slots = {str(i): dict(cfg) for i in range(1, 6)}
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertEqual([batch[i][1]["value"] for i in range(1, 6)], list("DRUCK"))
+
     async def test_marquee_delivery_and_older_firmware(self):
         d = self.dispatcher
         cfg = {"kind": "span_text", "entity_id": "", "label": "DRUCK FERTIG", "color": "teal"}
@@ -795,6 +850,7 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(action, "set_notification_scene")
         self.assertEqual(payload["widget_kinds"], ["marquee"]*5)
         self.assertEqual(payload["widget_values"], ["DRUCK FERTIG"]*5)
+        self.assertEqual(payload["widget_progress"], [-1]*5)
         self.assertEqual(payload["widget_colors"], ["#FF0000"]*5)
         self.assertNotEqual(payload["notification_token"], low_token)
         self.assertIs(d.slots, original_slots)
