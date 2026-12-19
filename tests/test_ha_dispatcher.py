@@ -130,6 +130,55 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(all(action == "set_widget_style" and p["kind"] == "progress"
                             and p["progress"] == 72 for action, p in batch.values()))
 
+    async def test_mdi_delivery_atomic_legacy_and_delta(self):
+        d = self.dispatcher
+        cfg = {"kind": "sensor", "entity_id": "sensor.test", "color": "teal",
+               "icon": "mdi:thermometer", "style_rules": [{"threshold": 5, "color": "red"}]}
+        d.slots = {str(i): dict(cfg) for i in range(1, 6)}
+        await d._refresh(slots={1}, force=False)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_mdi_widget")
+        self.assertEqual(payload["samples"], self.mod.mdi_bitmap("mdi:thermometer"))
+        self.assertEqual(payload["color"], "red")
+        self.assertEqual(len(payload["samples"]), 72)
+        self.assertNotIn("kind", payload)
+        await d._refresh(slots={1}, force=False)
+        self.assertEqual(d._call.await_count, 1)
+        await d._apply_widget_scene(30)
+        action, full = d._call.await_args.args
+        self.assertEqual(action, "set_widget_scene")
+        self.assertEqual(full["widget_kinds"], ["mdi_icon"]*5)
+        self.assertEqual(full["widget_counts"], [72]*5)
+        self.assertEqual(full["widget_samples"], payload["samples"]*5)
+        d.supports_mdi_widgets = lambda: False
+        batch = {}
+        await d._refresh(batch=batch)
+        self.assertTrue(all(action == "set_widget_style" and p["kind"] == "sensor"
+                            and "samples" not in p for action, p in batch.values()))
+        d.supports_mdi_widgets = lambda: True
+        d.slots["1"]["icon"] = "mdi:invalid-orbdeck"
+        await d._refresh(slots={1})
+        self.assertEqual(d._call.await_args.args[0], "set_widget_style")
+
+    async def test_mdi_scene_notification_isolated_and_fallback(self):
+        d = self.dispatcher
+        d.scenes["mdi"] = {"name": "MDI", "slots": {"1": {
+            "kind": "sensor", "entity_id": "sensor.test", "icon": "mdi:air-filter", "color": "blue"}}}
+        original_slots = d.slots
+        await d.show_notification(notification_id="mdi", content_type="scene", scene="mdi", duration=30)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_notification_scene")
+        self.assertEqual(payload["widget_kinds"][0], "mdi_icon")
+        self.assertEqual(payload["widget_counts"][0], 72)
+        self.assertEqual(payload["widget_samples"], self.mod.mdi_bitmap("mdi:air-filter"))
+        self.assertIs(d.slots, original_slots)
+        d.hass.services.has_service = lambda domain, service: not service.endswith("_set_mdi_widget")
+        await d.show_notification(notification_id="mdi", content_type="scene", scene="mdi", duration=30)
+        action, payload = d._call.await_args.args
+        self.assertEqual(action, "set_notification_scene")
+        self.assertEqual(payload["widget_kinds"][0], "sensor")
+        self.assertEqual(payload["widget_counts"][0], 0)
+
     async def test_sensor_icon_delivery(self):
         d = self.dispatcher
         d.slots = {"1": {"kind": "sensor", "entity_id": "sensor.test", "color": "teal", "icon": "power"}}

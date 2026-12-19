@@ -11,13 +11,15 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from .editor_data import _reject_json_constant, _unique_json_object, save_layout
 from .options import slot_form_values
 from .text_format import has_text_format, text_format_defaults
+from .mdi_icons import has_mdi_icon
 from .rotation import CLOCK_STEP, condition_entity_ids, normalize_rotation
 from .rotation_library import MAX_ROTATIONS, NO_ROTATION, unique_name
 from .scenes import MAX_SCENES
 from .source_data import MAX_SOURCES, normalize_source
 
 FORMAT = "orbdeck.configuration"
-VERSION = 5
+VERSION = 6
+TEXT_VERSION = 5
 COUNTDOWN_VERSION = 4
 RANGE_VERSION = 3
 CONDITION_VERSION = 2
@@ -163,6 +165,8 @@ def export_bundle(data, devices, entity_ids):
     if any(slot.get("kind") == "countdown" for scene in data["scenes"].values() for slot in scene["slots"].values()):
         version = COUNTDOWN_VERSION
     if any(has_text_format(slot) for scene in data["scenes"].values() for slot in scene["slots"].values()):
+        version = TEXT_VERSION
+    if any(has_mdi_icon(slot) for scene in data["scenes"].values() for slot in scene["slots"].values()):
         version = VERSION
     result = {
         "format": FORMAT, "version": version,
@@ -192,7 +196,7 @@ def parse_bundle(raw):
         _object(bundle, {"format", "version", "scenes", "rotations", "sources", "devices"},
                 "Invalid OrbDeck configuration file.")
         _require(bundle["format"] == FORMAT and type(bundle["version"]) is int
-                 and bundle["version"] in (LEGACY_VERSION, CONDITION_VERSION, RANGE_VERSION, COUNTDOWN_VERSION, VERSION), "Unsupported configuration format or version.")
+                 and bundle["version"] in (LEGACY_VERSION, CONDITION_VERSION, RANGE_VERSION, COUNTDOWN_VERSION, TEXT_VERSION, VERSION), "Unsupported configuration format or version.")
         scenes = bundle["scenes"]
         _require(isinstance(scenes, dict) and 1 <= len(scenes) <= MAX_SCENES, "Invalid scene count.")
         names = set()
@@ -200,7 +204,8 @@ def parse_bundle(raw):
             _require(_identifier(key), "Invalid scene identity.")
             normalized = _scene(key, scene)
             _require(bundle["version"] >= COUNTDOWN_VERSION or all(slot.get("kind") != "countdown" for slot in normalized["slots"].values()), "Countdown widgets require configuration version 4.")
-            _require(bundle["version"] >= VERSION or not any(has_text_format(slot) for slot in scene["slots"].values()), "Formatted text requires configuration version 5.")
+            _require(bundle["version"] >= TEXT_VERSION or not any(has_text_format(slot) for slot in scene["slots"].values()), "Formatted text requires configuration version 5.")
+            _require(bundle["version"] >= VERSION or not any(has_mdi_icon(slot) for slot in scene["slots"].values()), "MDI icons require configuration version 6.")
             _require(normalized["name"].casefold() not in names, "Duplicate scene name.")
             names.add(normalized["name"].casefold())
         rotations = bundle["rotations"]

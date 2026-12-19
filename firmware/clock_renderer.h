@@ -428,6 +428,13 @@ inline void draw_sensor_icon(Display &d, int id, Color accent) {
         d.filled_rectangle(88+4*x,72+4*y,4,4,accent);
 }
 
+// MDI: 24×24 row-major, MSB first. Draw horizontal runs to reduce SPI work.
+inline void draw_mdi_icon(Display &d, const uint8_t *mask, Color accent) {
+  for_each_mdi_run(mask, [&](int x, int y, int width, int height) {
+    d.filled_rectangle(x,y,width,height,accent);
+  });
+}
+
 // Reuse the bitmap font and the bounded widget storage for calendar layouts.
 inline void draw_month_digit(Display &d, int digit, int x, int y, Color color) {
   for (int row = 0; row < 5; ++row)
@@ -546,9 +553,10 @@ inline void draw_widget(Display &d, const WidgetSlot &slot, int brightness, int 
     draw_widget_text(d,slot.unit,LARGE_UNIT,muted);
     return;
   }
-  if (slot.kind == WidgetKind::ICON) {
+  if (slot.kind == WidgetKind::ICON || slot.kind == WidgetKind::MDI_ICON) {
     draw_widget_text(d,slot.label,WEATHER_LABEL,accent);
-    draw_sensor_icon(d,slot.progress,accent);
+    if (slot.kind == WidgetKind::MDI_ICON) draw_mdi_icon(d,slot.samples,accent);
+    else draw_sensor_icon(d,slot.progress,accent);
     draw_widget_text(d,slot.value,WEATHER_VALUE,white);
     draw_widget_text(d,slot.unit,WEATHER_UNIT,muted);
     return;

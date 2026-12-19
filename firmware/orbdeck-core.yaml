@@ -256,6 +256,22 @@ api:
         - script.execute:
             id: render_clock
             force: false
+    - action: set_mdi_widget
+      variables:
+        slot: int
+        label: string
+        value: string
+        unit: string
+        color: string
+        ttl_s: int
+        samples: int[]
+      then:
+        - lambda: |-
+            if (!orbdeck::widget_state().set_mdi(slot, label, value, unit, color, ttl_s, samples, millis()))
+              ESP_LOGW("orbdeck", "Rejected MDI widget update");
+        - script.execute:
+            id: render_clock
+            force: false
     - action: set_calendar_widget
       variables:
         slot: int

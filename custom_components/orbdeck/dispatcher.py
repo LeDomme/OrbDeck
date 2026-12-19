@@ -16,6 +16,7 @@ from homeassistant.helpers.event import (
     async_call_later, async_track_state_change_event, async_track_time_interval,
 )
 
+from .mdi_icons import mdi_bitmap
 from .const import (CONF_PREFIX, CONF_ROTATION_ENABLED, CONF_ROTATION_EPOCH, POLL_SECONDS, REQUIRED_ACTIONS,
                     TTL_SECONDS, DEFAULT_GRAPH_MINUTES, EVENT_BATCH_SECONDS, WIDGET_ICONS)
 from .formatting import finite_number, normalize_history, percent, pixel_text, pixel_value, multi_orb_chars, split_span_graph, single_orb_text
@@ -117,6 +118,9 @@ class OrbDeckDispatcher:
 
     def supports_calendar_ellipsis(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_calendar_widget")
+
+    def supports_mdi_widgets(self):
+        return self.hass.services.has_service("esphome", f"{self.prefix}_set_mdi_widget")
 
     def supports_icon_widgets(self):
         return self.hass.services.has_service("esphome", f"{self.prefix}_set_icon_widget")
@@ -595,7 +599,8 @@ class OrbDeckDispatcher:
             kind = ("clear" if action == "clear_widget" else
                     "empty:" + payload["mode"] if action == "set_empty_widget" else
                     "graph" if action == "set_graph_widget" else
-                    "span_graph" if action == "set_span_graph_widget" else payload["kind"])
+                    "span_graph" if action == "set_span_graph_widget" else
+                    "mdi_icon" if action == "set_mdi_widget" else payload["kind"])
             data["widget_kinds"].append(kind)
             data["widget_labels"].append(payload.get("label", ""))
             data["widget_values"].append(payload.get("empty_text", payload.get("value", "")))
@@ -904,6 +909,11 @@ class OrbDeckDispatcher:
                 else:
                     await send("set_widget_style", {**payload, "kind": "sensor", "progress": -1})
                 continue
+            if kind == "sensor" and self.supports_mdi_widgets():
+                mask = mdi_bitmap(cfg.get("icon"))
+                if mask is not None:
+                    await send("set_mdi_widget", {**payload, "samples": mask})
+                    continue
             if kind == "sensor" and (icon := WIDGET_ICONS.get(cfg.get("icon", "none"), 0)) and self.supports_icon_widgets():
                 await send("set_icon_widget", {**payload, "kind": "icon", "progress": icon})
                 continue

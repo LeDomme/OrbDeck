@@ -330,6 +330,37 @@ async function checkEditorViews(source){
   assert(!editor.content.all().some(n=>n.tag==="label"&&n._text==="Scroll speed"),"Static mode displayed an inactive scroll speed");
   await field("Widget type","select").change("sensor");
   assert(Object.values(editor.draft.slots).every(slot=>!Object.hasOwn(slot,"marquee_mode")&&!Object.hasOwn(slot,"marquee_speed")&&!Object.hasOwn(slot,"text_alignment")),"Text options leaked into unrelated widgets");
+  // MDI uses the native icon selector with a manual name fallback.
+  const beforeMdiWs=editor.ws;
+  editor.ws=async(type,data)=>{
+    if(type==="mdi")return {samples:data.name==="mdi:thermometer"||data.name==="mdi:air-filter"?Array(72).fill(0x55):null};
+    return beforeMdiWs(type,data);
+  };
+  editor._hass.states["sensor.mdi"]={state:"24",attributes:{unit_of_measurement:"°C",friendly_name:"MDI"}};
+  const sourcePicker=editor.content.all().find(n=>n.tag==="ha-selector"&&n.selector?.entity);
+  sourcePicker.events["value-changed"]({detail:{value:"sensor.mdi"},stopPropagation(){}});
+  await Promise.resolve();
+  await field("Symbol","select").change("mdi");await Promise.resolve();
+  const iconPicker=()=>editor.content.all().find(n=>n.tag==="ha-selector"&&n.selector?.icon);
+  assert(iconPicker(),"Native MDI picker missing");
+  iconPicker().events["value-changed"]({detail:{value:"mdi:thermometer"},stopPropagation(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert(editor.draft.slots[1].icon==="mdi:thermometer"&&editor.mdiPreview.mask(editor.draft.slots[1]).length===72,"MDI mask not loaded");
+  await buttons("Save scene").click();await Promise.resolve();
+  assert(savedScene.slots[1].icon==="mdi:thermometer"&&!editor.dirty&&field("Symbol","select").value==="mdi","MDI name did not persist");
+  iconPicker().events["value-changed"]({detail:{value:"mdi:thermometer"},stopPropagation(){}});
+  assert(!editor.dirty,"Picker initialization changed a saved MDI scene");
+  await buttons("Enter MDI name").click();await field("MDI icon name").input("air-filter");
+  await new Promise(resolve=>setImmediate(resolve));
+  assert(editor.draft.slots[1].icon==="mdi:air-filter","Manual MDI name did not normalize");
+  await buttons("Use icon picker").click();await Promise.resolve();
+  assert(iconPicker().value==="mdi:air-filter","Native picker lost the manual selection");
+  iconPicker().events["value-changed"]({detail:{value:"mdi:unknown-orbdeck-icon"},stopPropagation(){}});
+  await new Promise(resolve=>setImmediate(resolve));
+  const mdiWrites=sceneWrites;await buttons("Save scene").click();
+  assert(sceneWrites===mdiWrites&&notice().textContent.includes("included MDI"),"Unsupported icon reached backend save");
+  await field("Symbol","select").change("power");
+  assert(editor.draft.slots[1].icon==="power"&&!iconPicker(),"Legacy symbol selection broken");
   editor.content.replaceChildren();editor.view="sources";
   const existing={id:"source-id",name:"API",url:"https://example.com/data",format:"json",interval:300,has_headers:true,status:"OK",fields:[{id:"field-id",name:"Value",type:"number",path:"value",unit:"W",value:42,entity_id:"sensor.orbdeck_api_value"}]};
   let snapshot={revision:"r1",sources:[existing]},saved=null,testResult={status:"OK",paths:[{path:"value",type:"number"}],values:[{name:"Value",value:42}]};

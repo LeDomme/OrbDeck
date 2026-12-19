@@ -160,6 +160,25 @@ class EditorTest(unittest.TestCase):
         self.assertEqual(options["scenes"]["existing"], before["existing"])
         self.assertEqual(len(options["scenes"]), 2)
 
+    def test_mdi_scene_file_v4_roundtrip(self):
+        from orbdeck_editor_test.options import slot_form_values
+        slots = {str(i): slot_form_values({}) for i in range(1, 6)}
+        slots["1"] = slot_form_values({"kind": "sensor", "entity_id": "sensor.test", "icon": "mdi:printer-3d"})
+        doc = {"format": "orbdeck.scene", "version": 4, "scene": {"name": "MDI", "slots": slots}}
+        draft = editor.import_scene_draft({}, json.dumps(doc))
+        self.assertEqual(draft["slots"]["1"]["icon"], "mdi:printer-3d")
+        for version in (1, 2, 3):
+            with self.assertRaisesRegex(ValueError, "MDI icons require"):
+                editor.import_scene_draft({}, json.dumps({**doc, "version": version}))
+        bad = deepcopy(doc)
+        bad["scene"]["slots"]["1"]["icon"] = "mdi:unknown-orbdeck"
+        with self.assertRaises(ValueError):
+            editor.import_scene_draft({}, json.dumps(bad))
+        bad["scene"]["slots"]["1"]["icon"] = "mdi:thermometer"
+        bad["scene"]["slots"]["1"]["samples"] = [0]*72
+        with self.assertRaises(ValueError):
+            editor.import_scene_draft({}, json.dumps(bad))
+
     def test_scene_file_rejects_malformed_and_full(self):
         from orbdeck_editor_test.options import slot_form_values
         slots = {str(i): slot_form_values({}) for i in range(1, 6)}
@@ -168,7 +187,7 @@ class EditorTest(unittest.TestCase):
         for raw in ("{", "[]", " " * 65537, '{"version":1,"version":2}'):
             with self.assertRaises(ValueError):
                 editor.import_scene_draft({}, raw)
-        for version in (4, True, 1.0):
+        for version in (5, True, 1.0):
             with self.assertRaises(ValueError):
                 editor.import_scene_draft({}, json.dumps({**payload, "version": version}))
         bad = deepcopy(payload)

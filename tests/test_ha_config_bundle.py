@@ -62,6 +62,28 @@ def plan(document, current, *, devices=None, entity_ids=None, occupied=(), looku
 
 
 class BundleTest(unittest.TestCase):
+    def test_mdi_v6_roundtrip_preserves_names_and_rejects_older_versions(self):
+        current = fixture()
+        form = {"kind": "sensor", "entity_id": "sensor.test", "icon": "mdi:thermometer"}
+        current["scenes"]["default"]["slots"]["3"] = options.normalize_slot(form)[0]
+        doc = portable(current)
+        self.assertEqual(doc["version"], 6)
+        self.assertEqual(bundles.parse_bundle(json.dumps(doc)), doc)
+        self.assertEqual(doc["scenes"]["default"]["slots"]["3"]["icon"], "mdi:thermometer")
+        for version in (1, 2, 3, 4, 5):
+            with self.assertRaisesRegex(ValueError, "MDI icons require"):
+                bundles.parse_bundle(json.dumps({**doc, "version": version}))
+        bad = deepcopy(doc)
+        bad["scenes"]["default"]["slots"]["3"]["icon"] = "mdi:unverified"
+        with self.assertRaises(ValueError):
+            bundles.parse_bundle(json.dumps(bad))
+        bad["scenes"]["default"]["slots"]["3"]["icon"] = "mdi:thermometer"
+        bad["scenes"]["default"]["slots"]["3"]["samples"] = [0]*72
+        with self.assertRaises(ValueError):
+            bundles.parse_bundle(json.dumps(bad))
+        current["scenes"]["default"]["slots"]["3"] = options.normalize_slot({**form, "icon": "power"})[0]
+        self.assertEqual(portable(current)["version"], 1)
+
     def test_formatted_text_v5_and_legacy_portability(self):
         current = fixture()
         form = {"kind": "text", "label": "HELLO", "text_alignment": "left",
@@ -267,7 +289,7 @@ class BundleTest(unittest.TestCase):
     def test_strict_validation_rejects_malformed_documents(self):
         good = portable()
         for raw in ("{", "[]", " " * (bundles.MAX_BYTES + 1), '{"version":1,"version":1}',
-                    json.dumps({**good, "version": True}), json.dumps({**good, "version": 6}),
+                    json.dumps({**good, "version": True}), json.dumps({**good, "version": 7}),
                     json.dumps({**good, "unexpected": True})):
             with self.subTest(raw=raw[:30]), self.assertRaises(ValueError):
                 bundles.parse_bundle(raw)

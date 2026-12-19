@@ -1,6 +1,7 @@
 #include "../firmware/widget_state.h"
 #include "../firmware/scene_state.h"
 #include <cassert>
+#include <array>
 #include <string>
 #include <vector>
 int main() {
@@ -67,6 +68,62 @@ int main() {
     assert(icons.get(0).kind == WidgetKind::ICON && icons.get(0).progress == id);
   }
   assert(!icons.set_styled(1,std::string("icon"),std::string("TEMP"),std::string("21"),std::string("C"),13,std::string("teal"),60,0));
+  // MDI masks reuse bounded shared storage; transport rejects malformed payloads.
+  WidgetState mdi;
+  std::vector<int32_t> mask(MDI_ICON_BYTES, 0);
+  mask[0] = 0x81; mask[1] = 0x80; mask[2] = 1; mask[71] = 1;
+  auto update_mdi = [&](const std::vector<int32_t> &data, uint32_t now) {
+    return mdi.set_mdi(1,std::string("TEMP"),std::string("21"),std::string("C"),
+                       std::string("teal"),60,data,now);
+  };
+  assert(MDI_ICON_BYTES == 72 && MAX_GRAPH_SAMPLES == 32);
+  assert(update_mdi(mask,0));
+  assert(mdi.get(0).kind == WidgetKind::MDI_ICON && mdi.get(0).sample_count == 72);
+  assert(mdi.get(0).samples[0] == 0x81 && mdi.get(0).samples[71] == 1);
+  const auto mdi_revision = mdi.get(0).revision;
+  assert(update_mdi(mask,1) && mdi.get(0).revision == mdi_revision);
+  auto bad_mask = mask;
+  bad_mask[7] = -1; assert(!update_mdi(bad_mask,2));
+  bad_mask[7] = 256; assert(!update_mdi(bad_mask,2));
+  bad_mask = mask; bad_mask.pop_back(); assert(!update_mdi(bad_mask,2));
+  bad_mask = mask; bad_mask.push_back(1); assert(!update_mdi(bad_mask,2));
+  assert(!update_mdi(std::vector<int32_t>(72,0),2));
+  assert(mdi.get(0).revision == mdi_revision && mdi.get(0).samples[71] == 1);
+  std::vector<std::array<int,4>> runs;
+  for_each_mdi_run(mdi.get(0).samples,[&](int x,int y,int width,int height){runs.push_back({x,y,width,height});});
+  const std::vector<std::array<int,4>> expected_runs = {
+    {84,68,3,3},{105,68,6,3},{153,68,3,3},{153,137,3,3}
+  };
+  assert(runs == expected_runs);
+  auto changed_mask = mask; changed_mask[71] = 2;
+  assert(update_mdi(changed_mask,3) && mdi.get(0).revision == mdi_revision+1);
+  // All five masks can be committed in one call. Mixed graph and MDI scenes
+  // preserve bounds, and a bad last mask cannot partially publish changes.
+  std::vector<std::string> mdi_kinds(5,"mdi_icon"), mdi_labels(5,"SENSOR"), mdi_values(5,"10"),
+      mdi_units(5,"C"), mdi_colors(5,"teal");
+  std::vector<int32_t> mdi_progress(5,-1), mdi_counts(5,72), mdi_samples;
+  for(int i=0;i<5;++i) mdi_samples.insert(mdi_samples.end(),mask.begin(),mask.end());
+  assert(mdi.set_scene(mdi_kinds,mdi_labels,mdi_values,mdi_units,mdi_colors,
+                       mdi_progress,mdi_counts,mdi_samples,60,10));
+  for (int i=0;i<5;++i) assert(mdi.get(i).kind == WidgetKind::MDI_ICON && mdi.get(i).samples[71] == 1);
+  const auto atomic_rev = mdi.get(0).revision;
+  mdi_labels[0] = "NEW"; mdi_samples.back() = 256;
+  assert(!mdi.set_scene(mdi_kinds,mdi_labels,mdi_values,mdi_units,mdi_colors,
+                        mdi_progress,mdi_counts,mdi_samples,60,11));
+  assert(mdi.get(0).revision == atomic_rev && std::string(mdi.get(0).label) == "SENSOR");
+  mdi_samples.back() = 1; mdi_progress[4] = 1;
+  assert(!mdi.set_scene(mdi_kinds,mdi_labels,mdi_values,mdi_units,mdi_colors,
+                        mdi_progress,mdi_counts,mdi_samples,60,11));
+  mdi_progress[4] = -1; mdi_kinds[4] = "graph"; mdi_counts[4] = 2;
+  mdi_samples.resize(4*72); mdi_samples.push_back(0); mdi_samples.push_back(100);
+  assert(mdi.set_scene(mdi_kinds,mdi_labels,mdi_values,mdi_units,mdi_colors,
+                       mdi_progress,mdi_counts,mdi_samples,60,12));
+  assert(mdi.get(4).kind == WidgetKind::GRAPH && mdi.get(4).sample_count == 2);
+  mdi_counts[4] = 33; mdi_samples.resize(4*72+33,0);
+  assert(!mdi.set_scene(mdi_kinds,mdi_labels,mdi_values,mdi_units,mdi_colors,
+                        mdi_progress,mdi_counts,mdi_samples,60,13));
+  mdi.expire(60012); assert(!mdi.get(0).fresh && !mdi.get(4).fresh);
+  assert(mdi.clear(1) && !mdi.get(0).configured);
   WidgetState large;
   assert(large.set_styled(1,std::string("large"),std::string("TEMP"),std::string("21"),std::string("C"),-1,std::string("teal"),60,0));
   assert(large.get(0).kind == WidgetKind::LARGE);

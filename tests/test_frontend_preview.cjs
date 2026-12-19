@@ -106,6 +106,28 @@ for(let id=1;id<=12;id++){
   const pixels=commands.filter(([x,y,w,h])=>x>=88&&x<152&&y>=72&&y<136&&w===4&&h===4);
   assert.equal(pixels.length,icons[id-1].reduce((n,row)=>n+row.toString(2).replaceAll("0","").length,0));
 }
+// Verify every shipped MDI mask reaches the exact same 24×24 display cells.
+// This also catches accidentally reversed byte/bit order and missing runs.
+const mdiCatalog=JSON.parse(require("node:zlib").gunzipSync(fs.readFileSync(path.join(root,"custom_components/orbdeck/mdi_catalog.json.gz"))));
+const raster=run("drawWidgetRaster");
+assert.equal(Object.keys(mdiCatalog).length,7447);
+for(const [name,encoded] of Object.entries(mdiCatalog)){
+  const mask=Array.from(Buffer.from(encoded,"base64"));
+  const reconstructed=Buffer.alloc(72);
+  raster({fillStyle:"",fillRect(x,y,w,h){
+    if(x<84||x>=156||y<68||y>=140||h!==3)return;
+    assert.equal((x-84)%3,0,name);assert.equal((y-68)%3,0,name);
+    assert.equal(w%3,0,name);assert.ok(x+w<=156,name);
+    const row=(y-68)/3;
+    for(let col=(x-84)/3;col<(x-84+w)/3;col++)reconstructed[row*3+Math.floor(col/8)]|=0x80>>(col%8);
+  }},{label:"TEST",value:"10",unit:"W",color:"teal",mdiMask:mask},"sensor");
+  assert.deepEqual(reconstructed,Buffer.from(encoded,"base64"),name);
+}
+assert.equal(JSON.parse(run('sceneFile({name:"MDI",slots:{"1":{kind:"sensor",icon:"mdi:thermometer"}}})')).version,4);
+assert.ok(run('validMdiName("mdi:molecule-co2")'));
+assert.equal(run('validMdiName("mdi:../etc/passwd")'),false);
+assert.equal(run('validMdiMask(Array(72).fill(0))'),false);
+assert.equal(run('validMdiMask(Array(72).fill(256))'),false);
 assert.deepEqual(json("TEXT_BANDS"),bands);
 assert.deepEqual(json("[1,2,3,4,5].map(i=>spanSegment(72,i))"),[100,100,100,60,0]);
 assert.equal(run('multiOrbChars("OK")')," OK  ");
@@ -407,3 +429,28 @@ for(const invalid of ["NaN","-1","unknown","0xff","1_000",""]){
 for(const [seconds,expected] of [[0,"DONE"],[0.1,"00:00:01"],[86399,"23:59:59"],[86400,"1D 0H"],[999*86400+86399,"1000D"],[999999*86400,"999999D"],[1000000*86400,null]]){
   assert.equal(run('countdownFormat('+seconds+')'),expected);
 }
+
+(async()=>{
+ const Preview=run("MdiPreview"),preview=new Preview(),requests=[];
+ const slot={kind:"sensor",icon:"mdi:thermometer"},next={kind:"sensor",icon:"mdi:air-filter"};
+ const request=name=>new Promise(resolve=>requests.push({name,resolve}));
+ const flush=()=>new Promise(resolve=>setImmediate(resolve));
+ preview.update({1:slot,2:slot},request,()=>{});
+ await flush();assert.equal(requests.length,1);
+ preview.update({1:next},request,()=>{});
+ await flush();assert.equal(requests.length,2);
+ const samples=Array.from(Buffer.from(mdiCatalog[next.icon],"base64"));
+ requests[0].resolve({samples:Array(72).fill(255)});
+ requests[1].resolve({samples});await flush();
+ assert.deepEqual(Array.from(preview.mask(next)),samples);
+ assert.equal(preview.mask(slot),null);
+ preview.update({1:next},request,()=>{});await flush();assert.equal(requests.length,2);
+ const missing={kind:"sensor",icon:"mdi:unknown-orbdeck-icon"};
+ preview.update({1:missing},request,()=>{});await flush();
+ requests[2].resolve({samples:null});await flush();
+ assert.equal(preview.mask(missing),null);
+ assert.ok(preview.hint(missing).includes("not in the included"));
+ preview.update({1:missing},request,()=>{});await flush();assert.equal(requests.length,3);
+ preview.clear();assert.equal(preview.entries.size,0);
+ console.log("MDI preview cache, stale response and missing icon tests passed.");
+})().catch(err=>{console.error(err);process.exitCode=1;});

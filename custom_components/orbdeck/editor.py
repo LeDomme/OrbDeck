@@ -18,9 +18,10 @@ from .calendar_widget import async_calendar_view, CALENDAR_PERIODS
 from .editor_data import delete_layout, import_scene_draft, save_layout
 from .rotation import CLOCK_STEP, MAX_STEPS, MIN_DURATION, MAX_DURATION
 from .options import slot_form_values
+from .mdi_icons import mdi_bitmap, is_mdi_name
 from .catalog import get_catalog
 
-VERSION = "1.0.0-beta.12"
+VERSION = "1.0.0-beta.13"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -131,6 +132,21 @@ async def _delete(hass, connection, msg):
 
 
 @websocket_api.websocket_command({
+    "type": "orbdeck/editor/mdi",
+    vol.Required("name"): str,
+})
+@websocket_api.require_admin
+@callback
+def _mdi(hass, connection, msg):
+    """Serve the exact trusted bitmap sent to the device, never an SVG or URL."""
+    name = msg["name"]
+    if not is_mdi_name(name):
+        connection.send_error(msg["id"], "invalid_format", "Invalid MDI icon name")
+        return
+    connection.send_result(msg["id"], {"samples": mdi_bitmap(name)})
+
+
+@websocket_api.websocket_command({
     "type": "orbdeck/editor/history",
     vol.Required("entity_id"): str,
     vol.Required("minutes"): vol.In(list(GRAPH_PERIODS)),
@@ -238,7 +254,7 @@ async def async_setup_editor(hass):
         StaticPathConfig("/orbdeck-editor-assets", str(Path(__file__).parent / "frontend"), False)
     ])
     frontend.add_extra_js_url(hass, f"/orbdeck-editor-assets/icons.js?v={VERSION}")
-    for command in (_list, _load, _save, _import, _delete, _history, _forecast, _calendar, _rotation_load, _rotation_save, _rotation_delete):
+    for command in (_list, _load, _save, _import, _delete, _mdi, _history, _forecast, _calendar, _rotation_load, _rotation_save, _rotation_delete):
         websocket_api.async_register_command(hass, command)
     await async_register_panel(
         hass, frontend_url_path="orbdeck-editor",

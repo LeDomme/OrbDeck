@@ -12,6 +12,7 @@ from .styles import MAX_STYLE_RULES, get_style_rules
 from .colors import normalize_color, rgb_array
 from .formatting import pixel_text, single_orb_text
 from .text_format import normalize_text_format, text_form_options
+from .mdi_icons import valid_mdi_icon
 
 EMPTY_MODES = ("no_data", "blank", "disabled", "custom")
 
@@ -163,8 +164,13 @@ def normalize_slot(data):
         if not isinstance(value, str) or len(value) > limit:
             return None, "invalid_widget_text"
     icon = data.get("icon", "none")
-    if kind == "sensor" and (not isinstance(icon, str) or icon not in WIDGET_ICONS):
-        return None, "invalid_widget_icon"
+    if kind == "sensor":
+        # The native HA form has a separate icon selector; the Designer and
+        # portable files store only the canonical icon name in "icon".
+        if icon == "mdi":
+            icon = data.get("mdi_icon")
+        if not isinstance(icon, str) or (icon not in WIDGET_ICONS and not valid_mdi_icon(icon)):
+            return None, "invalid_widget_icon"
     weather_period = data.get("weather_period", "current")
     if kind == "weather" and weather_period not in WEATHER_PERIODS:
         return None, "invalid_weather_period"
@@ -248,6 +254,9 @@ def normalize_slot(data):
 def native_form_values(config):
     """HA's color_rgb selector takes arrays; keep the persisted schema unchanged."""
     values = slot_form_values(config)
+    if valid_mdi_icon(values["icon"]):
+        values["mdi_icon"] = values["icon"]
+        values["icon"] = "mdi"
     values["color"] = rgb_array(values["color"])
     for key in ("threshold_rules", "status_rules"):
         values[key] = [{**rule, "color": rgb_array(rule["color"])} for rule in values[key]]

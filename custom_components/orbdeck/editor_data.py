@@ -8,6 +8,7 @@ import re
 from .const import GRAPH_PERIODS, KINDS
 from .countdown_widget import COUNTDOWN_FIELDS
 from .text_format import has_text_format, text_format_defaults
+from .mdi_icons import has_mdi_icon
 from .colors import normalize_color
 from .options import normalize_slot, slot_form_values, valid_spanning_scene
 from .rotation import normalize_rotation
@@ -76,6 +77,7 @@ SCENE_FILE_FORMAT = "orbdeck.scene"
 SCENE_FILE_VERSION = 1
 COUNTDOWN_SCENE_VERSION = 2
 TEXT_SCENE_VERSION = 3
+MDI_SCENE_VERSION = 4
 MAX_SCENE_FILE_BYTES = 65536
 
 
@@ -105,7 +107,7 @@ def import_scene_draft(scenes, raw):
         raise ValueError("Invalid OrbDeck scene file.")
     if (payload["format"] != SCENE_FILE_FORMAT
             or type(payload["version"]) is not int
-            or payload["version"] not in (SCENE_FILE_VERSION, COUNTDOWN_SCENE_VERSION, TEXT_SCENE_VERSION)):
+            or payload["version"] not in (SCENE_FILE_VERSION, COUNTDOWN_SCENE_VERSION, TEXT_SCENE_VERSION, MDI_SCENE_VERSION)):
         raise ValueError("Unsupported OrbDeck scene format or version.")
     scene = payload["scene"]
     if not isinstance(scene, dict) or set(scene) != {"name", "slots"}:
@@ -121,6 +123,8 @@ def import_scene_draft(scenes, raw):
     beta12_fields = fields - {"date_view", "calendar_view", "calendar_period"}
     legacy_fields = beta12_fields - {"clock_timezone", "clock_seconds"}
     for key, slot in slots.items():
+        if has_mdi_icon(slot) and payload["version"] < MDI_SCENE_VERSION:
+            raise ValueError(f"Orb {key}: MDI icons require scene file version 4.")
         if isinstance(slot, dict) and slot.get("kind") == "countdown":
             if payload["version"] < COUNTDOWN_SCENE_VERSION or set(slot) != fields | COUNTDOWN_FIELDS:
                 raise ValueError(f"Orb {key}: invalid countdown scene file fields.")
