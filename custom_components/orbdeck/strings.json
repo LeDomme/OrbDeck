@@ -502,6 +502,105 @@
         "normal": "Normal (2 glyphs/s)",
         "fast": "Fast (4 glyphs/s)"
       }
+    },
+    "notification_content": {
+      "options": {
+        "text": "Text message",
+        "scene": "Widget scene"
+      }
+    },
+    "notification_priority": {
+      "options": {
+        "low": "Low",
+        "normal": "Normal",
+        "high": "High",
+        "critical": "Critical"
+      }
+    }
+  },
+  "services": {
+    "show_notification": {
+      "name": "Show notification",
+      "description": "Temporarily display a text message or saved OrbDeck scene without changing the normal selection or rotation.",
+      "fields": {
+        "device_id": {
+          "name": "Target device",
+          "description": "Choose an OrbDeck companion device."
+        },
+        "notification_id": {
+          "name": "Notification ID",
+          "description": "1–64 letters, digits, dots, underscores or hyphens. Reuse an ID to replace it."
+        },
+        "content_type": {
+          "name": "Content type"
+        },
+        "message": {
+          "name": "Message",
+          "description": "Text content only. 1–32 characters; longer than five scroll automatically. Supports Home Assistant templates (Jinja2) in YAML mode."
+        },
+        "scene": {
+          "name": "Widget scene",
+          "description": "Scene content only. Select a saved layout."
+        },
+        "color": {
+          "name": "Text color",
+          "description": "Text content only; defaults to amber."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Seconds from creation; 0 means until dismissed (or HA restarts)."
+        },
+        "priority": {
+          "name": "Priority"
+        }
+      }
+    },
+    "dismiss_notification": {
+      "name": "Dismiss notification",
+      "description": "Dismiss one notification by ID on the chosen OrbDeck.",
+      "fields": {
+        "device_id": {
+          "name": "Target device",
+          "description": "Choose an OrbDeck companion device."
+        },
+        "notification_id": {
+          "name": "Notification ID",
+          "description": "1–64 letters, digits, dots, underscores or hyphens. Reuse an ID to replace it."
+        }
+      }
+    },
+    "dismiss_all_notifications": {
+      "name": "Dismiss all notifications",
+      "description": "Dismiss all notifications on the chosen OrbDeck; keep normal rotation and selection.",
+      "fields": {
+        "device_id": {
+          "name": "Target device",
+          "description": "Choose an OrbDeck companion device."
+        }
+      }
+    }
+  },
+  "entity": {
+    "select": {
+      "widget_scene": {
+        "name": "Widget scene"
+      },
+      "rotation": {
+        "name": "Rotation"
+      }
+    },
+    "switch": {
+      "scene_rotation": {
+        "name": "Scene rotation"
+      }
+    },
+    "button": {
+      "return_to_clock": {
+        "name": "Return to clock"
+      },
+      "activate_scene": {
+        "name": "Activate scene"
+      }
     }
   }
 }

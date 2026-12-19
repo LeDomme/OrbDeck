@@ -39,9 +39,7 @@ def descriptions(scenes):
                "fields": {
                    "device_id": device, "notification_id": identity,
                    "content_type": {"name": "Content type", "required": True, "default": "text",
-                                    "selector": {"select": {"options": [
-                                        {"label": "Text message", "value": "text"},
-                                        {"label": "Widget scene", "value": "scene"}]}}},
+                                    "selector": {"select": {"options": ["text", "scene"], "translation_key": "notification_content"}}},
                    "message": {"name": "Message", "description": "Text content only. 1–32 characters; longer than five scroll automatically. Supports Home Assistant templates (Jinja2) in YAML mode.",
                                "example": "DRUCK FERTIG", "selector": {"text": {"multiline": True}}},
                    "scene": {"name": "Widget scene", "description": "Scene content only. Select a saved layout.",
@@ -54,9 +52,7 @@ def descriptions(scenes):
                                 "default": 60, "selector": {"number": {"min": 0, "max": 86400, "step": 1,
                                                                           "mode": "box", "unit_of_measurement": "s"}}},
                    "priority": {"name": "Priority", "default": "normal",
-                                "selector": {"select": {"options": [
-                                    {"label": "Low", "value": "low"}, {"label": "Normal", "value": "normal"},
-                                    {"label": "High", "value": "high"}, {"label": "Critical", "value": "critical"}]}}},
+                                "selector": {"select": {"options": ["low", "normal", "high", "critical"], "translation_key": "notification_priority"}}},
                }},
         DISMISS: {"name": "Dismiss notification", "description": "Dismiss one notification by ID on the chosen OrbDeck.",
                   "fields": {"device_id": device, "notification_id": identity}},

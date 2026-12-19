@@ -1,11 +1,17 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.13 — Material Design Icons (candidate)
+## 1.0.0-beta.14 — Multilingual OrbDeck (candidate)
+
+- Translate Designer controls, help, dialogs, templates and common validation/feedback, native configuration, companion entity names and actions into English, German, French, Spanish, Italian, Dutch and Polish (#50).
+- Follow the HA profile locale in the Designer, load local catalogs on demand with English fallback, keep saved IDs, names, drafts and portable schema stable. Auto Date widget weekday/month labels follow the HA system locale; fixed firmware messages and raw technical diagnostics remain unchanged.
+- Companion-only update: keep beta.13 firmware. Catalog completeness, placeholder integrity, locale switching and date payload bounds have host regression coverage. Native HA rendering and translation proofreading remain practical acceptance checks.
+
+## 1.0.0-beta.13 — Material Design Icons
 
 - Add 7,447 locally bundled MDI 7.4.47 sensor symbols using HA's native icon picker and manual name entry. Original 12 symbols and stable IDs remain unchanged (#26).
 - Deliver only selected 24×24 monochrome masks through bounded existing scene/notification arrays and a new advertised per-widget action. Match Designer raster rendering; older firmware falls back to plain sensor values.
 - Preserve canonical names, apply existing accent/threshold colors, support scene v4 and configuration bundle v6 only for MDI selections. Include pinned source hashes, generator and upstream/Apache-2.0 licenses.
-- Local host tests cover every catalog mask, layout parity, validation, atomic rollback, fallback, notifications and portable configuration. Full ESPHome compile, OTA size and physical RAM/heap/render validation are pending.
+- Local host tests cover every catalog mask, layout parity, validation, atomic rollback, fallback, notifications and portable configuration. Full manual validation (including firmware compilation, both OTA slot checks and secret scan) and CodeQL passed. Owner confirmed physical MDI rendering matches the Designer on 2026-12-19; PR #53 merged. Runtime heap and detailed edge-case acceptance remain final release checks.
 
 ## 1.0.0-beta.12 — Text size usability
 

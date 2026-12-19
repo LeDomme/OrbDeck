@@ -92,6 +92,18 @@ async function checkEditorViews(source){
   scene={id:"default",name:"Default",slots:Object.fromEntries([1,2,3,4,5].map(i=>[i,fresh()]))};
   await editor.load();
   assert(editor.draft?.id==="default"&&grips().length===5&&!editor.dirty&&!sceneWrites,"Untouched default must open directly");
+  const languageCatalogs=Object.fromEntries(["en","de","fr","es","it","nl","pl"].map(l=>[l,JSON.parse(fs.readFileSync(path.join(__dirname,"../custom_components/orbdeck/frontend/locales",l+".json"),"utf8"))]));
+  // Language changes affect captions, not the selected scene, IDs, widget
+  // values or an existing draft (including a name matching an English key).
+  const originalDraft=JSON.stringify(editor.draft);
+  for(const [language,catalog] of Object.entries(languageCatalogs)){
+    editor._language=language;editor._messages=catalog;editor.render();
+    assert(buttons(catalog["Save scene"]),"Save label missing: "+language);
+    assert(field(catalog.Scene,"select").value==="default","Scene ID changed: "+language);
+    assert(JSON.stringify(editor.draft)===originalDraft,"Language changed scene: "+language);
+    assert(editor.content.all().some(n=>n.tag==="option"&&n.value==="disabled"&&n.textContent===catalog.Disabled),"Widget ID/label incorrect: "+language);
+  }
+  editor._language="en";editor._messages={};editor.render();
   await field("Scene","select").change("");
   await editor.load();
   assert(!editor.draft&&!grips().length,"Explicit empty selection must stay empty");
