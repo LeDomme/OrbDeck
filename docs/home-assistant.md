@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-beta.11. Install the matching beta companion and firmware (ESPHome package `ref: v1.0.0-beta.11` once published) to test expanded text formatting. Older firmware remains usable with fallback text rendering. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
+This guide covers v1.0.0-beta.12. Install the matching beta companion and firmware (ESPHome package `ref: v1.0.0-beta.12` once published) to test expanded text formatting. Older firmware remains usable with fallback text rendering. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the beta.
 
 ## Install the OrbDeck integration
 
@@ -85,7 +85,7 @@ Multi-Orb widgets replace all five draft slots after confirmation. Switching bac
 
 ### Text formatting (from beta.11)
 
-- **Text:** choose Center, Left or Right alignment, Auto, Medium or Small size, and a maximum of one to four lines. Auto fits the largest possible text; Medium and Small cap the scale. The renderer still shrinks text as needed to fit the circular display. Alignment respects the safe circular text area.
+- **Text:** choose Center, Left or Right alignment, Auto, Medium or Small size, and a maximum of one to four lines. Auto fits the largest possible text; from beta.12, Medium and Small cap glyph height at approximately 42 and 28 pixels. For example, centered TEST with a two-line limit uses about 56, 42 and 28 pixels respectively. Existing Medium/Small settings intentionally render smaller than in beta.11; install both the beta.12 companion and firmware for a matching preview. The renderer still shrinks text as needed to fit the circular display. Alignment respects the safe circular text area.
 - **Multi-Orb Text:** choose the alignment of static text across five displays. Auto scrolls messages longer than five glyphs, Always also scrolls short messages, and Off displays only the first five glyphs. Slow, Normal and Fast advance one glyph every 1000, 500 or 250 ms respectively. Fast can skip visible frames if the device needs more than 250 ms to redraw. These controls do not change Multi-Orb Value.
 - The Designer preview and firmware use the same layout rules. Rotation and scene notifications use saved scene formatting; direct text notification actions keep their existing defaults.
 - Firmware without the new text capability retains automatic centered single-orb layout and normal long-message scroll speed. Short always-scroll falls back to static text; static Multi-Orb alignment and scroll off work with the older display actions.

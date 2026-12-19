@@ -181,7 +181,9 @@ Track the release in [#27](https://github.com/LeDomme/OrbDeck/issues/27). Work t
 ### Feature #25 implementation (v1.0.0-beta.11)
 
 - [x] Add single-orb alignment, scale cap and one-to-four-line limit, plus Multi-Orb Text static alignment, auto/always/off marquee and three speeds. Mirror firmware geometry in Designer; preserve default behavior and atomic scene/notification transport. Native configuration and portable file validation included.
-- [ ] Exact-commit full CI including firmware compilation and OTA partition size, CodeQL and owner acceptance on physical devices. Compare redraw, free/minimum heap and largest block against the stable baseline; test both text types, rotation, scene notifications and export/import. Legacy-firmware fallback remains supported.
+- [x] [Manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50428883576) passed on `537a41e632521bffe41e0e8003310528232b26ca` including Gitleaks, full firmware compilation and both OTA application partition checks. Owner reported successful OTA on 2026-12-19 (static DRAM 64,227/180,736 B; flash 1,708,666/1,835,008 B); other text formatting functions work; TEST shows identical sizes due to initial caps, while OK confirms size control works. Detailed individual practical checks and runtime heap/redraw evidence were not separately supplied.
+- [x] Beta.12 follow-up: owner approved reducing Medium/Small scale caps to 6/4, matching Designer and firmware, preserving Auto and saved format codes. Add regression cases for OK and TEST in each alignment.
+- [ ] Exact-commit full CI including firmware compilation and OTA partition size, CodeQL and owner acceptance of beta.12 revised sizes on a physical device. Compare redraw, free/minimum heap and largest block against the stable baseline; verify rotation, scene notifications and export/import if not already covered. Legacy-firmware fallback remains supported.
 
 ### Final release acceptance
 

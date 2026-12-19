@@ -1,11 +1,16 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.11 — Expanded text formatting (candidate)
+## 1.0.0-beta.12 — Text size usability (candidate)
+
+- Reduce Medium and Small text scale caps to 6 and 4 (approximately 42 and 28 pixels tall) for visible differences on ordinary labels such as TEST. Auto still uses the largest fit. Update preview and firmware together; saved settings and portable file versions remain unchanged.
+- Manual validation, OTA image sizing and physical acceptance of the revised sizes are pending.
+
+## 1.0.0-beta.11 — Expanded text formatting
 
 - Add Text alignment, size and line limit, plus Multi-Orb Text alignment, scroll mode and speed (#25). Match browser preview and firmware and retain legacy defaults.
 - Reuse the atomic scene transport and existing storage. Detect new firmware capability and degrade gracefully on older devices; preserve scene notifications, rotation and direct text notification defaults.
 - Portable scene v3 and configuration bundle v5 carry non-default formatting. Older scene files and backups remain supported.
-- Full firmware validation, OTA image sizing and physical acceptance are pending.
+- Full CI including firmware compilation and OTA partition sizing passed. Owner reported successful OTA and functional text formatting, but found the initial size caps ineffective for TEST; confirmed visible differences with OK and requested revised caps.
 
 ## 1.0.0-beta.10 — Reusable scene templates
 

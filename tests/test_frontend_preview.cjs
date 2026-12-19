@@ -128,10 +128,20 @@ assert.equal(run('marqueeWindow("A",1)'),"    A");
 assert.equal(run('textLayoutProgress({text_alignment:"left",text_size:"small",text_max_lines:"2"})'),21);
 assert.equal(run('textLayoutProgress({})'),-1);
 assert.deepEqual(json('MARQUEE_MS'),{slow:1000,normal:500,fast:250});
+for(const alignment of ["center","left","right"]){
+  for(const label of ["OK","TEST"]){
+    const steps=json(`["auto","medium","small"].map(text_size=>{
+      const slot={kind:"text",label:${JSON.stringify(label)},text_alignment:${JSON.stringify(alignment)},text_size,text_max_lines:"2"};
+      const value=display(slot);
+      return fitWrappedText(value.value,value.format??-1).step;
+    })`);
+    assert.deepEqual(steps,[label==="OK"?16:8,6,4]);
+  }
+}
 for(let format=0;format<=35;format++){
   for(const message of ["DRUCK FERTIG","GARAGE TOR IST OFFEN","A B C D E F G H I J","ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"]){
     const fit=json('fitWrappedText('+JSON.stringify(message)+','+format+')');
-    assert.ok(fit&&fit.lines.length<=format%4+1&&fit.step<=([26,12,8][Math.floor(format/4)%3]));
+    assert.ok(fit&&fit.lines.length<=format%4+1&&fit.step<=([26,6,4][Math.floor(format/4)%3]));
     const lines=fit.lines;
     assert.equal(lines.map(l=>message.slice(l.offset,l.offset+l.length)).join("").replaceAll(" ",""),message.replaceAll(" ",""));
     for(const l of lines){

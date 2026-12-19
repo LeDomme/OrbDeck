@@ -99,7 +99,8 @@ inline WrappedTextLayout fit_wrapped_text(const uint8_t *text, int length, int f
   if (length <= 0 || length > 32 || format < -1 || format > 35) return {};
   const int alignment = format < 0 ? 0 : format / 12;
   const int size = format < 0 ? 0 : (format / 4) % 3;
-  const int max_step = size == 1 ? 12 : size == 2 ? 8 : 26;
+  // Medium and Small must visibly differ for ordinary four-letter labels.
+  const int max_step = size == 1 ? 6 : size == 2 ? 4 : 26;
   const int max_lines = format < 0 ? 4 : format % 4 + 1;
   for (int step = max_step; step >= 1; --step) {
     for (int cols = std::min(length, (210 / step + 1) / 6); cols >= 1; --cols) {

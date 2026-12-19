@@ -234,4 +234,6 @@ Creating a draft confirms discarding any previous dirty scene, uses a collision-
 
 Text uses the existing progress field as a bounded layout code (0–35 for alignment, scale cap and line limit); Marquee uses 0–2 for speed. Legacy -1 keeps the previous renderer behavior. The advertised set_formatted_text_widget action identifies devices supporting the new codes; older devices receive compatible payloads. Atomic scenes and notifications still use the same widget structs and graph sample storage. The new renderer validates codes and safely fits the configured lines inside the circular area. The Designer shares the exact geometry and speed rules. Short static Multi-Orb text still uses existing per-slot large/empty actions. Multi-Orb numeric alignment is unchanged.
 
+Beta.12 reduces the Medium and Small scale caps from 12/8 to 6/4 (approximately 42/28 pixels glyph height). Auto, format codes, schemas and transport stay unchanged. Matching beta.12 companion and firmware are needed for accurate preview because beta.11 firmware interprets the same codes at the previous caps.
+
 Scene file v3 and configuration bundle v5 are emitted only for non-default formatted slots. The normalizer rejects invalid or irrelevant format fields and omits defaults; legacy exports remain unchanged. Configuration schema, stable widget IDs and firmware payload shape remain compatible.

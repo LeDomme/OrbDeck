@@ -48,13 +48,26 @@ int main() {
     }
     assert(actual == expected);
   }
+  // Typical short labels must visibly change size, not just single glyphs.
+  for (int align = 0; align < 3; ++align) {
+    for (const std::string text : {"OK", "TEST"}) {
+      const auto *glyphs = reinterpret_cast<const uint8_t *>(text.data());
+      const int two_lines = align*12 + 1;
+      const auto large = fit_wrapped_text(glyphs, text.size(), two_lines);
+      const auto medium = fit_wrapped_text(glyphs, text.size(), two_lines+4);
+      const auto small = fit_wrapped_text(glyphs, text.size(), two_lines+8);
+      assert(large.step == (text == "OK" ? 16 : 8));
+      assert(medium.step == 6 && small.step == 4);
+      assert(large.count == 1 && medium.count == 1 && small.count == 1);
+    }
+  }
   // All supported permutations must retain every glyph and fit the circle,
   // align within one common text block, and obey scale and line caps.
   for (int format = 0; format <= 35; ++format) {
     for (const std::string text : {"DRUCK FERTIG", "GARAGE TOR IST OFFEN", "A B C D E F G H I J", "ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"}) {
       const auto fit = fit_wrapped_text(reinterpret_cast<const uint8_t *>(text.data()), text.size(), format);
       assert(fit.count > 0 && fit.count <= format%4+1 && fit.step > 0);
-      assert(fit.step <= ((format/4)%3 == 1 ? 12 : (format/4)%3 == 2 ? 8 : 26));
+      assert(fit.step <= ((format/4)%3 == 1 ? 6 : (format/4)%3 == 2 ? 4 : 26));
       const int align = format/12;
       std::string actual, expected;
       for (char ch : text) if (ch != ' ') expected += ch;

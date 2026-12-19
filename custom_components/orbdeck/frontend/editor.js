@@ -448,7 +448,7 @@ function fitWidgetText(length,band) {
 function fitWrappedText(text,format=-1){
   if(text.length<1||text.length>32||!Number.isInteger(format)||format < -1||format>35)return null;
   const alignment=format<0?0:idiv(format,12),size=format<0?0:idiv(format,4)%3;
-  const maxStep=size===1?12:size===2?8:26,maxLines=format<0?4:format%4+1;
+  const maxStep=size===1?6:size===2?4:26,maxLines=format<0?4:format%4+1;
   const inside=(x,y)=>(x-120)**2+(y-120)**2<=105**2;
   for(let step=maxStep;step>=1;--step){
     for(let cols=Math.min(text.length,idiv(idiv(210,step)+1,6));cols>=1;--cols){
@@ -1682,7 +1682,7 @@ class OrbDeckEditor extends HTMLElement {
       else fields.append(el("p","Displays up to 32 glyphs of the entity state. Long text is truncated with an ellipsis. Clear the entity to use static text.","helper full"));
       this.field(fields,"Text color",this.colorControl(s.color,v=>{s.color=v;this.change();}),"Color of the text.");
       this.field(fields,"Text alignment",this.selectControl(TEXT_ALIGNMENTS,s.text_alignment||"center",v=>{s.text_alignment=v;this.change();}));
-      this.field(fields,"Text size",this.selectControl(TEXT_SIZES,s.text_size||"auto",v=>{s.text_size=v;this.change();}),"Maximum glyph size; text still shrinks to fit.");
+      this.field(fields,"Text size",this.selectControl(TEXT_SIZES,s.text_size||"auto",v=>{s.text_size=v;this.change();}),"Auto fits the largest text. Medium and Small cap glyph height at about 42 and 28 pixels; text still shrinks to fit.");
       this.field(fields,"Line limit",this.selectControl(TEXT_LINES,s.text_max_lines||"4",v=>{s.text_max_lines=v;this.change();}),"Text scales down to fit within the selected number of lines.");
       fields.append(el("span","Custom text layout requires updated OrbDeck firmware. Older firmware uses automatic centered text.","helper full"));
     }else if(s.kind==="span_text"){
