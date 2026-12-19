@@ -308,6 +308,21 @@ class BundleTest(unittest.TestCase):
         invalid(lambda d: d["sources"][0]["fields"].append(deepcopy(d["sources"][0]["fields"][0])))
         invalid(lambda d: d["devices"][0].update(rotation_id="missing"))
 
+    def test_portable_bundle_rejects_malformed_unicode(self):
+        doc = portable()
+        doc["scenes"]["default"]["name"] = "Grüße ☀"
+        self.assertEqual(bundles.parse_bundle(json.dumps(doc))["scenes"]["default"]["name"], "Grüße ☀")
+        for change in (
+            lambda d: d["scenes"]["default"].update(name=chr(0xd800)),
+            lambda d: d["sources"][0]["fields"][0].update(name=chr(0xdfff)),
+            lambda d: d["rotations"]["rotation"].update(name=chr(0xd800)),
+            lambda d: d["devices"][0].update(title=chr(0xdfff)),
+        ):
+            edited = deepcopy(doc)
+            change(edited)
+            with self.assertRaisesRegex(ValueError, "Invalid configuration structure"):
+                bundles.parse_bundle(json.dumps(edited))
+
     def test_invalid_mappings_and_capacity_preserve_original(self):
         doc = portable()
         for kwargs in ({"entities": {API_ENTITY: "sensor.other"}},

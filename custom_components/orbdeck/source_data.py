@@ -28,7 +28,7 @@ def public_address(value):
     if isinstance(addr, ipaddress.IPv6Address):
         if addr.ipv4_mapped is not None:
             return public_address(str(addr.ipv4_mapped))
-        if (addr.sixtofour or addr.teredo or addr.scope_id
+        if (addr.is_site_local or addr.sixtofour or addr.teredo or addr.scope_id
                 or addr in ipaddress.ip_network("64:ff9b::/96")
                 or addr in ipaddress.ip_network("64:ff9b:1::/48")):
             return False
@@ -115,18 +115,27 @@ def header_values(headers):
     """Do not publish configured secrets, including echoed bearer tokens."""
     values = set()
     for value in headers.values():
-        values.add(value)
-        parts = value.split(None, 1)
+        # HTTP implementations may normalize surrounding whitespace.
+        # Compare both the original and normalized header/token forms.
+        values.update((value, value.strip()))
+        parts = value.strip().split(None, 1)
         if len(parts) == 2:
-            values.add(parts[1])
+            values.add(parts[1].strip())
     return values
 
 
 def safe_value(value, field, plain, secrets):
     # Check the original text before stripping whitespace or converting it to
     # a number: either operation can change an echoed credential (e.g. 00123).
-    if isinstance(value, str) and any(secret and secret in value for secret in secrets):
-        return None
+    if isinstance(value, str):
+        if any(secret and secret in value for secret in secrets):
+            return None
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError:
+            # JSON permits escaped unpaired surrogates in some decoders;
+            # HA sensor states and WebSocket responses require valid UTF-8.
+            return None
     if field["type"] == "number":
         if plain and isinstance(value, str):
             try:

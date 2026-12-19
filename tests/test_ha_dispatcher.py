@@ -53,6 +53,18 @@ class DispatcherTest(unittest.IsolatedAsyncioTestCase):
         self.dispatcher = self.mod.OrbDeckDispatcher(hass, entry)
         self.dispatcher._call = AsyncMock()
 
+    async def test_background_errors_and_graph_values_not_logged(self):
+        d = self.dispatcher
+        with self.assertLogs(PACKAGE + ".dispatcher", level="DEBUG") as logs:
+            d._report_error(RuntimeError("private widget response fixture"))
+            with patch.object(self.mod, "async_graph_history", AsyncMock(return_value=[12345678, 12345679])):
+                await d._refresh(sample_history=True)
+        output = " ".join(logs.output)
+        self.assertIn("RuntimeError", output)
+        self.assertIn("2 graph samples", output)
+        self.assertNotIn("private widget response fixture", output)
+        self.assertNotIn("12345678", output)
+
     async def test_countdown_delivery_and_targeted_ticks(self):
         d = self.dispatcher
         d.hass.config = types.SimpleNamespace(time_zone="UTC")

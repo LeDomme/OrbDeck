@@ -21,7 +21,7 @@ from .options import slot_form_values
 from .mdi_icons import mdi_bitmap, is_mdi_name
 from .catalog import get_catalog
 
-VERSION = "1.0.0-beta.14"
+VERSION = "1.0.0-rc.1"
 _LOGGER = logging.getLogger(__name__)
 
 

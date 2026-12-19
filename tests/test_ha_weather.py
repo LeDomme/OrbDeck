@@ -44,3 +44,14 @@ class WeatherTest(unittest.IsolatedAsyncioTestCase):
         call.assert_awaited_once()
         self.assertEqual(await weather.async_daily_forecast(hass, "weather.home"), first)
         call.assert_awaited_once()
+
+
+    async def test_provider_error_does_not_log_private_details(self):
+        call = AsyncMock(side_effect=RuntimeError("private provider response fixture"))
+        hass = types.SimpleNamespace(data={}, config=types.SimpleNamespace(time_zone="UTC"),
+            states=types.SimpleNamespace(get=lambda _: types.SimpleNamespace(state="sunny", attributes={})),
+            services=types.SimpleNamespace(async_call=call))
+        with self.assertLogs(PACKAGE + ".weather", level="DEBUG") as logs:
+            self.assertEqual(await weather.async_daily_forecast(hass, "weather.home"), {})
+        self.assertIn("RuntimeError", " ".join(logs.output))
+        self.assertNotIn("private provider response fixture", " ".join(logs.output))

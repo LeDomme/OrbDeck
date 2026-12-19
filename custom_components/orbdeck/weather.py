@@ -66,7 +66,8 @@ class DailyForecastCache:
             result = normalize_daily(data.get("forecast"), timezone, unit, today) if isinstance(data, dict) else {}
         except Exception as err:
             # Provider failures must not break scene rotation or the heartbeat.
-            _LOGGER.debug("OrbDeck daily forecast unavailable for %s: %s", entity, err)
+            # Provider errors can contain private URLs or request credentials.
+            _LOGGER.debug("OrbDeck daily forecast unavailable for %s (%s)", entity, type(err).__name__)
         finally:
             self.pending.pop(key, None)
         self.entries[key] = (time.monotonic() + (CACHE_SECONDS if result else RETRY_SECONDS), result)

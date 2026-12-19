@@ -30,6 +30,16 @@ def flatten(value, prefix=()):
 
 
 class TranslationTest(unittest.TestCase):
+    def test_version_metadata_and_cache_keys(self):
+        manifest = load(ROOT / "manifest.json")
+        version = (ROOT.parents[1] / "VERSION").read_text().strip()
+        self.assertEqual(manifest["version"], version)
+        display = re.sub(r"(b|rc)([0-9]+)$",
+                         lambda m: ("-beta." if m[1] == "b" else "-rc.") + m[2], version)
+        self.assertIn(f'VERSION = "{display}"', (ROOT / "editor.py").read_text())
+        self.assertIn(f'DESIGNER_TRANSLATION_VERSION="{display}"',
+                      (ROOT / "frontend/editor.js").read_text())
+
     def test_native_and_designer_catalog_parity(self):
         for dir_path in (ROOT / "translations", ROOT / "frontend" / "locales"):
             source = flatten(load(dir_path / "en.json"))
