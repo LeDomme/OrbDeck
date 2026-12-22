@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0-rc.1. Install the release-candidate companion once published; existing beta.13 firmware provides MDI sensor symbols and expanded text formatting and remains compatible. The stable companion remains v0.6.1; use its [version-specific guide](https://github.com/LeDomme/OrbDeck/blob/v0.6.1/docs/home-assistant.md) if you are not testing the candidate.
+This guide covers OrbDeck v1.0.0. Use the matching firmware and Home Assistant integration. When upgrading from v0.6.1 or earlier, update both components to use all features. See the [firmware update guide](device-builder.md) and [release notes](../CHANGELOG.md#upgrading) for compatibility.
 
 ## Install the OrbDeck integration
 
@@ -63,7 +63,7 @@ The setup shows how many source roles and displays are missing. You can leave a 
 
 Click **Create draft** to open the layout in the regular editor. Discarding unsaved edits to an earlier scene requires confirmation. The new scene receives a suggested unique name (for example Weather (2)); everything is editable. Save and activate separately when you are ready. Templates are local starting layouts, not remote downloads or permanently linked presets. Saved template scenes use the existing scene files, configuration backups and rotation functionality.
 
-### Rearrange the five orbs (from beta.3)
+### Rearrange the five orbs
 
 Drag the grip below an orb in **Live preview** onto another orb to swap all settings, including the entity, color, rules and widget type. The current selection follows its widget. Alternatively, select an orb and use the left/right buttons above the preview. Use a mouse or touch; scroll the page normally outside the grips. The preview updates immediately, but the saved scene and physical orbs are unchanged until the usual save path is used. Release on the starting orb or outside the preview, or press Escape, to cancel. Multi-Orb widgets share all five displays, so the rearrangement controls are unavailable for them.
 
@@ -98,7 +98,7 @@ Multi-Orb widgets replace all five draft slots after confirmation. Switching bac
 1. Choose **Sensor**, select a source entity, and open **Symbol**.
 2. Select one of the original OrbDeck symbols or choose **Material Design Icon (MDI)**.
 3. Search Home Assistant's icon picker, for example `mdi:molecule-co2`, `mdi:printer-3d`, `mdi:car-electric` or `mdi:air-filter`. The manual name option works when the native picker is unavailable. Use **None** to remove a symbol.
-4. Save the scene and activate it on a device with the matching beta.13 firmware. The preview shows the same 24×24 monochrome mask, rendered in the configured accent or threshold color.
+4. Save the scene and activate it on a device with compatible v1.0.0 firmware. The preview shows the same 24×24 monochrome mask, rendered in the configured accent or threshold color.
 
 The companion ships a fixed local MDI 7.4.47 catalog of 7,447 named masks. Newer or custom icon sets, arbitrary SVGs, image URLs and the CSS-only `mdi:blank` pseudo-icon are not supported. If an icon from the HA picker is not included, choose a supported one; saving validates the name. The catalog is not downloaded at runtime. Previous firmware displays the sensor's value without the MDI symbol. The 12 original symbols retain their IDs and appearance.
 
@@ -106,9 +106,9 @@ Portable scene files containing MDI selections use version 4, and complete confi
 
 See the [asset provenance and license](../custom_components/orbdeck/mdi_licenses/NOTICE.md) for the pinned upstream source and rasterization process.
 
-### Text formatting (from beta.11)
+### Text formatting
 
-- **Text:** choose Center, Left or Right alignment, Auto, Medium or Small size, and a maximum of one to four lines. Auto fits the largest possible text; from beta.12, Medium and Small cap glyph height at approximately 42 and 28 pixels. For example, centered TEST with a two-line limit uses about 56, 42 and 28 pixels respectively. Existing Medium/Small settings intentionally render smaller than in beta.11; install matching beta.12 or newer companion and firmware for an accurate preview. The renderer still shrinks text as needed to fit the circular display. Alignment respects the safe circular text area.
+- **Text:** choose Center, Left or Right alignment, Auto, Medium or Small size, and a maximum of one to four lines. Auto fits the largest possible text; Medium and Small cap glyph height at approximately 42 and 28 pixels. For example, centered TEST with a two-line limit uses about 56, 42 and 28 pixels respectively. Existing Medium/Small settings intentionally render smaller than in beta.11; install matching beta.12 or newer companion and firmware for an accurate preview. The renderer still shrinks text as needed to fit the circular display. Alignment respects the safe circular text area.
 - **Multi-Orb Text:** choose the alignment of static text across five displays. Auto scrolls messages longer than five glyphs, Always also scrolls short messages, and Off displays only the first five glyphs. Slow, Normal and Fast advance one glyph every 1000, 500 or 250 ms respectively. Fast can skip visible frames if the device needs more than 250 ms to redraw. These controls do not change Multi-Orb Value.
 - The Designer preview and firmware use the same layout rules. Rotation and scene notifications use saved scene formatting; direct text notification actions keep their existing defaults.
 - Firmware without the new text capability retains automatic centered single-orb layout and normal long-message scroll speed. Short always-scroll falls back to static text; static Multi-Orb alignment and scroll off work with the older display actions.
@@ -171,9 +171,9 @@ Export scene downloads a saved layout as JSON. Import scene opens a new unsaved 
 
 Existing saved layouts migrate into the shared library, with name conflicts resolved. Back up HA and keep old entries until you have verified your layouts and playlists. If saving reports a conflict, reload and reapply your changes; another editor changed the saved configuration.
 
-### Back up and import the complete configuration (development preview)
+### Back up and import the complete configuration
 
-This feature is available from v1.0.0-beta.1, not in published v0.6.1. It is an administrator-only feature of the beta companion, with unchanged firmware.
+This is an administrator-only feature of the companion and does not require firmware changes.
 
 1. Open **OrbDeck Designer → Backup**.
 2. Select **Download configuration**. The resulting JSON file contains all saved scenes, named rotations, public API source definitions and fields, and device rotation assignments. Unsaved drafts are not included.
@@ -183,7 +183,7 @@ This feature is available from v1.0.0-beta.1, not in published v0.6.1. It is an 
 6. In **Data Sources**, re-enter the HTTP headers for each imported protected API source marked as requiring them. Choose **Replace / add headers** and save; if the source genuinely needs no headers, explicitly choose **Clear headers**. Protected imported sources do not poll until then. Check public API URLs before confirming import: new public sources may start polling automatically.
 7. Check the imported scenes and rotations. Device assignments can change only for the selected targets; an affected previously enabled rotation restarts with a valid changed playlist, or waits for the device to reconnect. Imports do not activate a scene or start a previously disabled rotation.
 
-The file intentionally excludes stored HTTP headers, live API values, ESPHome Wi-Fi/API/OTA secrets, clock and hardware preferences, device connections, current scene/rotation activation, and notifications. Use a standard Home Assistant backup and the ESPHome device configuration to restore those other persistent settings. The portable file is not encrypted and may include private entity IDs, URLs, source names, scene text and expected condition values. Never put credentials into an API URL or a condition; review files before sharing. Unconditional configuration files use version 1, original simple conditions use version 2 (beta.4 or later), and extended range or attribute conditions use version 3 (beta.5 or later). Countdown widgets require configuration version 4 (beta.7 or later) and single-scene version 2. Non-default text formatting requires configuration version 5 (beta.11) and scene version 3; MDI selections require configuration version 6 (beta.13) and scene version 4. Versions 1–6 can be imported in v1.0.0-rc.1; the export chooses the oldest compatible format. Dynamic thresholds and countdown entities are included in entity remapping; fixed targets need no mapping. Remove incompatible countdown widgets, text formatting and MDI selections, or restore a matching backup before downgrading. For a single scene, keep using **Export scene / Import scene** in Scenes.
+The file intentionally excludes stored HTTP headers, live API values, ESPHome Wi-Fi/API/OTA secrets, clock and hardware preferences, device connections, current scene/rotation activation, and notifications. Use a standard Home Assistant backup and the ESPHome device configuration to restore those other persistent settings. The portable file is not encrypted and may include private entity IDs, URLs, source names, scene text and expected condition values. Never put credentials into an API URL or a condition; review files before sharing. Unconditional configuration files use version 1, original simple conditions use version 2 (beta.4 or later), and extended range or attribute conditions use version 3 (beta.5 or later). Countdown widgets require configuration version 4 (beta.7 or later) and single-scene version 2. Non-default text formatting requires configuration version 5 (beta.11) and scene version 3; MDI selections require configuration version 6 (beta.13) and scene version 4. Versions 1–6 can be imported in v1.0.0; the export chooses the oldest compatible format. Dynamic thresholds and countdown entities are included in entity remapping; fixed targets need no mapping. Remove incompatible countdown widgets, text formatting and MDI selections, or restore a matching backup before downgrading. For a single scene, keep using **Export scene / Import scene** in Scenes.
 
 **Before upgrading the companion:** create a Home Assistant backup. Existing API source definitions are migrated to the private shared catalog; the old API store is retained as a recovery snapshot but will no longer be updated. Do not downgrade to an older companion expecting it to see later changes. If an import reports an unverified storage write, restart HA and inspect the saved configuration before retrying.
 
@@ -213,7 +213,7 @@ Stop rotation and dismiss notifications first for an uninterrupted test. Press D
 
 Effective Scene and Scene Layer report the actual display. WiFi Signal, Uptime, Free Internal Heap, Minimum Free Internal Heap, Largest Free Internal Block and Full Redraw Duration help diagnose problems. For normal use there is no need to change low-level firmware settings.
 
-## Manage devices (from v1.0.0-beta.2)
+## Manage devices
 
 1. Open **OrbDeck Designer → Devices**. Every configured OrbDeck companion has its own card. The view refreshes from Home Assistant every five seconds when open, except while using a selector or waiting for an action.
 2. Review **Online**, **Unavailable**, **Connection unknown** or **Companion not loaded**. The actual firmware presentation (and scene layer) are shown only when the linked ESPHome diagnostics report them. A selected scene is not necessarily the scene currently visible: clock steps and notifications can overlay it.
@@ -230,14 +230,14 @@ A rotation is a reusable playlist, independent of the selected device.
 
 1. Open **OrbDeck Designer → Rotation** and choose a saved playlist or **New rotation**. The selector starts empty and remembers the last saved selection while switching Designer tabs during the session. Unsaved changes retain the discard confirmation.
 2. Name the playlist. Add Clock (base face) for 120 seconds, then a saved layout for 30 seconds.
-3. Add more steps if desired. From beta.3, drag the grip beside a step number onto another row to move that complete step to its new position, keeping its scene and duration; neighboring steps shift accordingly. Holding the grip near a page edge scrolls longer lists. The up/down buttons also work with the keyboard. Click **Save rotation** when ready.
-4. In **OrbDeck Designer → Devices** (from beta.2), choose the playlist on the desired card, click **Assign rotation**, then **Start rotation**. Alternatively choose it under **Rotation** and enable **Scene rotation** on the companion device page.
+3. Add more steps if desired. Drag the grip beside a step number onto another row to move that complete step to its new position, keeping its scene and duration; neighboring steps shift accordingly. Holding the grip near a page edge scrolls longer lists. The up/down buttons also work with the keyboard. Click **Save rotation** when ready.
+4. In **OrbDeck Designer → Devices**, choose the playlist on the desired card, click **Assign rotation**, then **Start rotation**. Alternatively choose it under **Rotation** and enable **Scene rotation** on the companion device page.
 
 At least two steps are required. Up to 40 steps are supported, each lasting 5–3600 seconds. A rotation repeats; each device can select its own playlist. Editing or assigning different effective steps restarts affected previously enabled rotations from the first matching step after the save. Disabled rotations stay disabled. If the device is unavailable or the initial delivery fails, the new valid intent is pending until the next successful heartbeat. A playlist with fewer than two steps disables rotation. An interrupted save does not reactivate the changed playlist using stale activation state; if an interruption prevents rebinding the new epoch, manually start it again. Rename does not change scene references. Manual scene activation or Return to clock stops rotation. A temporary notification does not stop it.
 
 Rotation enable state is retained across HA restart. Once the device is available, the playlist checks steps starting from the first; it does not resume a saved elapsed time. If the device remains disconnected, the switch may show a pending state. A playlist with fewer than two valid steps cannot start.
 
-### Conditional rotation steps (from beta.4)
+### Conditional rotation steps
 
 Use a condition to skip a scene when its information is not useful, without editing the playlist or creating an automation.
 

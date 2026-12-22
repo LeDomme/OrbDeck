@@ -1,10 +1,29 @@
 # OrbDeck changelog
 
-## 1.0.0-rc.1 — Release stabilization (candidate)
+## 1.0.0 — Stable release
+
+### Highlights since v0.6.1
+
+- Back up and merge the complete saved configuration: scenes, rotations, reusable API source definitions and device rotation assignments, with conflict handling and entity/device remapping. Credentials and live device state are excluded.
+- Manage devices directly in the Designer; drag and drop orb slots and rotation steps; remember the current selection when switching tabs.
+- Configure conditional rotation steps using entity states, attributes and numeric ranges; restart an active rotation after saving effective changes.
+- Add a standalone Countdown widget, native date/time controls, reusable scene templates, and expanded Text and Multi-Orb Text formatting.
+- Select from 7,447 locally rasterized Material Design Icons (MDI 7.4.47), alongside the original sensor symbols. Only the selected mask is transferred to firmware.
+- Use the Designer and companion in English, German, French, Spanish, Italian, Dutch or Polish.
+- Finish a focused code/security review with transport, import-validation, privacy and CI hardening.
+
+### Upgrading
+
+- Upgrading from v0.6.1 or earlier: update the OrbDeck firmware via ESPHome Device Builder and the Home Assistant integration to v1.0.0 to use all new features. New installations can use `ref: stable`, or pin `ref: v1.0.0`.
+- Prerelease testers only: the v1.0.0-beta.13 and v1.0.0-rc.1 firmware sources and artwork are unchanged in v1.0.0. Devices already running either of those firmware versions do not need an immediate reflash. Update the integration to v1.0.0 and use the stable channel for future firmware builds.
+- Existing saved scenes, rotations and sources remain compatible. Portable configuration formats 1–6 are readable. Before downgrading, remove incompatible features or restore a matching backup. Keep API credentials in Home Assistant, not portable configuration files.
+- The RC passed [full manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50490325359) and [CodeQL](https://github.com/LeDomme/OrbDeck/actions/runs/50441804068). See the [roadmap](docs/roadmap.md#final-release-acceptance) for the hardware diagnostics, shortened observation period, acceptance evidence and remaining limitations.
+
+## 1.0.0-rc.1 — Release stabilization
 
 - Complete focused code and security review. Tighten network destination and credential-echo validation, reject malformed Unicode in external API values and portable configuration, cap rule validation before iteration, and minimize sensitive data in background logs.
 - Add targeted host regressions for API transport safeguards, import validation, and diagnostic privacy; pin the existing CI actions to their verified upstream commits.
-- Keep layout and transport schemas, stored IDs, and beta.13 firmware/clock artwork unchanged. Final full CI, OTA partition sizing and two-device practical endurance are still required. No stable release or channel movement until owner approval.
+- Keep layout and transport schemas, stored IDs, and beta.13 firmware/clock artwork unchanged. Exact-commit full CI and CodeQL passed, including both OTA application partition checks. No stable release or channel movement until owner approval.
 
 ## 1.0.0-beta.14 — Multilingual OrbDeck
 

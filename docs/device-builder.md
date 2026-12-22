@@ -2,7 +2,7 @@
 
 This guide uses **ESPHome Device Builder in Home Assistant**. You do not need to install development software on your computer. The firmware runs on the ESP32; the separate OrbDeck integration provides the designer and live Home Assistant layouts.
 
-For normal use, install compatible published stable firmware and companion versions. The stable v0.6.1 companion works with v0.6.0 firmware. For v1.0.0-rc.1 testing, use the matching companion with the already installed v1.0.0-beta.13 firmware, or use the RC tag once published. They have identical firmware source and artwork. The stable channel follows approved published releases; do not downgrade a newer installation simply to follow these instructions.
+For normal use, install the v1.0.0 firmware and matching Home Assistant integration. When upgrading from v0.6.1 or earlier, update both components. Use the `stable` firmware channel for routine updates, or pin the package to `v1.0.0` for this exact release. See the [release notes](../CHANGELOG.md#upgrading) for firmware compatibility.
 
 ## Fresh installation
 
@@ -67,7 +67,7 @@ Validate and compile first. Use OTA only with compatible existing firmware and p
 For stable use, leave `ref: stable` in your device configuration. This branch advances only to approved, published stable releases. Do not omit the reference; that may select development code.
 
 1. Back up Home Assistant and your device configuration.
-2. Check the [release notes](https://github.com/LeDomme/OrbDeck/releases) and confirm that the firmware and companion versions are compatible. Skip reflashing for companion-only updates when the release notes explicitly permit it.
+2. Check the [release notes](https://github.com/LeDomme/OrbDeck/releases) and confirm that the firmware and companion versions are compatible. Skip reflashing only when the release notes explicitly confirm compatibility with the firmware already installed.
 3. Open Device Builder, validate and compile the device. Confirm that the firmware fits its application partition, then install over Wi-Fi if the device is online and OTA-compatible.
 4. Install the matching companion update through Marketplace if needed and restart Home Assistant. Check the clock, scenes and rotation.
 
@@ -75,7 +75,7 @@ The refresh setting controls when cached package files may be refreshed during c
 
 ### Fixed versions and rollback
 
-If you want to remain on an exact published version, replace `ref: stable` with its tag, for example `ref: v0.5.0`, or the exact commit from the release. A newer beta installation should retain its existing reference until a suitable stable release is available.
+If you want to remain on an exact published version, replace `ref: stable` with its tag, for example `ref: v1.0.0`, or the exact commit from the release. Check compatibility before switching versions or channels.
 
 Do not downgrade the companion expecting newer stored layouts to work unchanged. Restore a compatible Home Assistant backup if necessary. Only use versions containing the shared firmware package (v0.3.0 does not). For an incompatible partition layout or failed OTA, use USB recovery with the appropriate complete factory image. Keep the device credentials private.
 
@@ -95,4 +95,4 @@ For a problem with the physical build, see [hardware details](../hardware/README
 
 ## Validation status
 
-The package-based Device Builder build, artwork display, USB conversion/recovery and OTA installation have been exercised on existing compatible units; independent operation on two devices has been accepted. A genuinely blank-device installation and physical legacy multi-device migration were not separately verified. The stable branch currently matches the published v0.6.0 firmware tag. The v1.0.0 release candidate requires final full compilation, partition fit and endurance acceptance before advancing stable. Detailed test evidence belongs in the [roadmap](roadmap.md), not in the installation steps.
+The package-based Device Builder build, artwork display, USB conversion/recovery and OTA installation have been exercised on existing compatible units; independent operation on two devices has been accepted. The v1.0.0-rc.1 full artwork build and both OTA partition checks passed. A genuinely blank-device installation and physical legacy multi-device migration were not separately verified. Detailed test evidence belongs in the [roadmap](roadmap.md), not in the installation steps.
