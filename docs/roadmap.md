@@ -1,6 +1,6 @@
 # OrbDeck roadmap
 
-Current baseline: [v0.6.1 companion](https://github.com/LeDomme/OrbDeck/releases/tag/v0.6.1) with [v0.6.0 stable firmware](https://github.com/LeDomme/OrbDeck/releases/tag/v0.6.0), published and accepted on 2026-12-16. Issues #2, #6 and #7 are closed. Active milestone: v1.0.0, with owner-approved feature scope below. Earlier milestones and their validation statements are historical.
+Current baseline: [v1.0.0 companion and stable firmware](https://github.com/LeDomme/OrbDeck/releases/tag/v1.0.0), published on 2026-12-22. The `stable` branch and release tag point to validated release revision `79aa6630`. The owner-approved v1.0.0 milestone is complete; subsequent work requires a separately agreed scope. Earlier milestones and their validation statements are historical.
 
 ## Development rules
 
@@ -218,10 +218,10 @@ Owner-provided diagnostic snapshots on 2026-12-22:
 Both snapshots show a large contiguous block and similar free heap/redraw values to earlier development measurements. Those earlier measurements were on different development revisions; exact running tag, reboot history and continuous operation across the three calendar days since RC publication are not independently verified. Minimum heap resets on every boot. The seven-day proposed observation is deliberately shortened; no assertion of leak-free operation or exhaustive physical acceptance.
 
 - [x] Owner-approved feature scope, focused code/security review, documentation/compatibility review and full RC validation with OTA partition sizing.
-- [ ] Validate exact final v1.0.0 release commit with full manual CI (including Gitleaks, firmware build and both OTA slots) and CodeQL after version metadata and guide updates.
-- [ ] Publish the approved v1.0.0 tag/release and verify it matches the validated source.
-- [ ] Advance the `stable` branch to the verified v1.0.0 tag only after owner approval; verify its package reference and the matching companion installation.
-- [ ] Close release issue #27 after publication and channel verification, recording any remaining practical acceptance limitations. Track post-release work separately.
+- [x] Final release candidate `f3921e76` passed [full manual CI](https://github.com/LeDomme/OrbDeck/actions/runs/51113928883) (Gitleaks, Python, frontend and C++ host checks, complete ESPHome artwork configuration/build and both OTA application slots) and [CodeQL](https://github.com/LeDomme/OrbDeck/actions/runs/51113338602). The merged release `79aa6630` has the identical Git tree.
+- [x] Published [v1.0.0](https://github.com/LeDomme/OrbDeck/releases/tag/v1.0.0) on 2026-12-22 as the latest stable release. The owner corrected an initially mis-targeted release before the stable channel advanced; verified the final tag points to `79aa6630` with companion manifest version `1.0.0`.
+- [x] Fast-forwarded `stable` to the verified v1.0.0 tag on 2026-12-22. Verified the ref, `firmware/orbdeck-core.yaml` blob and companion manifest match the published tag. Actual installation of the final companion via Marketplace and a fresh stable-package build on physical hardware have not been independently observed. Compatible beta.13/RC.1 firmware does not require immediate reflashing.
+- [x] Release issue #27 acceptance criteria satisfied for publication and channel verification; remaining physical acceptance limitations recorded above and in the issue. Track post-release work separately.
 
 No new clock designs, Marketplace catalog submission, new hardware, forced crashes, redundant blank-board tests or recurring automatic builds. Fresh-HA onboarding is host-tested only; do not reset production installations just to verify it. Continue to investigate any observed instability after release.
 
