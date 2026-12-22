@@ -8,7 +8,7 @@ import re
 from urllib.parse import urlsplit
 from uuid import NAMESPACE_URL, UUID, uuid5
 
-from .editor_data import _reject_json_constant, _unique_json_object, save_layout
+from .editor_data import _reject_json_constant, _unique_json_object, _validate_json_unicode, save_layout
 from .options import slot_form_values
 from .text_format import has_text_format, text_format_defaults
 from .mdi_icons import has_mdi_icon
@@ -193,6 +193,7 @@ def parse_bundle(raw):
     try:
         bundle = json.loads(raw, object_pairs_hook=_unique_json_object,
                             parse_constant=_reject_json_constant)
+        _validate_json_unicode(bundle)
         _object(bundle, {"format", "version", "scenes", "rotations", "sources", "devices"},
                 "Invalid OrbDeck configuration file.")
         _require(bundle["format"] == FORMAT and type(bundle["version"]) is int
@@ -253,7 +254,7 @@ def parse_bundle(raw):
                          isinstance(device["rotation_id"], str) and device["rotation_id"] in rotations)),
                      "Invalid device assignment.")
             ids.add(device["id"])
-    except (TypeError, KeyError, OverflowError, RecursionError, AttributeError) as err:
+    except (TypeError, KeyError, OverflowError, RecursionError, AttributeError, UnicodeError) as err:
         raise ValueError("Invalid configuration structure.") from err
     return bundle
 

@@ -1,10 +1,16 @@
 # OrbDeck changelog
 
-## 1.0.0-beta.14 — Multilingual OrbDeck (candidate)
+## 1.0.0-rc.1 — Release stabilization (candidate)
+
+- Complete focused code and security review. Tighten network destination and credential-echo validation, reject malformed Unicode in external API values and portable configuration, cap rule validation before iteration, and minimize sensitive data in background logs.
+- Add targeted host regressions for API transport safeguards, import validation, and diagnostic privacy; pin the existing CI actions to their verified upstream commits.
+- Keep layout and transport schemas, stored IDs, and beta.13 firmware/clock artwork unchanged. Final full CI, OTA partition sizing and two-device practical endurance are still required. No stable release or channel movement until owner approval.
+
+## 1.0.0-beta.14 — Multilingual OrbDeck
 
 - Translate Designer controls, help, dialogs, templates and common validation/feedback, native configuration, companion entity names and actions into English, German, French, Spanish, Italian, Dutch and Polish (#50).
 - Follow the HA profile locale in the Designer, load local catalogs on demand with English fallback, keep saved IDs, names, drafts and portable schema stable. Auto Date widget weekday/month labels follow the HA system locale; fixed firmware messages and raw technical diagnostics remain unchanged.
-- Companion-only update: keep beta.13 firmware. Catalog completeness, placeholder integrity, locale switching and date payload bounds have host regression coverage. Native HA rendering and translation proofreading remain practical acceptance checks.
+- Companion-only update: keep beta.13 firmware. Catalog completeness, placeholder integrity, locale switching and date payload bounds have host regression coverage. Manual validation (Gitleaks, host regressions and ESPHome config) and CodeQL passed. Owner accepted the German Designer and appearance on 2026-12-19; PR #54 merged. Other locale/native edge cases and native-speaker review have not independently been verified.
 
 ## 1.0.0-beta.13 — Material Design Icons
 

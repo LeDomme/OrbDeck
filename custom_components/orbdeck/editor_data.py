@@ -12,6 +12,7 @@ from .mdi_icons import has_mdi_icon
 from .colors import normalize_color
 from .options import normalize_slot, slot_form_values, valid_spanning_scene
 from .rotation import normalize_rotation
+from .styles import MAX_STYLE_RULES
 from .scenes import MAX_SCENES, load_scenes, new_scene_id, scene_name_error, scene_options
 
 
@@ -57,6 +58,8 @@ def save_layout(options, scene_id, name, slots):
         rules = data.get("status_rules" if data["kind"] == "status" else "threshold_rules", [])
         if not isinstance(rules, list):
             raise ValueError(f"Orb {key}: invalid rules")
+        if len(rules) > MAX_STYLE_RULES:
+            raise ValueError(f"Orb {key}: too_many_rules")
         for rule in rules:
             if not isinstance(rule, dict) or (data["kind"] == "status" and any(
                 not isinstance(rule.get(field, ""), str) for field in ("state", "text")
@@ -94,6 +97,24 @@ def _reject_json_constant(value):
     raise ValueError("Non-finite JSON number.")
 
 
+def _validate_json_unicode(value):
+    """Reject escaped unpaired surrogates before HA storage or WebSocket output.
+
+    Both portable formats have a byte limit before parsing. Walk the parsed
+    values without recursive calls; valid international text is unchanged.
+    """
+    pending = [value]
+    while pending:
+        item = pending.pop()
+        if isinstance(item, str):
+            item.encode("utf-8")
+        elif isinstance(item, dict):
+            pending.extend(item.keys())
+            pending.extend(item.values())
+        elif isinstance(item, list):
+            pending.extend(item)
+
+
 def import_scene_draft(scenes, raw):
     """Validate a portable scene and return a new draft without writing storage."""
     if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_SCENE_FILE_BYTES:
@@ -101,6 +122,7 @@ def import_scene_draft(scenes, raw):
     try:
         payload = json.loads(raw, object_pairs_hook=_unique_json_object,
                              parse_constant=_reject_json_constant)
+        _validate_json_unicode(payload)
     except (ValueError, RecursionError) as err:
         raise ValueError("Invalid scene JSON.") from err
     if not isinstance(payload, dict) or set(payload) != {"format", "version", "scene"}:

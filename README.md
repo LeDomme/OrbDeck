@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v1.0.0-beta.14. Beta testers can install the beta.14 companion with existing beta.13 firmware (ESPHome package `ref: v1.0.0-beta.13`); no firmware update is needed for multilingual support. Older firmware can still render the sensor value without an MDI symbol. The published stable companion remains v0.6.1 and stable firmware v0.6.0; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1).
+> **Version:** This guide covers the v1.0.0-rc.1 release candidate. Install the matching companion after the prerelease is published. Existing v1.0.0-beta.13 firmware remains compatible: the release-candidate changes are companion and validation hardening only. The published stable companion remains v0.6.1 and stable firmware v0.6.0; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1). Do not switch a beta/RC device to the older stable branch until the new stable release is approved.
 
 ## Features
 
@@ -40,7 +40,7 @@ This is not a full Home Assistant or ESPHome backup. It does not contain HTTP he
 - Home Assistant 2026.11.0 or later, with ESPHome Device Builder 2026.11.0 or later available.
 - Wi-Fi and a USB data cable for the first firmware installation.
 
-No local programming tools or separate build computer are required. The first installation on a genuinely blank board and extensive multi-device testing have not yet been comprehensively verified. Installation and updates have been exercised on an existing compatible device.
+No local programming tools or separate build computer are required. Installation, USB conversion/recovery, OTA updates and independent operation have been exercised on two existing compatible devices. The first-installation Designer onboarding has host test coverage, not a separate fresh HA installation; physical legacy multi-device migration and extended endurance remain separate acceptance checks.
 
 ## Quick start
 
@@ -191,7 +191,7 @@ You can also show a saved scene, set notification priorities, dismiss messages o
 
 If the data you want is not already available in Home Assistant, open **OrbDeck Designer → Data Sources**. Choose a saved source from the initially empty selector or click **New source**. The selected saved source is remembered when switching Designer tabs during the session. Enter a public web API URL, select the returned value and test it before saving. The new sensor can then be selected like any other Home Assistant sensor.
 
-See [data sources](docs/home-assistant.md#reusable-api-data-sources) for a worked example and credential precautions. Prefer existing HA integrations for devices and services you already use.
+See [data sources](docs/home-assistant.md#reusable-api-data-sources) for a worked example and credential precautions. Only public HTTP(S) endpoints are supported. Never use a secret-bearing URL or select sensitive response fields as sensors; filtered responses are not a guarantee of secret detection. Prefer existing HA integrations for devices and services you already use.
 
 ## Updates and troubleshooting
 

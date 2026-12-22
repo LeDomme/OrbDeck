@@ -59,10 +59,25 @@ class SourceDataTest(unittest.TestCase):
                 self.assertEqual(list(data.field_values(raw, source).values()), [None, None])
                 self.assertEqual(list(data.field_values("42", source).values()), [42, "42"])
 
+    def test_normalized_header_echoes_and_invalid_unicode(self):
+        for header, echoed in ((" 123 ", "123"), ("Bearer fixture-value ", "fixture-value"),
+                               ("Bearer    fixture-value", "fixture-value")):
+            with self.subTest(header=header):
+                source = data.normalize_source(example(headers_mode="replace",
+                    headers={"Authorization": header}))
+                result = data.field_values({"message": echoed}, source)
+                self.assertIsNone(list(result.values())[1])
+                self.assertEqual(data.discover_paths({"message": echoed},
+                                 data.header_values(source["headers"])), [])
+        source = data.normalize_source(example())
+        invalid = chr(0xd800)
+        self.assertIsNone(list(data.field_values({"message": invalid}, source).values())[1])
+        self.assertEqual(list(data.field_values({"message": "Grüße ☀"}, source).values())[1], "Grüße ☀")
+
     def test_public_destinations(self):
         for addr in ("127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1",
                      "169.254.169.254", "100.64.1.1", "0.0.0.0", "224.1.1.1",
-                     "::1", "fe80::1", "fd00::1", "::ffff:127.0.0.1", "64:ff9b::a00:1",
+                     "::1", "fe80::1", "fd00::1", "fec0::1", "feff::1", "::ffff:127.0.0.1", "64:ff9b::a00:1",
                      "2002:7f00:1::1"):
             with self.subTest(addr=addr):
                 self.assertFalse(data.public_address(addr))
@@ -72,6 +87,7 @@ class SourceDataTest(unittest.TestCase):
                     "https://192.168.1.1/", "http://127.1/", "http://2130706433/",
                     "http://0177.0.0.1/", "http://0x7f.0.0.1/", "http://[::1]/",
                     "https://example.com:8443/", "https://user:pass@example.com/",
+                    "http://[fec0::1]/",
                     "https://example.com/#fragment", "https://example.com/?api_key=secret",
                     "https://example.local/", "https://example.com\\@evil.com/"):
             with self.subTest(url=url), self.assertRaises(ValueError):
@@ -242,8 +258,69 @@ class ResolverTest(unittest.IsolatedAsyncioTestCase):
                     result = await resolve.resolve("example.com", 443)
                     self.assertEqual(result[0]["host"], "8.8.8.8")
                     self.assertEqual(result[0]["flags"], socket.AI_NUMERICHOST)
-                with patch.object(loop, "getaddrinfo", AsyncMock(return_value=[answer, private])):
-                    with self.assertRaises(OSError):
-                        await resolve.resolve("example.com", 443)
+                site_local = (socket.AF_INET6, socket.SOCK_STREAM, socket.IPPROTO_TCP, "",
+                              ("fec0::1", 443, 0, 0))
+                for blocked in (private, site_local):
+                    with patch.object(loop, "getaddrinfo", AsyncMock(return_value=[answer, blocked])):
+                        with self.assertRaises(OSError):
+                            await resolve.resolve("example.com", 443)
             finally:
                 sys.modules.pop(PACKAGE+".source_http", None)
+
+
+class TransportTest(unittest.IsolatedAsyncioTestCase):
+    """Exercise HTTP limits with a transport double; never contact a host."""
+
+    async def test_one_bounded_request_and_sanitized_errors(self):
+        class Context:
+            def __init__(self, value):
+                self.value = value
+
+            async def __aenter__(self):
+                return self.value
+
+            async def __aexit__(self, *_args):
+                pass
+
+        async def chunks(values):
+            for value in values:
+                yield value
+
+        for status, headers, length, body, expected in (
+            (200, {}, None, [b'{"message":"ok"}'], ({"message": "ok"}, None)),
+            (302, {"Location": "https://other.example.com/"}, None, [], (None, "HTTP 302")),
+            (200, {"Content-Encoding": "gzip"}, None, [], (None, "Compressed responses are not supported")),
+            (200, {}, data.MAX_BYTES + 1, [], (None, "Response exceeds 256 KiB")),
+            (200, {}, None, [b"a" * data.MAX_BYTES, b"b"], (None, "Response exceeds 256 KiB")),
+            (200, {}, None, [b"\xff"], (None, "Invalid response or URL")),
+            (200, {}, None, [b'{"value":NaN}'], (None, "Invalid response or URL")),
+        ):
+            with self.subTest(status=status, headers=headers, length=length):
+                response = types.SimpleNamespace(status=status, headers=headers, content_length=length,
+                    content=types.SimpleNamespace(iter_chunked=lambda _: chunks(body)))
+                session = types.SimpleNamespace(get=Mock(return_value=Context(response)))
+                aio = types.ModuleType("aiohttp")
+                aio.TCPConnector = Mock()
+                aio.ClientTimeout = Mock()
+                aio.ClientSession = Mock(return_value=Context(session))
+                aio.DummyCookieJar = Mock()
+                aio.ClientError = type("ClientError", (Exception,), {})
+                with patch.dict(sys.modules, {"aiohttp": aio, "aiohttp.abc": types.SimpleNamespace(AbstractResolver=object),
+                                              "yarl": types.SimpleNamespace(URL=lambda value: value)}):
+                    http = importlib.import_module(PACKAGE + ".source_http")
+                    try:
+                        source = data.normalize_source(example())
+                        self.assertEqual(await http.fetch_document(source), expected)
+                        session.get.assert_called_once()
+                        self.assertFalse(session.get.call_args.kwargs["allow_redirects"])
+                        self.assertFalse(aio.ClientSession.call_args.kwargs["trust_env"])
+                        self.assertFalse(aio.ClientSession.call_args.kwargs["auto_decompress"])
+                        self.assertFalse(aio.TCPConnector.call_args.kwargs["use_dns_cache"])
+                        aio.ClientTimeout.assert_called_once_with(total=10, connect=5, sock_read=5)
+                        session.get.side_effect = aio.ClientError("private response fixture")
+                        self.assertEqual(await http.fetch_document(source),
+                                         (None, "Connection failed or destination blocked"))
+                        session.get.side_effect = asyncio.TimeoutError()
+                        self.assertEqual(await http.fetch_document(source), (None, "Request timed out"))
+                    finally:
+                        sys.modules.pop(PACKAGE + ".source_http", None)

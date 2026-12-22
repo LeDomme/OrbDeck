@@ -77,10 +77,10 @@ class SceneCatalog:
         if after_persist is not None:
             try:
                 after_persist()
-            except Exception:
+            except Exception as err:
                 # The durable configuration is already committed. Do not
                 # skip rotation invalidation if sensor registration fails.
-                _LOGGER.exception("OrbDeck API sensor refresh failed after configuration import")
+                _LOGGER.error("OrbDeck API sensor refresh failed after configuration import (%s)", type(err).__name__)
                 refresh_failed = True
         # Rebind valid, previously enabled intent only after the durable
         # playlist write. A stale epoch or undersized playlist cannot restart.
@@ -214,8 +214,9 @@ class SceneCatalog:
                 continue
             try:
                 await dispatcher.async_replace_catalog(self.scenes, self.rotation(entry), self.rotation_epoch(entry))
-            except Exception:
-                _LOGGER.exception("Could not update OrbDeck %s after catalog change", entry.title)
+            except Exception as err:
+                _LOGGER.error("Could not update OrbDeck %s after catalog change (%s)",
+                              entry.title, type(err).__name__)
         if self.on_change is not None:
             self.on_change()
 
