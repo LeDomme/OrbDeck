@@ -2,7 +2,7 @@
 
 This guide uses **ESPHome Device Builder in Home Assistant**. You do not need to install development software on your computer. The firmware runs on the ESP32; the separate OrbDeck integration provides the designer and live Home Assistant layouts.
 
-For normal use, install compatible published stable firmware and companion versions. The stable v0.6.1 companion works with v0.6.0 firmware. For v1.0.0-rc.1 testing, use the matching companion with the already installed v1.0.0-beta.13 firmware, or use the RC tag once published. They have identical firmware source and artwork. The stable channel follows approved published releases; do not downgrade a newer installation simply to follow these instructions.
+For normal use, install the matching published v1.0.0 firmware and companion. Existing v1.0.0-beta.13 and v1.0.0-rc.1 firmware uses the same sources and artwork and does not require reflashing. The stable channel follows approved published releases; keep a newer installation on its existing reference until the channel reaches the matching release.
 
 ## Fresh installation
 
@@ -95,4 +95,4 @@ For a problem with the physical build, see [hardware details](../hardware/README
 
 ## Validation status
 
-The package-based Device Builder build, artwork display, USB conversion/recovery and OTA installation have been exercised on existing compatible units; independent operation on two devices has been accepted. A genuinely blank-device installation and physical legacy multi-device migration were not separately verified. The stable branch currently matches the published v0.6.0 firmware tag. The v1.0.0 release candidate requires final full compilation, partition fit and endurance acceptance before advancing stable. Detailed test evidence belongs in the [roadmap](roadmap.md), not in the installation steps.
+The package-based Device Builder build, artwork display, USB conversion/recovery and OTA installation have been exercised on existing compatible units; independent operation on two devices has been accepted. The v1.0.0-rc.1 full artwork build and both OTA partition checks passed. A genuinely blank-device installation and physical legacy multi-device migration were not separately verified. Detailed test evidence belongs in the [roadmap](roadmap.md), not in the installation steps.

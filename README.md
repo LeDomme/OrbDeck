@@ -10,29 +10,29 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers the v1.0.0-rc.1 release candidate. Install the matching companion after the prerelease is published. Existing v1.0.0-beta.13 firmware remains compatible: the release-candidate changes are companion and validation hardening only. The published stable companion remains v0.6.1 and stable firmware v0.6.0; see the [published releases](https://github.com/LeDomme/OrbDeck/releases) and [version-specific v0.6.1 guide](https://github.com/LeDomme/OrbDeck/tree/v0.6.1). Do not switch a beta/RC device to the older stable branch until the new stable release is approved.
+> **Version:** This guide covers v1.0.0. Install the matching published companion and firmware from the [releases page](https://github.com/LeDomme/OrbDeck/releases). Devices already running v1.0.0-beta.13 or v1.0.0-rc.1 do not need reflashing: the firmware sources and artwork are unchanged. Keep your existing firmware reference until v1.0.0 is published and the stable channel has been advanced; do not downgrade a newer installation.
 
 ## Features
 
 - Six clock styles: Digital, Digital Glow, Nixie, Nixie HD, VFD and Retro LED.
 - Five individually configurable displays, or one large layout across all five.
-- Live Home Assistant values, graphs, weather, dates, calendars and analog clocks.
-- A visual designer with a live preview, entity picker, color controls and reusable scene templates. Drag-and-drop scene and playlist editing is available in beta.3, and the Devices tab (from beta.2) provides independent scene and rotation control.
-- Multilingual Designer and companion configuration: English, Deutsch, Français, Español, Italiano, Nederlands and Polski (beta.14).
-- Saved scenes and repeating playlists, with temporary notifications from automations. Individual steps can have a Home Assistant entity condition from beta.4.
+- Live Home Assistant values, graphs, weather, dates, calendars, analog clocks and standalone countdowns.
+- A visual designer with a live preview, entity picker, color controls and reusable scene templates. Drag and drop scene slots and playlist steps, and control individual devices from the Devices tab.
+- Multilingual Designer and companion configuration: English, Deutsch, Français, Español, Italiano, Nederlands and Polski.
+- Saved scenes and repeating playlists, with temporary notifications from automations. Individual steps can have a Home Assistant entity condition.
 - Reusable public web API data sources that appear as Home Assistant sensors.
-- Portable single-scene files; complete saved-configuration backup and merge are available from v1.0.0-beta.1.
+- Portable single-scene files and complete saved-configuration backup and merge.
 - Adjustable brightness, automatic night mode and configurable physical buttons.
 
 ### Language
 
 OrbDeck Designer follows your Home Assistant profile language. Change the language in your HA user profile and reopen the Designer if needed. Unsupported languages fall back to English. Saved scene names, entity IDs, API settings and custom text are not translated or modified. Native companion names follow HA translation and entity registry behavior; Date widgets with automatic language follow the HA system language, using display-safe abbreviations. Fixed firmware labels and technical diagnostics may remain in English. See the [language guide](docs/home-assistant.md#language).
 
-### Complete configuration backup (development preview)
+### Complete configuration backup
 
-In v1.0.0 beta versions, open **OrbDeck Designer → Backup → Download configuration** to save all scenes, named rotations, API source definitions and device rotation assignments in one JSON file. To restore, choose the file, review the entity and device mappings, and confirm **Import configuration**. Existing conflicting items are kept as copies; protected API sources require their HTTP headers to be entered again if not already present on the destination.
+Open **OrbDeck Designer → Backup → Download configuration** to save all scenes, named rotations, API source definitions and device rotation assignments in one JSON file. To restore, choose the file, review the entity and device mappings, and confirm **Import configuration**. Existing conflicting items are kept as copies; protected API sources require their HTTP headers to be entered again if not already present on the destination.
 
-This is not a full Home Assistant or ESPHome backup. It does not contain HTTP headers, Wi-Fi/API/OTA credentials, active rotation settings, current device presentation or live values. Keep a separate HA backup, and review private entity IDs, condition values, API URLs and scene text before sharing. Unconditional backups (v1), original simple conditions (v2), and extended range/attribute conditions (v3, beta.5) can be imported, as can countdown bundles (v4), formatted-text bundles (v5), and MDI bundles (v6). See the [configuration backup guide](docs/home-assistant.md#back-up-and-import-the-complete-configuration-development-preview). This feature is not in published v0.6.1.
+This is not a full Home Assistant or ESPHome backup. It does not contain HTTP headers, Wi-Fi/API/OTA credentials, active rotation settings, current device presentation or live values. Keep a separate HA backup, and review private entity IDs, condition values, API URLs and scene text before sharing. Unconditional backups (v1), original simple conditions (v2), and extended range/attribute conditions (v3, beta.5) can be imported, as can countdown bundles (v4), formatted-text bundles (v5), and MDI bundles (v6). See the [configuration backup guide](docs/home-assistant.md#back-up-and-import-the-complete-configuration).
 
 ## What you need
 
@@ -101,7 +101,7 @@ A scene is a saved layout for all five displays.
 3. Click the first round preview. Choose **Sensor**, select a temperature sensor from Home Assistant and pick a color.
 4. Repeat for the other displays, or set unused displays to **Disabled**.
 5. Click **Save scene**.
-6. From beta.2, open **OrbDeck Designer → Devices**, select Office on the appropriate device and press **Activate scene**. The existing controls in **Settings → Devices & services → OrbDeck companion** also work.
+6. Open **OrbDeck Designer → Devices**, select Office on the appropriate device and press **Activate scene**. The existing controls in **Settings → Devices & services → OrbDeck companion** also work.
 
 The Designer remembers your selected scene and orb while switching tabs in the same session. Leaving an unsaved draft asks you to discard the changes. Selecting or clearing a scene in the Designer never changes which scene is active on a device.
 
@@ -117,7 +117,7 @@ The preview does not change the physical displays until you activate a saved lay
 
 Templates never overwrite or automatically activate existing scenes. They produce ordinary layouts that can be exported, backed up and used in rotations. No particular sensor integration or vendor is required. See the [template guide](docs/home-assistant.md#start-from-a-scene-template).
 
-### Rearrange your orbs (from v1.0.0-beta.3)
+### Rearrange your orbs
 
 In the live preview, drag a grip below an orb onto another orb to swap their complete widget settings. The selected widget follows its new position. Alternatively, select an orb and use the left/right arrows. Multi-Orb layouts cannot be rearranged. Save the scene to apply edits; dropping outside the preview or cancelling a drag leaves the draft unchanged.
 
@@ -139,9 +139,9 @@ In the live preview, drag a grip below an orb onto another orb to swap their com
 
 Widget types are listed alphabetically within their categories. Colors, labels, units and numeric precision can be customized. The HEX color picker accepts six digits with or without a leading # (for example `67E878` or `#67E878`). Use color thresholds for numeric warnings, and status mappings for states such as on/off. A unit override changes the displayed text, not the underlying measurement. For examples and all available settings, see the [widget and designer guide](docs/home-assistant.md#create-widget-scenes).
 
-For a **Sensor** widget, choose **Symbol → Material Design Icon (MDI)** to select an icon using Home Assistant's icon picker (or enter its `mdi:...` name). Beta.13 includes 7,447 named icons from MDI 7.4.47, rasterized locally in the companion; only the selected 24×24 mask is sent to the device. Existing 12 symbols are unchanged. See [sensor symbols](docs/home-assistant.md#sensor-symbols-and-mdi) for examples, limitations and licensing.
+For a **Sensor** widget, choose **Symbol → Material Design Icon (MDI)** to select an icon using Home Assistant's icon picker (or enter its `mdi:...` name). OrbDeck includes 7,447 named icons from MDI 7.4.47, rasterized locally in the companion; only the selected 24×24 mask is sent to the device. Existing 12 symbols are unchanged. See [sensor symbols](docs/home-assistant.md#sensor-symbols-and-mdi) for examples, limitations and licensing.
 
-From beta.11, **Text** has alignment, font size and a line limit. From beta.12, Medium and Small limit glyph height to about 42 and 28 pixels for visibly different sizes even with common short labels; Auto retains the largest fit. **Multi-Orb Text** has alignment for short static messages, scroll mode and speed. See [text formatting](docs/home-assistant.md#text-formatting-from-beta11) for display behavior, firmware requirements and downgrade notes.
+**Text** has alignment, font size and a line limit. Medium and Small limit glyph height to about 42 and 28 pixels for visibly different sizes even with common short labels; Auto retains the largest fit. **Multi-Orb Text** has alignment for short static messages, scroll mode and speed. See [text formatting](docs/home-assistant.md#text-formatting) for display behavior, firmware requirements and downgrade notes.
 
 ## Clock and physical buttons
 
@@ -151,13 +151,13 @@ The three buttons change brightness (left/right) and clock face (middle) by defa
 
 See [clock controls](docs/home-assistant.md#clock-and-physical-buttons) for the full settings and display diagnostics.
 
-## Manage devices (from v1.0.0-beta.2)
+## Manage devices
 
 Open **OrbDeck Designer → Devices** for an overview of your configured OrbDecks. Each card shows connection status, the native effective presentation when reported, the selected widget scene and rotation status. The cards refresh while this tab is open.
 
 Select a scene and click **Activate scene**, or choose a saved playlist and click **Assign rotation** and **Start rotation**. **Return to clock** stops the normal rotation; **Stop rotation** also cancels a pending restart. Offline devices retain their assignments but cannot activate a display until connected.
 
-Use **ESPHome controls / diagnostics** for native hardware settings such as brightness and clock face, and **Companion settings** for integration controls. See the [device management guide](docs/home-assistant.md#manage-devices-from-v100-beta2). This feature is not in published stable v0.6.1 or beta.1.
+Use **ESPHome controls / diagnostics** for native hardware settings such as brightness and clock face, and **Companion settings** for integration controls. See the [device management guide](docs/home-assistant.md#manage-devices).
 
 ## Scene rotation
 
@@ -165,16 +165,16 @@ A rotation is a playlist of saved scenes and clock views.
 
 1. Open **OrbDeck Designer → Rotation**. Choose a saved playlist from the initially empty selector, or create one. The selection is retained when switching Designer tabs during the session.
 2. Create a rotation and add at least two steps, for example Clock for 120 seconds and Office for 30 seconds.
-3. Drag a step's grip to move it to another position (from beta.3), or use the up/down arrows. Save the rotation.
-4. Open **OrbDeck Designer → Devices** (from beta.2), choose the playlist on the desired device, press **Assign rotation**, then **Start rotation**. Alternatively use the existing Rotation and Scene rotation controls on its companion device page.
+3. Drag a step's grip to move it to another position, or use the up/down arrows. Save the rotation.
+4. Open **OrbDeck Designer → Devices**, choose the playlist on the desired device, press **Assign rotation**, then **Start rotation**. Alternatively use the existing Rotation and Scene rotation controls on its companion device page.
 
 The playlist repeats automatically. Turn the switch off to return to the clock. Saving or assigning changed steps restarts previously enabled affected rotations from the beginning, or waits until an offline device is available. Disabled rotations stay off, and fewer than two steps disable rotation. Interrupted saves cannot reactivate stale enable intent. Temporary notifications do not stop the rotation.
 
-### Conditional rotation steps (from v1.0.0-beta.4)
+### Conditional rotation steps
 
 Select **Add condition** beside a rotation step, choose **State** or **Numeric state**, and select a Home Assistant entity. Optionally select a scalar attribute. State conditions compare exact text (for example, a printer's binary sensor **Is** `on`). Numeric conditions let you set a lower limit (**Above**), upper limit (**Below**), or both, using fixed numbers or other entities' numeric states. Enable **Include equality** when equality should match. Click **Done** to collapse the condition, then save the playlist.
 
-Conditions are checked before entering a step; a displayed step finishes its configured duration. Missing, unknown and unavailable entities or attributes do not match, including **Is not**. Numeric values use their actual units without conversion. If all steps are skipped, the base clock is shown and the playlist retries every five seconds; the Devices tab shows **Waiting for conditions**. Existing simple comparisons and unconditional steps remain supported. See [the condition guide](docs/home-assistant.md#conditional-rotation-steps-from-beta4).
+Conditions are checked before entering a step; a displayed step finishes its configured duration. Missing, unknown and unavailable entities or attributes do not match, including **Is not**. Numeric values use their actual units without conversion. If all steps are skipped, the base clock is shown and the playlist retries every five seconds; the Devices tab shows **Waiting for conditions**. Existing simple comparisons and unconditional steps remain supported. See [the condition guide](docs/home-assistant.md#conditional-rotation-steps).
 
 ## Home Assistant automations
 
