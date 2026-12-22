@@ -10,7 +10,7 @@ OrbDeck turns the original five-display [Info Orbs](https://github.com/brettdott
 
 [![Open OrbDeck in the Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LeDomme&repository=OrbDeck&category=integration)
 
-> **Version:** This guide covers v1.0.0. Install the matching published companion and firmware from the [releases page](https://github.com/LeDomme/OrbDeck/releases). Devices already running v1.0.0-beta.13 or v1.0.0-rc.1 do not need reflashing: the firmware sources and artwork are unchanged. Keep your existing firmware reference until v1.0.0 is published and the stable channel has been advanced; do not downgrade a newer installation.
+> **Version:** This guide covers OrbDeck v1.0.0. Use the `stable` firmware channel and the matching Home Assistant integration from the [releases page](https://github.com/LeDomme/OrbDeck/releases). When upgrading from v0.6.1 or earlier, update both the firmware and integration to enjoy all features. See the [upgrade instructions](#updates-and-troubleshooting).
 
 ## Features
 
@@ -197,11 +197,11 @@ See [data sources](docs/home-assistant.md#reusable-api-data-sources) for a worke
 
 ### Update the companion
 
-Install the matching newer published release through Marketplace and restart Home Assistant. Companion-only fixes do not necessarily require a firmware update. Before downgrading, stop affected rotations and restore a backup from the target version or remove incompatible countdown widgets, conditions, custom text formatting and MDI selections. Downgrading to an earlier firmware alone falls back to plain sensor values for MDI selections. Beta.4 supports only simple state and numeric comparisons, not range/attribute conditions added in beta.5; older companions do not enforce rotation conditions.
+Install the matching newer published release through Marketplace and restart Home Assistant. Companion-only fixes do not necessarily require a firmware update. Before downgrading, stop affected rotations and restore a backup from the target version or remove incompatible countdown widgets, conditions, custom text formatting and MDI selections. Downgrading to an earlier firmware alone falls back to plain sensor values for MDI selections. Older companions may not enforce rotation conditions; review compatibility before downgrading.
 
 ### Update the firmware
 
-In Device Builder, keep `ref: stable` for normal stable updates. When a new release is announced, validate, compile and install the firmware. No automatic flashing occurs. Keep the device name, API encryption key and OTA password unchanged. Beta users should wait for a matching or newer stable release before switching channels.
+In Device Builder, keep `ref: stable` for normal stable updates. If you use a fixed firmware tag, select `ref: v1.0.0` to install this release. Validate, compile and install the firmware when upgrading from an older stable version. No automatic flashing occurs. Keep the device name, API encryption key and OTA password unchanged. For compatible firmware already installed, see the [release notes](CHANGELOG.md#upgrading).
 
 See [updates and rollback](docs/device-builder.md#future-updates) for fixed versions and backup guidance.
 

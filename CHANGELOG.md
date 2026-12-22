@@ -14,9 +14,10 @@
 
 ### Upgrading
 
-- Install the matching published v1.0.0 companion and firmware. Existing beta.13 and rc.1 firmware sources and artwork are identical to this release; only the companion version/cache metadata and user documentation change relative to rc.1. No reflash is required for devices already on compatible firmware.
+- Upgrading from v0.6.1 or earlier: update the OrbDeck firmware via ESPHome Device Builder and the Home Assistant integration to v1.0.0 to use all new features. New installations can use `ref: stable`, or pin `ref: v1.0.0`.
+- Prerelease testers only: the v1.0.0-beta.13 and v1.0.0-rc.1 firmware sources and artwork are unchanged in v1.0.0. Devices already running either of those firmware versions do not need an immediate reflash. Update the integration to v1.0.0 and use the stable channel for future firmware builds.
 - Existing saved scenes, rotations and sources remain compatible. Portable configuration formats 1–6 are readable. Before downgrading, remove incompatible features or restore a matching backup. Keep API credentials in Home Assistant, not portable configuration files.
-- The RC passed [full manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50490325359) and [CodeQL](https://github.com/LeDomme/OrbDeck/actions/runs/50441804068). The owner requested an earlier final release on 2026-12-22 following reassuring diagnostics on both existing devices. The planned seven-day observation was shortened, not completed; see the [roadmap](docs/roadmap.md#final-release-acceptance) for the acceptance evidence and remaining limitations.
+- The RC passed [full manual validation](https://github.com/LeDomme/OrbDeck/actions/runs/50490325359) and [CodeQL](https://github.com/LeDomme/OrbDeck/actions/runs/50441804068). See the [roadmap](docs/roadmap.md#final-release-acceptance) for the hardware diagnostics, shortened observation period, acceptance evidence and remaining limitations.
 
 ## 1.0.0-rc.1 — Release stabilization
 

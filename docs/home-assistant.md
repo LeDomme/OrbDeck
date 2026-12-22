@@ -1,6 +1,6 @@
 # Home Assistant user guide
 
-This guide covers v1.0.0. Install the matching published companion and firmware. Existing v1.0.0-beta.13 or v1.0.0-rc.1 firmware remains compatible and does not need reflashing. See the [releases](https://github.com/LeDomme/OrbDeck/releases) and [firmware update guide](device-builder.md) before changing channels.
+This guide covers OrbDeck v1.0.0. Use the matching firmware and Home Assistant integration. When upgrading from v0.6.1 or earlier, update both components to use all features. See the [firmware update guide](device-builder.md) and [release notes](../CHANGELOG.md#upgrading) for compatibility.
 
 ## Install the OrbDeck integration
 
@@ -98,7 +98,7 @@ Multi-Orb widgets replace all five draft slots after confirmation. Switching bac
 1. Choose **Sensor**, select a source entity, and open **Symbol**.
 2. Select one of the original OrbDeck symbols or choose **Material Design Icon (MDI)**.
 3. Search Home Assistant's icon picker, for example `mdi:molecule-co2`, `mdi:printer-3d`, `mdi:car-electric` or `mdi:air-filter`. The manual name option works when the native picker is unavailable. Use **None** to remove a symbol.
-4. Save the scene and activate it on a device with compatible v1.0.0 firmware (beta.13 or newer). The preview shows the same 24×24 monochrome mask, rendered in the configured accent or threshold color.
+4. Save the scene and activate it on a device with compatible v1.0.0 firmware. The preview shows the same 24×24 monochrome mask, rendered in the configured accent or threshold color.
 
 The companion ships a fixed local MDI 7.4.47 catalog of 7,447 named masks. Newer or custom icon sets, arbitrary SVGs, image URLs and the CSS-only `mdi:blank` pseudo-icon are not supported. If an icon from the HA picker is not included, choose a supported one; saving validates the name. The catalog is not downloaded at runtime. Previous firmware displays the sensor's value without the MDI symbol. The 12 original symbols retain their IDs and appearance.
 

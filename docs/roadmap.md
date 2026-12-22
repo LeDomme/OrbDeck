@@ -219,7 +219,9 @@ Both snapshots show a large contiguous block and similar free heap/redraw values
 
 - [x] Owner-approved feature scope, focused code/security review, documentation/compatibility review and full RC validation with OTA partition sizing.
 - [ ] Validate exact final v1.0.0 release commit with full manual CI (including Gitleaks, firmware build and both OTA slots) and CodeQL after version metadata and guide updates.
-- [ ] Publish approved v1.0.0 tag/release, verify it matches the validated source, advance stable to that release only after owner approval, and verify tag, channel and companion installation.
+- [ ] Publish the approved v1.0.0 tag/release and verify it matches the validated source.
+- [ ] Advance the `stable` branch to the verified v1.0.0 tag only after owner approval; verify its package reference and the matching companion installation.
+- [ ] Close release issue #27 after publication and channel verification, recording any remaining practical acceptance limitations. Track post-release work separately.
 
 No new clock designs, Marketplace catalog submission, new hardware, forced crashes, redundant blank-board tests or recurring automatic builds. Fresh-HA onboarding is host-tested only; do not reset production installations just to verify it. Continue to investigate any observed instability after release.
 
